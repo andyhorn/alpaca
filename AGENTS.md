@@ -46,13 +46,79 @@ alpaca/
 2. **Barrel exports** - Use `feature_layer.dart` at `lib/` root, import from `lib/src/`
 3. **simple_routes code generation** - Define routes with `@Route()` annotations, run `dart run build_runner build`
 4. **State management** - Use `flutter_bloc` with `Event` → `Bloc` → `State` pattern
-5. **Test order** - `flutter analyze` → `flutter test`
+5. **Testing** - Run `flutter analyze` before `flutter test` to catch issues early
 6. **Pattern matching** - Use Dart 3.0+ pattern syntax:
    - `if (value case final MyClass())` - Type matching with destructuring
    - `if (obj?.value case final value?)` - Null-aware value extraction
    - `if (object case MyClass(:final value) when value != null)` - Guard clauses
    - `switch (value) { case MyClass(:final x, :final y): ... }` - Record/class destructuring
-7. **Enum access** - Use dot-notation (`.value`) for enum values, not `MyEnum.value`
+7. **Nullable map extension** - Use `.map()` extension for nullable objects:
+   ```dart
+   // In shared/utils/lib/src/extensions.dart
+   extension NullableMap<T> on T? {
+     R? map<R>(R Function(T) transform) {
+       if (this case final value?) return transform(value);
+       return null;
+     }
+   }
+   ```
+8. **Enum access** - Use dot-notation (`.value`) for enum values, not `MyEnum.value`
+
+## Shared Utilities
+
+The `shared/utils` package contains reusable utility functions and extensions:
+
+- **Nullable map extension** - `map()` for safely transforming nullable objects with pattern matching
+- Add new utilities here when they're generic enough to share across packages
+
+## Code Generation Preferences
+
+### JSON Serialization
+- **Use `json_serializable`** for `toJson()` and `fromJson()` methods
+- Add `json_annotation` as a regular dependency and `json_serializable` as a dev dependency
+- Install: `dart pub add json_annotation` and `dart pub add --dev json_serializable`
+- Run code generation with: `dart run build_runner build`
+- Generated files end in `.g.dart` and should never be manually edited
+- Use camelCase field names in JSON (default for `json_serializable`)
+
+### copyWith Functions
+- **Use the `patch` package** for `copyWith` methods to handle nullable fields
+- Install: `dart pub add patch`
+- Pattern:
+  ```dart
+  MyType copyWith({
+    Patch<String>? field1,
+    Patch<int>? field2,
+  }) {
+    return MyType(
+      field1: field1?.resolve(this.field1),
+      field2: field2?.resolve(this.field2),
+    );
+  }
+  ```
+
+### Shared Package Dependencies
+- The `shared/utils` package is imported by `features/chat/chat_data`
+- When adding extensions, ensure the path is correct in pubspec.yaml (use `../../../shared/utils`)
+- Extensions should be in `shared/utils/lib/src/extensions.dart` and exported via `utils.dart`
+
+## Lint Preferences
+
+### Library Directives
+- **Do not use `library` directive** at the top of Dart files
+- Remove if present: `library package_name;`
+
+### Analyze Results
+- **All issues block the build** - No errors, warnings, or info level issues are acceptable
+- Must run `flutter analyze` and fix all issues before committing
+- Info level issues to fix:
+  - Dangling library doc comments
+  - Library names not necessary
+- Warning level issues to fix:
+  - Fields that could be final
+  - Unused imports
+  - Unused local variables
+  - Unused elements
 
 ## Important Constraints
 

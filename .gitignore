@@ -36,6 +36,10 @@ migrate_working_dir/
 # Symbolication related
 app.*.symbols
 
+# Unit test assets (generated during test runs)
+**/unit_test_assets/
+**/test_cache/
+
 # Obfuscation related
 app.*.map.json
 
