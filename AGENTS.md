@@ -47,7 +47,11 @@ alpaca/
 3. **simple_routes code generation** - Define routes with `@Route()` annotations, run `dart run build_runner build`
 4. **State management** - Use `flutter_bloc` with `Event` → `Bloc` → `State` pattern
 5. **Test order** - `flutter analyze` → `flutter test`
-6. **Pattern matching** - Prefer `switch` expressions with `case` patterns over `if-else` chains
+6. **Pattern matching** - Use Dart 3.0+ pattern syntax:
+   - `if (value case final MyClass())` - Type matching with destructuring
+   - `if (obj?.value case final value?)` - Null-aware value extraction
+   - `if (object case MyClass(:final value) when value != null)` - Guard clauses
+   - `switch (value) { case MyClass(:final x, :final y): ... }` - Record/class destructuring
 7. **Enum access** - Use dot-notation (`.value`) for enum values, not `MyEnum.value`
 
 ## Important Constraints
