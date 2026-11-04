@@ -35,6 +35,8 @@ dependency_overrides:
     path: features/chat/chat_data
   chat_presentation:
     path: features/chat/chat_presentation
+  models_domain:
+    path: features/models/models_domain
   servers_domain:
     path: features/servers/servers_domain
   servers_data:

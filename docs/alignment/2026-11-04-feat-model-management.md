@@ -296,14 +296,14 @@ Root `pubspec.yaml` gains `dependency_overrides` for `models_domain`, `models_da
 **Validation:** `cd shared/ollama_client && flutter analyze && flutter test`
 
 ### Phase 1: App Shell
-**Status:** Not started
+**Status:** Done
 **Scope:** `main.dart`, route blueprints + codegen, GoRouter, theme, RootView, chat stub view, server URL from SharedPreferences.
 **Files touched:** `apps/alpaca_app/**`
 **Acceptance:** app boots on web, Root shows tiles, chat stub reachable.
 **Validation:** `cd apps/alpaca_app && flutter analyze && dart run build_runner build && flutter test` + manual `flutter run -d chrome`
 
 ### Phase 2: models_domain
-**Status:** Not started
+**Status:** Done
 **Scope:** domain models, repository interface, use cases, unit tests. Root pubspec override.
 **Files touched:** `features/models/models_domain/**`, root `pubspec.yaml`
 **Acceptance:** unit tests green (model copyWith, PullProgress fractions, use cases over a fake repository).
