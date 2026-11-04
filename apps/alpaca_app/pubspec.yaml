@@ -1,0 +1,41 @@
+name: ollama_app
+description: Ollama Client Flutter Application
+publish_to: 'none'
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  chat_presentation:
+    path: ../../features/chat/chat_presentation
+  chat_domain:
+    path: ../../features/chat/chat_domain
+  chat_data:
+    path: ../../features/chat/chat_data
+  servers_presentation:
+    path: ../../features/servers/servers_presentation
+  servers_domain:
+    path: ../../features/servers/servers_domain
+  servers_data:
+    path: ../../features/servers/servers_data
+  alpaca:
+    path: ../../shared/alpaca
+  ui_kit:
+    path: ../../shared/ui_kit
+  utils:
+    path: ../../shared/utils
+  simple_routes: ^3.0.0
+  simple_routes_annotations: ^3.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  simple_routes_generator: ^3.0.0
+  build_runner: ^2.16.2
+
+flutter:
+  uses-material-design: true
