@@ -9,6 +9,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "111.0.0"
+  alpaca_app:
+    dependency: "direct overridden"
+    description:
+      path: "apps/alpaca_app"
+      relative: true
+    source: path
+    version: "0.0.0"
   analyzer:
     dependency: transitive
     description:
@@ -437,13 +444,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "9.5.0"
-  ollama_app:
-    dependency: "direct overridden"
-    description:
-      path: "apps/ollama_app"
-      relative: true
-    source: path
-    version: "0.0.0"
   ollama_client:
     dependency: "direct overridden"
     description:

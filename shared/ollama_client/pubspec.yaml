@@ -1,4 +1,4 @@
-name: alpaca
+name: ollama_client
 description: Shared Ollama API client package
 publish_to: 'none'
 

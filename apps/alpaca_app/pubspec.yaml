@@ -1,5 +1,5 @@
-name: ollama_app
-description: Ollama Client Flutter Application
+name: alpaca_app
+description: Alpaca Ollama Client Flutter Application
 publish_to: 'none'
 
 environment:
@@ -21,8 +21,8 @@ dependencies:
     path: ../../features/servers/servers_domain
   servers_data:
     path: ../../features/servers/servers_data
-  alpaca:
-    path: ../../shared/alpaca
+  ollama_client:
+    path: ../../shared/ollama_client
   ui_kit:
     path: ../../shared/ui_kit
   utils:

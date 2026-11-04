@@ -27,8 +27,8 @@ dev_dependencies:
   build_runner: ^2.16.2
 
 dependency_overrides:
-  ollama_app:
-    path: apps/ollama_app
+  alpaca_app:
+    path: apps/alpaca_app
   chat_domain:
     path: features/chat/chat_domain
   chat_data:
@@ -41,8 +41,8 @@ dependency_overrides:
     path: features/servers/servers_data
   servers_presentation:
     path: features/servers/servers_presentation
-  alpaca:
-    path: shared/alpaca
+  ollama_client:
+    path: shared/ollama_client
   ui_kit:
     path: shared/ui_kit
   utils:
