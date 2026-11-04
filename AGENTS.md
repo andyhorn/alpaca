@@ -47,6 +47,8 @@ alpaca/
 3. **simple_routes code generation** - Define routes with `@Route()` annotations, run `dart run build_runner build`
 4. **State management** - Use `flutter_bloc` with `Event` → `Bloc` → `State` pattern
 5. **Test order** - `flutter analyze` → `flutter test`
+6. **Pattern matching** - Prefer `switch` expressions with `case` patterns over `if-else` chains
+7. **Enum access** - Use dot-notation (`.value`) for enum values, not `MyEnum.value`
 
 ## Important Constraints
 
