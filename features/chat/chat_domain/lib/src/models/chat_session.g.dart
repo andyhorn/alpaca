@@ -27,7 +27,7 @@ Map<String, dynamic> _$ChatSessionToJson(ChatSession instance) =>
       'id': instance.id,
       'model': instance.model,
       'title': instance.title,
-      'messages': instance.messages,
+      'messages': instance.messages.map((e) => e.toJson()).toList(),
       'createdAt': instance.createdAt.toIso8601String(),
       'updatedAt': instance.updatedAt?.toIso8601String(),
       'status': _$ChatStatusEnumMap[instance.status]!,

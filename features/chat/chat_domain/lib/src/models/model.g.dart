@@ -45,5 +45,5 @@ Map<String, dynamic> _$OllamaModelToJson(OllamaModel instance) =>
       'modifiedAt': instance.modifiedAt.toIso8601String(),
       'size': instance.size,
       'digest': instance.digest,
-      'details': instance.details,
+      'details': instance.details?.toJson(),
     };

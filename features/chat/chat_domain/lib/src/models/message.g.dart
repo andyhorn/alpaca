@@ -51,8 +51,8 @@ Map<String, dynamic> _$MessageToJson(Message instance) => <String, dynamic>{
   'role': _$RoleEnumMap[instance.role]!,
   'content': instance.content,
   'createdAt': instance.createdAt.toIso8601String(),
-  'toolCalls': instance.toolCalls,
-  'toolResults': instance.toolResults,
+  'toolCalls': instance.toolCalls?.map((e) => e.toJson()).toList(),
+  'toolResults': instance.toolResults?.map((e) => e.toJson()).toList(),
 };
 
 const _$RoleEnumMap = {

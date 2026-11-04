@@ -80,6 +80,15 @@ The `shared/utils` package contains reusable utility functions and extensions:
 - Run code generation with: `dart run build_runner build`
 - Generated files end in `.g.dart` and should never be manually edited
 - Use camelCase field names in JSON (default for `json_serializable`)
+- Enable `explicit_to_json: true` in each package's `build.yaml` so nested `JsonSerializable` models serialize recursively:
+  ```yaml
+  targets:
+    $default:
+      builders:
+        json_serializable:
+          options:
+            explicit_to_json: true
+  ```
 
 ### copyWith Functions
 - **Use the `patch` package** for `copyWith` methods to handle nullable fields

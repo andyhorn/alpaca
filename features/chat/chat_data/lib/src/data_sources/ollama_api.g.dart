@@ -20,7 +20,7 @@ Map<String, dynamic> _$ChatCompletionRequestToJson(
   ChatCompletionRequest instance,
 ) => <String, dynamic>{
   'model': instance.model,
-  'messages': instance.messages,
+  'messages': instance.messages.map((e) => e.toJson()).toList(),
   'stream': instance.stream,
 };
 
@@ -37,7 +37,7 @@ Map<String, dynamic> _$ChatMessageToJson(ChatMessage instance) =>
     <String, dynamic>{
       'role': instance.role,
       'content': instance.content,
-      'toolCalls': instance.toolCalls,
+      'toolCalls': instance.toolCalls?.map((e) => e.toJson()).toList(),
       'name': instance.name,
     };
 
@@ -51,7 +51,7 @@ Map<String, dynamic> _$ToolCallDtoToJson(ToolCallDto instance) =>
     <String, dynamic>{
       'id': instance.id,
       'type': instance.type,
-      'function': instance.function,
+      'function': instance.function.toJson(),
     };
 
 FunctionCall _$FunctionCallFromJson(Map<String, dynamic> json) => FunctionCall(
@@ -90,7 +90,7 @@ Map<String, dynamic> _$ChatCompletionResponseToJson(
 ) => <String, dynamic>{
   'id': instance.id,
   'model': instance.model,
-  'choices': instance.choices,
+  'choices': instance.choices.map((e) => e.toJson()).toList(),
   'done': instance.done,
 };
 
@@ -102,7 +102,9 @@ ModelsResponse _$ModelsResponseFromJson(Map<String, dynamic> json) =>
     );
 
 Map<String, dynamic> _$ModelsResponseToJson(ModelsResponse instance) =>
-    <String, dynamic>{'models': instance.models};
+    <String, dynamic>{
+      'models': instance.models.map((e) => e.toJson()).toList(),
+    };
 
 OllamaModelDto _$OllamaModelDtoFromJson(Map<String, dynamic> json) =>
     OllamaModelDto(
@@ -123,7 +125,7 @@ Map<String, dynamic> _$OllamaModelDtoToJson(OllamaModelDto instance) =>
       'modifiedAt': instance.modifiedAt.toIso8601String(),
       'size': instance.size,
       'digest': instance.digest,
-      'details': instance.details,
+      'details': instance.details?.toJson(),
     };
 
 ModelDetailsDto _$ModelDetailsDtoFromJson(Map<String, dynamic> json) =>

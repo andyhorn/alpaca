@@ -2,6 +2,7 @@
 
 import 'package:chat_domain/chat_domain.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:patch/patch.dart';
 
 void main() {
   group('Message', () {
@@ -46,6 +47,139 @@ void main() {
 
       expect(updated.content, equals('Updated'));
       expect(updated.role, equals(Role.user));
+      expect(updated.id, equals(message.id));
+    });
+
+    test('copyWith can set nullable lists to null', () {
+      final toolCall = ToolCall(name: 'fetch', arguments: '{}');
+      final message = Message(
+        role: Role.assistant,
+        content: 'Result',
+        toolCalls: [toolCall],
+      );
+
+      final updated = message.copyWith(toolCalls: const Value(null));
+
+      expect(updated.toolCalls, isNull);
+    });
+
+    test('serializes to and from JSON', () {
+      final createdAt = DateTime.utc(2026, 1, 2, 3, 4, 5);
+      final message = Message(
+        id: 'msg-1',
+        role: Role.system,
+        content: 'System prompt',
+        createdAt: createdAt,
+      );
+
+      final json = message.toJson();
+      final restored = Message.fromJson(json);
+
+      expect(restored.id, equals(message.id));
+      expect(restored.role, equals(message.role));
+      expect(restored.content, equals(message.content));
+      expect(restored.createdAt, equals(message.createdAt));
+    });
+
+    test('serializes tool calls and tool results', () {
+      final message = Message(
+        id: 'msg-2',
+        role: Role.assistant,
+        content: 'Using tool',
+        toolCalls: [
+          ToolCall(
+            id: 'tc-1',
+            name: 'search',
+            arguments: '{"q":"x"}',
+          ),
+        ],
+        toolResults: [
+          ToolResult.ok('tc-1', 'found'),
+        ],
+      );
+
+      final json = message.toJson();
+      final restored = Message.fromJson(json);
+
+      expect(restored.toolCalls, hasLength(1));
+      expect(restored.toolResults, hasLength(1));
+      expect(restored.toolResults!.first.success, isTrue);
+    });
+  });
+
+  group('ToolCall', () {
+    test('generates an id when not provided', () {
+      final toolCall = ToolCall(name: 'name', arguments: '{}');
+
+      expect(toolCall.id, isNotEmpty);
+    });
+
+    test('serializes to and from JSON', () {
+      final toolCall = ToolCall(
+        id: 'tc-1',
+        name: 'weather',
+        arguments: '{"city":"London"}',
+      );
+
+      final restored = ToolCall.fromJson(toolCall.toJson());
+
+      expect(restored.id, equals(toolCall.id));
+      expect(restored.name, equals(toolCall.name));
+      expect(restored.arguments, equals(toolCall.arguments));
+    });
+
+    test('copyWith updates id via patch', () {
+      final toolCall = ToolCall(id: 'old', name: 'n', arguments: '{}');
+
+      final updated = toolCall.copyWith(id: const Value('new'));
+
+      expect(updated.id, equals('new'));
+      expect(updated.name, equals(toolCall.name));
+    });
+  });
+
+  group('ToolResult', () {
+    test('creates success result', () {
+      final result = ToolResult.ok('tool_1', 'Success');
+
+      expect(result.toolCallId, equals('tool_1'));
+      expect(result.content, equals('Success'));
+      expect(result.success, isTrue);
+    });
+
+    test('creates error result', () {
+      final result = ToolResult.error('tool_1', 'Failed');
+
+      expect(result.toolCallId, equals('tool_1'));
+      expect(result.content, equals('Failed'));
+      expect(result.success, isFalse);
+    });
+
+    test('copyWith updates fields correctly', () {
+      final result = ToolResult.ok('tool_1', 'Original');
+
+      final updated = result.copyWith(content: 'Updated');
+
+      expect(updated.content, equals('Updated'));
+      expect(updated.success, isTrue);
+    });
+
+    test('copyWith can update success field', () {
+      final result = ToolResult.ok('tool_1', 'Success');
+
+      final updated = result.copyWith(success: false);
+
+      expect(updated.success, isFalse);
+    });
+
+    test('serializes to and from JSON', () {
+      final result = ToolResult.error('tr-1', 'Oops');
+
+      final restored = ToolResult.fromJson(result.toJson());
+
+      expect(restored.toolCallId, equals(result.toolCallId));
+      expect(restored.content, equals(result.content));
+      expect(restored.success, isFalse);
     });
   });
 
@@ -100,40 +234,127 @@ void main() {
 
       expect(archived.status, equals(ChatStatus.archived));
     });
+
+    test('summary returns first message content or default', () {
+      final empty = ChatSession(
+        id: 's1',
+        model: 'm',
+        title: 'T',
+        messages: [],
+        createdAt: DateTime.now(),
+      );
+
+      final withMessage = empty.addMessage(
+        Message(role: Role.user, content: 'First line'),
+      );
+
+      expect(empty.summary, equals('New chat'));
+      expect(withMessage.summary, equals('First line'));
+    });
+
+    test('copyWith can set updatedAt to null', () {
+      final session = ChatSession(
+        id: 's1',
+        model: 'm',
+        title: 'T',
+        messages: [],
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      final updated = session.copyWith(updatedAt: const Value(null));
+
+      expect(updated.updatedAt, isNull);
+    });
+
+    test('serializes to and from JSON', () {
+      final createdAt = DateTime.utc(2026, 2, 3);
+      final session = ChatSession(
+        id: 's1',
+        model: 'llama3',
+        title: 'Title',
+        messages: [
+          Message(
+            id: 'm1',
+            role: Role.user,
+            content: 'Hi',
+            createdAt: createdAt,
+          ),
+        ],
+        createdAt: createdAt,
+        status: ChatStatus.archived,
+      );
+
+      final json = session.toJson();
+      final restored = ChatSession.fromJson(json);
+
+      expect(restored.id, equals(session.id));
+      expect(restored.status, equals(session.status));
+      expect(restored.messages, hasLength(1));
+      expect(restored.messages.first.content, equals('Hi'));
+    });
   });
 
-  group('ToolResult', () {
-    test('creates success result', () {
-      final result = ToolResult.ok('tool_1', 'Success');
+  group('OllamaModel', () {
+    test('serializes to and from JSON with details', () {
+      final modifiedAt = DateTime.utc(2026, 3, 4);
+      final model = OllamaModel(
+        name: 'llama3',
+        model: 'llama3:latest',
+        modifiedAt: modifiedAt,
+        size: 1234,
+        digest: 'abc',
+        details: const ModelDetails(
+          family: 'llama',
+          parameterSize: '8B',
+        ),
+      );
 
-      expect(result.toolCallId, equals('tool_1'));
-      expect(result.content, equals('Success'));
-      expect(result.success, isTrue);
+      final restored = OllamaModel.fromJson(model.toJson());
+
+      expect(restored.name, equals(model.name));
+      expect(restored.details?.family, equals('llama'));
+      expect(restored.details?.parameterSize, equals('8B'));
     });
 
-    test('creates error result', () {
-      final result = ToolResult.error('tool_1', 'Failed');
+    test('serializes without details', () {
+      final model = OllamaModel(
+        name: 'mistral',
+        model: 'mistral:latest',
+        modifiedAt: DateTime.utc(2026, 3, 5),
+        size: 5678,
+        digest: 'def',
+      );
 
-      expect(result.toolCallId, equals('tool_1'));
-      expect(result.content, equals('Failed'));
-      expect(result.success, isFalse);
+      final restored = OllamaModel.fromJson(model.toJson());
+
+      expect(restored.details, isNull);
+      expect(restored.size, equals(5678));
     });
 
-    test('copyWith updates fields correctly', () {
-      final result = ToolResult.ok('tool_1', 'Original');
+    test('ModelDetails copyWith can set fields to null', () {
+      const details = ModelDetails(family: 'llama', parameterSize: '8B');
 
-      final updated = result.copyWith(content: 'Updated');
+      final updated = details.copyWith(family: const Value(null));
 
-      expect(updated.content, equals('Updated'));
-      expect(updated.success, isTrue);
+      expect(updated.family, isNull);
+      expect(updated.parameterSize, equals('8B'));
+    });
+  });
+
+  group('ChatUpdate', () {
+    test('isError reports error type', () {
+      const update = ChatUpdate(type: ChatUpdateType.error);
+
+      expect(update.isError, isTrue);
+      expect(update.isComplete, isFalse);
     });
 
-    test('copyWith can update success field', () {
-      final result = ToolResult.ok('tool_1', 'Success');
+    test('isComplete reports complete type', () {
+      const update = ChatUpdate(type: ChatUpdateType.complete);
 
-      final updated = result.copyWith(success: false);
-
-      expect(updated.success, isFalse);
+      expect(update.isComplete, isTrue);
+      expect(update.isError, isFalse);
     });
   });
 }

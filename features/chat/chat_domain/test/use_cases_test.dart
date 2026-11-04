@@ -1,0 +1,182 @@
+import 'package:chat_domain/chat_domain.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _FakeChatRepository implements ChatRepository {
+  final List<OllamaModel> modelsToReturn = [];
+  final List<ChatSession> sessionsToReturn = [];
+  final List<ChatUpdate> updatesToYield = [];
+
+  String? selectedModelName;
+  String? deletedSessionId;
+  ChatSession? savedSession;
+  bool historyCleared = false;
+
+  final List<_SendMessageCall> sendMessageCalls = [];
+
+  @override
+  Future<List<OllamaModel>> listModels() async => modelsToReturn;
+
+  @override
+  Stream<ChatUpdate> sendMessage({
+    required String message,
+    required String modelName,
+    List<ToolCall>? toolCalls,
+  }) async* {
+    sendMessageCalls.add(
+      _SendMessageCall(
+        message: message,
+        modelName: modelName,
+        toolCalls: toolCalls,
+      ),
+    );
+    for (final update in updatesToYield) {
+      yield update;
+    }
+  }
+
+  @override
+  Future<List<ChatSession>> getChatHistory() async => sessionsToReturn;
+
+  @override
+  Future<void> saveChatSession(ChatSession session) async {
+    savedSession = session;
+  }
+
+  @override
+  Future<void> deleteChatSession(String sessionId) async {
+    deletedSessionId = sessionId;
+  }
+
+  @override
+  Future<void> clearChatHistory() async {
+    historyCleared = true;
+  }
+
+  @override
+  Future<void> selectModel(String modelName) async {
+    selectedModelName = modelName;
+  }
+
+  @override
+  Future<String?> getSelectedModel() async => selectedModelName;
+}
+
+class _SendMessageCall {
+  _SendMessageCall({
+    required this.message,
+    required this.modelName,
+    this.toolCalls,
+  });
+
+  final String message;
+  final String modelName;
+  final List<ToolCall>? toolCalls;
+}
+
+void main() {
+  late _FakeChatRepository repository;
+
+  setUp(() {
+    repository = _FakeChatRepository();
+  });
+
+  group('ListModels', () {
+    test('returns models from repository', () async {
+      final model = OllamaModel(
+        name: 'llama3',
+        model: 'llama3:latest',
+        modifiedAt: DateTime.now(),
+        size: 100,
+        digest: 'd',
+      );
+      repository.modelsToReturn.add(model);
+      final useCase = ListModels(repository);
+
+      final result = await useCase();
+
+      expect(result, equals([model]));
+    });
+  });
+
+  group('GetChatHistory', () {
+    test('returns sessions from repository', () async {
+      final session = ChatSession(
+        id: 's1',
+        model: 'llama3',
+        title: 'Chat',
+        messages: [],
+        createdAt: DateTime.now(),
+      );
+      repository.sessionsToReturn.add(session);
+      final useCase = GetChatHistory(repository);
+
+      final result = await useCase();
+
+      expect(result, equals([session]));
+    });
+  });
+
+  group('SaveChatSession', () {
+    test('forwards session to repository', () async {
+      final session = ChatSession(
+        id: 's1',
+        model: 'llama3',
+        title: 'Chat',
+        messages: [],
+        createdAt: DateTime.now(),
+      );
+      final useCase = SaveChatSession(repository);
+
+      await useCase(session);
+
+      expect(repository.savedSession, equals(session));
+    });
+  });
+
+  group('DeleteChatSession', () {
+    test('forwards session id to repository', () async {
+      const sessionId = 's1';
+      final useCase = DeleteChatSession(repository);
+
+      await useCase(sessionId);
+
+      expect(repository.deletedSessionId, equals(sessionId));
+    });
+  });
+
+  group('SelectModel', () {
+    test('forwards model name to repository', () async {
+      const modelName = 'llama3';
+      final useCase = SelectModel(repository);
+
+      await useCase(modelName);
+
+      expect(repository.selectedModelName, equals(modelName));
+    });
+  });
+
+  group('SendMessage', () {
+    test('forwards request to repository and yields updates', () async {
+      repository.updatesToYield.add(
+        const ChatUpdate(type: ChatUpdateType.partial, content: 'Hello'),
+      );
+      repository.updatesToYield.add(
+        const ChatUpdate(type: ChatUpdateType.complete),
+      );
+      final useCase = SendMessage(repository);
+      const request = SendMessageRequest(
+        sessionId: 's1',
+        message: 'Hi',
+        modelName: 'llama3',
+      );
+
+      final updates = await useCase(request).toList();
+
+      expect(updates, hasLength(2));
+      expect(updates.first.type, equals(ChatUpdateType.partial));
+      expect(repository.sendMessageCalls, hasLength(1));
+      expect(repository.sendMessageCalls.first.message, equals('Hi'));
+      expect(repository.sendMessageCalls.first.modelName, equals('llama3'));
+    });
+  });
+}
