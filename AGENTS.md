@@ -35,7 +35,7 @@ alpaca/
 | Phase | Feature | Status | Docs |
 |-------|---------|--------|------|
 | 1 | Chat | Planned | `docs/alignment/2026-11-04-feat-ollama-client-chat.md` |
-| 2 | Model Management | Planned | Not yet created |
+| 2 | Model Management | In progress | `docs/alignment/2026-11-04-feat-model-management.md` |
 | 3 | Server Management | Future | Context in `docs/alignment/2026-11-04-design-alpaca-overall.md` |
 | 4 | Advanced Features | Future | Context in design doc |
 | 5 | Analytics | Future | Context in design doc |
@@ -63,6 +63,12 @@ alpaca/
    }
    ```
 8. **Enum access** - Use dot-notation (`.value`) for enum values, not `MyEnum.value`
+
+## Ollama HTTP
+
+- **All Ollama API calls go through `shared/ollama_client`** - features must not write raw HTTP to Ollama endpoints. `OllamaClient` exposes `listModels`, `pullModel` (NDJSON stream), `deleteModel`, `chat` (NDJSON stream), `generate` (NDJSON stream).
+- Stream errors surface as `OllamaException` subtypes: `OllamaApiException` (server error, may carry `statusCode`) and `OllamaNetworkException` (transport failure).
+- Cancelling a pull/chat/generate stream closes the underlying HTTP response.
 
 ## Shared Utilities
 

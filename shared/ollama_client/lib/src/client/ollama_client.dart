@@ -1,0 +1,290 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../dto/dtos.dart';
+import '../errors/errors.dart';
+
+/// A minimal HTTP client for the Ollama REST API.
+///
+/// [baseUrl] is the origin of the Ollama server, e.g. `http://localhost:11434`.
+///
+/// Supply [client] to override the underlying [http.Client] (used in tests);
+/// otherwise a default client is created.
+class OllamaClient {
+  OllamaClient(this.baseUrl, {http.Client? client})
+      : _client = client ?? http.Client();
+
+  /// The origin of the Ollama server.
+  final Uri baseUrl;
+
+  final http.Client _client;
+
+  static const Map<String, String> _jsonHeaders = {
+    'Content-Type': 'application/json',
+  };
+
+  /// Lists the models on the server (`GET /api/tags`).
+  Future<List<OllamaModelDto>> listModels() async {
+    final response = await _guard(() => _client.get(_uri('/api/tags')));
+    _ensureSuccess(response);
+    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    final models = decoded['models'] as List<dynamic>? ?? const <dynamic>[];
+    return models
+        .map((model) => OllamaModelDto.fromJson(model as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// Deletes a model from the server (`POST /api/delete`).
+  Future<void> deleteModel(String model) async {
+    final response = await _guard(
+      () => _client.post(
+        _uri('/api/delete'),
+        headers: _jsonHeaders,
+        body: jsonEncode(DeleteModelRequestDto(model: model).toJson()),
+      ),
+    );
+    _ensureSuccess(response);
+  }
+
+  /// Downloads a model from the registry (`POST /api/pull`).
+  ///
+  /// Emits [PullProgressDto] events and completes when the pull succeeds.
+  /// Cancelling the returned stream aborts the download and releases the
+  /// connection.
+  Stream<PullProgressDto> pullModel(String model) {
+    final request = PullRequestDto(model: model);
+    return _streamNdjson(
+      '/api/pull',
+      jsonEncode(request.toJson()),
+      (json) {
+        final progress = PullProgressDto.fromJson(json);
+        if (progress.error case final error?) {
+          throw OllamaApiException(error);
+        }
+        return progress;
+      },
+    );
+  }
+
+  /// Sends a chat completion (`POST /api/chat`), streaming chunks.
+  ///
+  /// Cancelling the returned stream aborts the request.
+  Stream<ChatChunkDto> chat({
+    required String model,
+    required List<ChatMessageDto> messages,
+    List<ToolDto>? tools,
+  }) {
+    final request = ChatRequestDto(
+      model: model,
+      messages: messages,
+      tools: tools,
+    );
+    return _streamNdjson(
+      '/api/chat',
+      jsonEncode(request.toJson()),
+      ChatChunkDto.fromJson,
+    );
+  }
+
+  /// Sends a text generation request (`POST /api/generate`), streaming chunks.
+  ///
+  /// Cancelling the returned stream aborts the request.
+  Stream<GenerateChunkDto> generate({
+    required String model,
+    required String prompt,
+    List<String>? images,
+  }) {
+    final request = GenerateRequestDto(
+      model: model,
+      prompt: prompt,
+      images: images,
+    );
+    return _streamNdjson(
+      '/api/generate',
+      jsonEncode(request.toJson()),
+      GenerateChunkDto.fromJson,
+    );
+  }
+
+  Uri _uri(String path) {
+    var basePath = baseUrl.path;
+    if (basePath.endsWith('/')) {
+      basePath = basePath.substring(0, basePath.length - 1);
+    }
+    return baseUrl.replace(path: '$basePath$path');
+  }
+
+  /// Sends a non-streaming request, wrapping transport failures in
+  /// [OllamaNetworkException].
+  Future<http.Response> _guard(Future<http.Response> Function() send) async {
+    try {
+      return await send();
+    } on OllamaException {
+      rethrow;
+    } catch (error) {
+      throw OllamaNetworkException(
+        'Failed to reach Ollama server at $baseUrl',
+        cause: error,
+      );
+    }
+  }
+
+  void _ensureSuccess(http.Response response) {
+    if (response.statusCode == 200) return;
+    throw OllamaApiException(
+      _errorText(response.body) ??
+          'Request failed with status ${response.statusCode}.',
+      statusCode: response.statusCode,
+    );
+  }
+
+  /// Runs an NDJSON-streaming endpoint.
+  ///
+  /// The stream completes when the server closes the response. Cancelling the
+  /// returned stream aborts the HTTP request (releasing the connection) both
+  /// before and during streaming.
+  Stream<T> _streamNdjson<T>(
+    String path,
+    String body,
+    T Function(Map<String, dynamic>) transform,
+  ) {
+    final controller = StreamController<T>();
+    final abortTrigger = Completer<void>();
+    StreamSubscription<String>? linesSubscription;
+    var done = false;
+
+    controller.onCancel = () {
+      done = true;
+      if (!abortTrigger.isCompleted) abortTrigger.complete();
+      linesSubscription?.cancel();
+      unawaited(controller.close());
+    };
+
+    void finish([Object? error]) {
+      if (done) return;
+      done = true;
+      if (error != null) {
+        try {
+          controller.addError(error);
+        } on StateError {
+          // The stream was cancelled meanwhile; nothing left to report.
+        }
+      }
+      unawaited(controller.close());
+    }
+
+    unawaited(
+      _runNdjsonStream(
+        controller,
+        path,
+        body,
+        transform,
+        abortTrigger.future,
+        (lines) {
+          linesSubscription = lines;
+        },
+        finish,
+        () => done,
+      ),
+    );
+
+    return controller.stream;
+  }
+
+  Future<void> _runNdjsonStream<T>(
+    StreamController<T> controller,
+    String path,
+    String body,
+    T Function(Map<String, dynamic>) transform,
+    Future<void> abortTrigger,
+    void Function(StreamSubscription<String>) track,
+    void Function([Object? error]) finish,
+    bool Function() isDone,
+  ) async {
+    final request = http.AbortableRequest(
+      'POST',
+      _uri(path),
+      abortTrigger: abortTrigger,
+    )
+      ..headers.addAll(_jsonHeaders)
+      ..body = body;
+
+    http.StreamedResponse streamedResponse;
+    try {
+      streamedResponse = await _client.send(request);
+    } catch (error) {
+      finish(_asNetworkException(error));
+      return;
+    }
+
+    if (streamedResponse.statusCode != 200) {
+      final message = await _errorMessage(streamedResponse);
+      finish(
+        OllamaApiException(message, statusCode: streamedResponse.statusCode),
+      );
+      return;
+    }
+
+    final lines = streamedResponse.stream
+        .transform(const Utf8Decoder())
+        .transform(const LineSplitter());
+    track(
+      lines.listen(
+        (line) {
+          if (isDone()) return;
+          final trimmed = line.trim();
+          if (trimmed.isEmpty) return;
+          try {
+            final event = jsonDecode(trimmed) as Map<String, dynamic>;
+            controller.add(transform(event));
+          } on OllamaException catch (error) {
+            finish(error);
+          } on FormatException {
+            finish(
+              const OllamaApiException(
+                'Malformed response from Ollama server.',
+              ),
+            );
+          }
+        },
+        onError: (Object error) {
+          finish(_asNetworkException(error));
+        },
+        onDone: () => finish(),
+      ),
+    );
+  }
+
+  OllamaException _asNetworkException(Object error) {
+    if (error is OllamaException) return error;
+    return OllamaNetworkException(
+      'Failed to reach Ollama server at $baseUrl',
+      cause: error,
+    );
+  }
+
+  Future<String> _errorMessage(http.StreamedResponse response) async {
+    String? text;
+    try {
+      // Reading the body to completion also releases the connection.
+      text = _errorText(await response.stream.bytesToString());
+    } catch (_) {
+      // Ignore body-reading failures; the status code is enough.
+    }
+    return text ?? 'Request failed with status ${response.statusCode}.';
+  }
+
+  static String? _errorText(String body) {
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map<String, dynamic> && decoded['error'] is String) {
+        return decoded['error'] as String;
+      }
+    } on FormatException {
+      // Not JSON; no structured error message.
+    }
+    return null;
+  }
+}
