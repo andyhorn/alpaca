@@ -262,7 +262,7 @@ packages:
     source: hosted
     version: "2.2.0"
   go_router:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: go_router
       sha256: d7a3576cb312649eaa51f2356450aed686085fb58fcdebda5b359aa951eef7ea
@@ -594,7 +594,7 @@ packages:
     source: path
     version: "0.0.0"
   shared_preferences:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: shared_preferences
       sha256: "1e85e0dccf5b4a016077fea7dfbb4a7cb39c759ac1596fcf60c06deadb7da91f"
@@ -674,7 +674,7 @@ packages:
     source: hosted
     version: "3.0.0"
   simple_routes_annotations:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: simple_routes_annotations
       sha256: "9fa59d08dbe8c8b7c4a8a9a4eaae906b37c5ee600572ba9ba18acc0d6b5a929f"
