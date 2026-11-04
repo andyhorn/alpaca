@@ -1,56 +1,31 @@
 ---
-title: "feat: Ollama client chat interface with web tools"
+title: "feat: Alpaca - Chat Feature Implementation (Phase 1)"
 type: feat
 date: 2026-11-04
 ---
 
-# Ollama Client - Chat Feature with Web Tools
+# Alpaca - Chat Feature Implementation (Phase 1)
+
+**Related Design:** [Alpaca Overall Design](./2026-11-04-design-alpaca-overall.md)
+
+---
 
 ## Overview
 
-Build a Flutter app for web, iOS, and Android that connects to Ollama servers on the LAN for model management and chat interaction. This plan covers **Phase 1: Chat with basic web tools**.
+This plan covers the implementation of the **Chat Feature** for Alpaca - the core functionality enabling users to interact with Ollama models through a chat-like interface. This is **Phase 1** of the application.
 
 **Architecture:** Feature-First Clean Architecture (FFCA)
 
 **Tech Stack:**
-- `flutter_bloc` for state management
-- `http` for API requests
-- `go_router` + `simple_routes` for navigation
-- Dart/Flutter multi-platform (web + iOS + Android)
+- flutter_bloc for state management
+- http for API requests
+- simple_routes with code generation for navigation
 
 ---
 
-## Architecture Decision
+## Feature Scope
 
-Using **FFCA** instead of standard layered architecture because:
-1. AI-assisted development benefits from package boundaries
-2. Clear feature isolation enables future enhancements (model management, server management)
-3. Package boundaries enforced by compiler, not just convention
-4. Deferred loading support for web bundle splitting
-
-**Monorepo structure:**
-```
-alpaca/
-├── apps/
-│   └── alpaca_app/              # Flutter app with routing
-├── features/
-│   ├── chat/                    # Chat feature (chat_domain, chat_data, chat_presentation)
-│   ├── models/                  # Model management feature
-│   └── servers/                 # Server management feature
-├── shared/
-│   ├── ollama_client/           # Ollama API client (data layer dependency)
-│   ├── ui_kit/                  # Shared widgets
-│   └── utils/                   # Utilities (logging, error handling)
-└── pubspec.yaml (workspace)
-```
-
-**Project Location:** `~/development/alpaca` (git initialized)
-
----
-
-## Phase 1: Chat Feature with Web Tools
-
-### Feature Scope
+### In Scope
 
 1. **Chat Interface**
    - Multi-turn conversation with selected model
@@ -68,12 +43,12 @@ alpaca/
    - List available models
    - Model selection for chat
 
-### Not in Phase 1
+### Out of Scope
+
 - Model download/delete management (deferred to Phase 2)
-- Multiple simultaneous chats (chat history persistence)
-- Server discovery (LAN scanning)
-- Authentication
-- Desktop platforms (macOS, Windows, Linux) - not in scope
+- Multiple simultaneous chats (deferred to Phase 3)
+- Server discovery (deferred to Phase 4)
+- Authentication (deferred to future phase)
 
 ---
 
@@ -85,60 +60,53 @@ alpaca/
 
 **Structure:**
 ```
-chat_domain/
+features/chat/chat_domain/
 ├── lib/
-│   ├── chat_domain.dart              # Barrel
+│   ├── chat_domain.dart           # Barrel
 │   └── src/
 │       ├── models/
-│       │   ├── message.dart          # Message, ChatSession
-│       │   └── model.dart            # OllamaModel
+│       │   ├── message.dart       # Message, ToolCall, ToolResult, Role
+│       │   ├── model.dart         # OllamaModel, ModelDetails
+│       │   └── chat_session.dart  # ChatSession
 │       ├── repositories/
-│       │   └── chat_repository.dart  # Interface
+│       │   ├── chat_repository.dart  # Repository interface
+│       │   └── repositories.dart     # Barrel
 │       └── use_cases/
-│           ├── chat/
+│           ├── use_cases.dart     # Base classes
+│           ├── chat/              # Chat operations
 │           │   ├── send_message.dart
-│           │   └── get_chat_history.dart
-│           └── models/
+│           │   ├── get_chat_history.dart
+│           │   ├── save_chat_session.dart
+│           │   └── delete_chat_session.dart
+│           └── models/            # Model operations
 │               ├── list_models.dart
 │               └── select_model.dart
 └── pubspec.yaml
 ```
 
 **Models:**
-```dart
-// Message
-- id: String
-- role: 'user' | 'assistant' | 'tool'
-- content: String
-- timestamp: DateTime
-- toolCalls?: List<ToolCall>
-- toolResults?: List<ToolResult>
-
-// OllamaModel
-- name: String
-- size: int
-- digest: String
-- details: ModelDetails
-
-// ChatSession
-- id: String
-- model: OllamaModel
-- messages: List<Message>
-- createdAt: DateTime
-```
+- `Message` - Chat message with role, content, timestamp, tool calls/results
+- `OllamaModel` - Ollama model with name, size, digest, details
+- `ChatSession` - Chat session with model, messages, timestamps
+- `ChatUpdate` - Stream update types (start, partial, response, tool, error, complete)
 
 **Use Cases:**
-- `SendMessage` - Send message to Ollama, stream response
+- `SendMessage` - Send message, stream response
 - `GetChatHistory` - Retrieve past chats
+- `SaveChatSession` - Persist session to local storage
+- `DeleteChatSession` - Remove session
 - `ListModels` - Get available models from server
-- `SelectModel` - Set active model for chat
+- `SelectModel` - Set active model
 
 **Repository Interface:**
 ```dart
 abstract interface class ChatRepository {
   Future<List<OllamaModel>> listModels();
-  Stream<ChatUpdate> sendMessage(String message);
+  Stream<ChatUpdate> sendMessage(String message, String modelName);
   Future<List<ChatSession>> getChatHistory();
+  Future<void> saveChatSession(ChatSession session);
+  Future<void> deleteChatSession(String sessionId);
+  Future<void> clearChatHistory();
   Future<void> selectModel(String modelName);
 }
 ```
@@ -151,13 +119,14 @@ abstract interface class ChatRepository {
 
 **Structure:**
 ```
-chat_data/
+features/chat/chat_data/
 ├── lib/
-│   ├── chat_data.dart                # Barrel
+│   ├── chat_data.dart             # Barrel
 │   └── src/
 │       ├── data_sources/
-│       │   ├── ollama_api.dart       # HTTP client wrapper
-│       │   └── local_storage.dart    # Session persistence
+│       │   ├── ollama_api.dart    # HTTP client wrapper
+│       │   ├── ollama_api.darti   # DTOs
+│       │   └── local_storage.dart # Session persistence
 │       ├── mappers/
 │       │   ├── message_mapper.dart
 │       │   └── model_mapper.dart
@@ -171,15 +140,10 @@ chat_data/
   - `POST /api/chat` - Chat completions (streaming)
   - `GET /api/tags` - List models
   - `POST /api/generate` - Generate completion
-- `LocalStorage` - JSON-based session storage
-
-**HTTP Client Setup:**
-```dart
-final client = HttpClient()
-  ..timeout = Duration(seconds: 30);
-
-final baseUrl = 'http://192.168.1.100:11434'; // Configurable
-```
+  - `POST /api/pull` - Download model
+  - `POST /api/delete` - Delete model
+  - `POST /api/show/{model}` - Model details
+- `LocalStorage` - JSON-based session storage using SharedPreferences
 
 ---
 
@@ -189,16 +153,19 @@ final baseUrl = 'http://192.168.1.100:11434'; // Configurable
 
 **Structure:**
 ```
-chat_presentation/
+features/chat/chat_presentation/
 ├── lib/
-│   ├── chat_presentation.dart        # Barrel
+│   ├── chat_presentation.dart     # Barrel
 │   └── src/
 │       ├── chat/
 │       │   ├── bloc/
+│       │   │   ├── chat.dart      # Barrel
 │       │   │   ├── chat_bloc.dart
 │       │   │   ├── chat_event.dart
 │       │   │   └── chat_state.dart
 │       │   └── views/
+│       │       ├── views.dart     # Barrel
+│       │       ├── chat_view.dart
 │       │       ├── chat_screen.dart
 │       │       ├── chat_input.dart
 │       │       └── message_bubble.dart
@@ -207,13 +174,13 @@ chat_presentation/
 │       │   │   └── model_selection_bloc.dart
 │       │   └── views/
 │       │       └── model_selector.dart
-│       └── tools/
-│           ├── web_fetch/
-│           │   ├── bloc/
-│           │   │   └── web_fetch_bloc.dart
-│           │   └── views/
-│           │       └── web_fetch_widget.dart
-│           └── tool_executor.dart
+│       ├── tools/
+│       │   ├── tools.dart         # Barrel
+│       │   ├── web_fetch/
+│       │   │   ├── web_fetch_bloc.dart
+│       │   │   └── web_fetch_widget.dart
+│       │   └── tool_executor.dart
+│       └── chat_presentation_module.dart  # DI module
 └── pubspec.yaml
 ```
 
@@ -237,34 +204,18 @@ class ChatError extends ChatState {
 class WebFetchTool {
   Future<ToolResult> fetch(String url) async {
     final response = await http.get(Uri.parse(url));
-    return ToolResult(
-      content: await _extractContent(response.body),
-      isError: false,
-    );
+    return ToolResult.success(url, await _extractContent(response.body));
   }
 }
 ```
 
 ---
 
-### shared/ollama_client Package
+## Navigation with simple_routes (Code Generation)
 
-**Purpose:** Reusable Ollama API client
-
-**Exports:**
-- DTOs for Ollama API requests/responses
-- HTTP client utilities
-- Error handling (connection refused, timeout, etc.)
-
----
-
-## Navigation with simple_routes
-
-**simple_routes v3.0.0** uses code generation for type-safe routing with go_router.
-
-**Route Blueprint (annotation-based):**
+**Route Blueprint:**
 ```dart
-// routes/route_names.dart
+// apps/alpaca_app/lib/routes/route_names.dart
 import 'package:simple_routes/simple_routes.dart';
 
 part 'route_names.g.dart';
@@ -278,132 +229,37 @@ abstract class Chat {}
 @Route('chat/:sessionId', parent: Chat)
 abstract class ChatSession({
   @Path('sessionId') required final String id,
-});
+}) {}
 
 @Route('models')
 abstract class Models {}
-
-@Route('settings/server')
-abstract class ServerConfig {}
 ```
 
-**Generated Code (run: `dart run build_runner build`):**
+**Generated Code:**
 ```dart
 // route_names.g.dart (auto-generated)
-class RootRoute extends SimpleRoute {
-  const RootRoute() : super('/');
-}
-
-class ChatRoute extends SimpleRoute {
-  const ChatRoute() : super('chat');
-}
-
 class ChatSessionRouteData implements SimpleRouteData {
   const ChatSessionRouteData({required this.id});
-  
-  factory ChatSessionRouteData.fromState(GoRouterState state) =>
-      ChatSessionRouteData(id: state.pathParameters['sessionId']!);
-  
+  factory ChatSessionRouteData.fromState(GoRouterState state);
   final String id;
-  
   @override
   Map<String, String> get parameters => {'sessionId': id};
-}
-
-class ChatSessionRoute extends SimpleDataRoute<ChatSessionRouteData>
-    implements ChildRoute<ChatRoute> {
-  const ChatSessionRoute() : super('chat/:sessionId');
-  
-  @override
-  ChatRoute get parent => const ChatRoute();
 }
 ```
 
 **Usage:**
 ```dart
-// Navigation
-const ChatRoute().go(context);
 const ChatSessionRoute().go(context, data: const ChatSessionRouteData(id: '123'));
 
-// In router builder
 builder: (context, state) {
   final data = ChatSessionRouteData.fromState(state);
   return ChatScreen(sessionId: data.id);
 }
 ```
 
-**Setup:**
-```yaml
-dependencies:
-  simple_routes: ^3.0.0
-  simple_routes_annotations: ^3.0.0
-
-dev_dependencies:
-  simple_routes_generator: ^3.0.0
-  build_runner: ^2.16.2
-```
-
-Generate routes:
-```bash
-dart run build_runner build
-```
-
 ---
 
-## Implementation Order
-
-### Completed (Plan Mode Only - Do Not Execute)
-1. **Setup** ⏹️ (Not Implemented)
-   - FFCA monorepo structure at `~/development/alpaca`
-   - All workspace packages with correct pubspec.yaml files
-   - Dependencies installed with latest compatible versions via `dart pub`
-   - Git repository initialized
-
-2. **chat_domain** ⏹️ (Not Implemented)
-   - Models (Message, OllamaModel, ChatSession, ToolCall, ToolResult)
-   - Repository interface with ChatUpdate types
-   - Use cases (SendMessage, GetChatHistory, etc.)
-
-3. **chat_data** ⏹️ (Not Implemented)
-   - Ollama API client with HTTP endpoints
-   - LocalStorage for session persistence
-   - Repository implementation
-
-### In Progress (Plan Mode - Do Not Execute)
-4. **chat_presentation** ⏹️ (Not Implemented)
-   - ChatBloc with state management
-   - ChatScreen and widgets
-   - Web tool integration
-
-5. **Navigation** ⏹️ (Not Implemented)
-   - Route blueprint files using simple_routes annotations
-   - Code generation with build_runner
-   - Dependency injection setup
-
----
-
-*This plan follows VGV's FFCA spec. Dependencies flow unidirectionally: presentation → domain, data → domain, nothing depends on app.*
-
-*DO NOT IMPLEMENT - Staying in Plan Mode. User requested to use simple_routes code generator and latest dependencies.*
-   - Implement web fetch functionality
-   - Create tool executor
-   - Integrate with Ollama tools API
-   - Display tool results in chat
-
-### Sprint 4: Polish
-8. **Model Selection**
-   - List models from server
-   - Select model per chat
-   - Display model info
-
-9. **Error Handling**
-   - Network error states
-   - Timeout handling
-   - User-friendly error messages
-
----
-
-## Dependencies
+## Dependencies (Latest Compatible Versions)
 
 ```yaml
 dependencies:
@@ -432,7 +288,65 @@ dev_dependencies:
 - iOS ✅
 - Android ✅
 
-**Project Location:** `~/development/alpaca` (git initialized)
+---
+
+## Implementation Order
+
+### Sprint 1: Foundation
+1. **Setup** ✅ (Complete)
+   - FFCA monorepo structure at `~/development/alpaca`
+   - All workspace packages with correct pubspec.yaml files
+   - Dependencies installed with latest compatible versions via `dart pub`
+   - Git repository initialized
+
+2. **chat_domain**
+   - ✅ Models (Message, OllamaModel, ChatSession, ToolCall, ToolResult)
+   - ✅ Repository interface with ChatUpdate types
+   - ✅ Use cases (SendMessage, GetChatHistory, etc.)
+   - ⏳ Barrel files need fixing for proper imports
+
+3. **chat_data**
+   - ✅ Ollama API client with HTTP endpoints
+   - ✅ LocalStorage for session persistence
+   - ⏳ Repository implementation needs fixes
+
+4. **shared/ollama_client**
+   - ✅ Created package structure
+
+### Sprint 2: Chat Screen
+5. **chat_presentation**
+   - ✅ ChatBloc with state management
+   - ⏳ ChatScreen with message list UI
+   - ⏳ ChatInput widget
+   - ⏳ MessageBubble component
+
+6. **Navigation**
+   - ✅ Route blueprint files using simple_routes annotations
+   - ⏳ Code generation with `dart run build_runner build`
+   - ⏳ Dependency injection setup
+
+### Sprint 3: Tools Integration
+7. **Web Tool**
+   - ⏳ Implement web fetch functionality
+   - ⏳ Create tool executor
+   - ⏳ Integrate with Ollama tools API
+   - ⏳ Display tool results in chat
+
+### Sprint 4: Polish
+8. **Model Selection**
+   - ⏳ List models from server
+   - ⏳ Select model per chat
+   - ⏳ Display model info
+
+9. **Error Handling**
+   - ⏳ Network error states
+   - ⏳ Timeout handling
+   - ⏳ User-friendly error messages
+
+10. **Testing**
+    - ⏳ Unit tests for domain models
+    - ⏳ Integration tests for repository
+    - ⏳ Widget tests for presentation
 
 ---
 
@@ -447,16 +361,9 @@ dev_dependencies:
 - [ ] Error states handled gracefully
 - [ ] Chat history cleared on demand
 - [ ] Works on web, iOS, and Android platforms
-
----
-
-## Out of Scope (Future Phases)
-
-- **Phase 2:** Model management (download, delete, pull)
-- **Phase 3:** Multiple concurrent chats
-- **Phase 4:** Chat history persistence
-- **Phase 5:** Server discovery (LAN scanning)
-- **Phase 6:** Authentication support
+- [ ] Unit tests pass
+- [ ] Widget tests pass
+- [ ] Integration tests pass
 
 ---
 
@@ -468,6 +375,7 @@ dev_dependencies:
 | Streaming response handling | Use stream_transform for clean stream processing |
 | Network failures | Retry logic, user-friendly error messages |
 | Web CORS issues | Proxy server or Ollama CORS config |
+| Platform-specific issues | Test on all three platforms |
 
 ---
 
@@ -478,19 +386,6 @@ dev_dependencies:
 - **Widget tests:** Presentation layer components
 - **E2E tests:** Full chat flow with mocked server
 
-## Remaining Work
-
-### Next Steps (After User Approves Plan)
-1. **Fix barrel file imports** across all packages
-2. **Create implementation files** for each layer
-3. **Generate route code** using `dart run build_runner build`
-4. **Implement ChatScreen** with message list UI
-5. **Implement web_fetch tool** integration
-6. **Set up dependency injection** for BlocProvider
-7. **Test on web, iOS, and Android**
-
 ---
 
 *This plan follows VGV's FFCA spec. Dependencies flow unidirectionally: presentation → domain, data → domain, nothing depends on app.*
-
-*All dependencies use latest compatible versions via `dart pub` commands.*
