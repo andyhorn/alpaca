@@ -332,6 +332,40 @@ void main() {
       expect(restored.size, equals(5678));
     });
 
+    test('copyWith updates non-nullable fields', () {
+      final model = OllamaModel(
+        name: 'llama3',
+        model: 'llama3:latest',
+        modifiedAt: DateTime.utc(2026, 3, 4),
+        size: 1234,
+        digest: 'abc',
+      );
+
+      final updated = model.copyWith(name: 'llama3:8b', size: 9999);
+
+      expect(updated.name, equals('llama3:8b'));
+      expect(updated.size, equals(9999));
+      expect(updated.model, equals(model.model));
+      expect(updated.modifiedAt, equals(model.modifiedAt));
+      expect(updated.digest, equals(model.digest));
+    });
+
+    test('copyWith can clear details via patch', () {
+      final model = OllamaModel(
+        name: 'llama3',
+        model: 'llama3:latest',
+        modifiedAt: DateTime.utc(2026, 3, 4),
+        size: 1234,
+        digest: 'abc',
+        details: const ModelDetails(family: 'llama'),
+      );
+
+      final updated = model.copyWith(details: const Value(null));
+
+      expect(updated.details, isNull);
+      expect(updated.name, equals(model.name));
+    });
+
     test('ModelDetails copyWith can set fields to null', () {
       const details = ModelDetails(family: 'llama', parameterSize: '8B');
 

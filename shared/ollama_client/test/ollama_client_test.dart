@@ -123,6 +123,28 @@ void main() {
       expect(caught, isA<OllamaNetworkException>());
     });
 
+    test('falls back to a status message when the error body is not JSON',
+        () async {
+      final client = OllamaClient(
+        baseUrl,
+        client: MockClient(
+          (_) async => http.Response('Internal Server Error', 500),
+        ),
+      );
+
+      Object? caught;
+      try {
+        await client.listModels();
+      } catch (error) {
+        caught = error;
+      }
+
+      expect(caught, isA<OllamaApiException>());
+      final exception = caught as OllamaApiException;
+      expect(exception.statusCode, 500);
+      expect(exception.message, 'Request failed with status 500.');
+    });
+
     test('normalizes a base URL with a trailing slash', () async {
       Uri? seen;
       final client = OllamaClient(
@@ -269,6 +291,89 @@ void main() {
       expect(exception.message, contains('Malformed'));
     });
 
+    test('reports a failed send as OllamaNetworkException', () async {
+      final mock = StreamingClient(
+        chunks: const [],
+        sendError: http.ClientException('Connection refused'),
+      );
+      final client = OllamaClient(baseUrl, client: mock);
+
+      Object? caught;
+      final future = client.pullModel('llama3').first;
+      try {
+        await future;
+      } catch (error) {
+        caught = error;
+      }
+
+      expect(caught, isA<OllamaNetworkException>());
+      expect(
+        (caught as OllamaNetworkException).cause,
+        isA<http.ClientException>(),
+      );
+    });
+
+    test('wraps body stream failures as OllamaNetworkException', () async {
+      final mock = StreamingClient(chunks: const []);
+      final client = OllamaClient(baseUrl, client: mock);
+
+      Object? caught;
+      final future = client.pullModel('llama3').first;
+      mock.pumpError(http.ClientException('connection reset'));
+      try {
+        await future;
+      } catch (error) {
+        caught = error;
+      }
+
+      expect(caught, isA<OllamaNetworkException>());
+      expect(
+        (caught as OllamaNetworkException).cause,
+        isA<http.ClientException>(),
+      );
+    });
+
+    test('passes OllamaException body stream failures through unchanged',
+        () async {
+      final mock = StreamingClient(chunks: const []);
+      final client = OllamaClient(baseUrl, client: mock);
+      const inner = OllamaNetworkException('already wrapped');
+
+      Object? caught;
+      final future = client.pullModel('llama3').first;
+      mock.pumpError(inner);
+      try {
+        await future;
+      } catch (error) {
+        caught = error;
+      }
+
+      expect(identical(caught, inner), isTrue);
+    });
+
+    test('falls back to a status message when the error body is not JSON',
+        () async {
+      final mock = StreamingClient(
+        chunks: const ['Internal Server Error'],
+        status: 500,
+      );
+      final client = OllamaClient(baseUrl, client: mock);
+
+      Object? caught;
+      final future = client.pullModel('llama3').first;
+      mock.pump();
+      try {
+        await future;
+      } catch (error) {
+        caught = error;
+      }
+
+      expect(caught, isA<OllamaApiException>());
+      final exception = caught as OllamaApiException;
+      expect(exception.statusCode, 500);
+      expect(exception.message, 'Request failed with status 500.');
+    });
+
     test('cancelling the stream aborts the response', () async {
       final mock = StreamingClient(chunks: [
         '${jsonEncode({'status': 'pulling manifest'})}\n',
@@ -366,6 +471,27 @@ void main() {
     });
   });
 
+  group('OllamaClient construction', () {
+    test('creates a default http client when none is supplied', () {
+      final client = OllamaClient(Uri.parse('http://localhost:11434'));
+
+      expect(client.baseUrl, Uri.parse('http://localhost:11434'));
+    });
+  });
+
+  group('OllamaException', () {
+    test('toString includes the runtime type and message', () {
+      expect(
+        const OllamaApiException('boom', statusCode: 500).toString(),
+        'OllamaApiException: boom',
+      );
+      expect(
+        const OllamaNetworkException('down').toString(),
+        'OllamaNetworkException: down',
+      );
+    });
+  });
+
   group('generate', () {
     test('streams generation chunks until done', () async {
       final mock = StreamingClient(chunks: [
@@ -400,7 +526,7 @@ Future<void> _flush() => Future<void>.delayed(const Duration(milliseconds: 10));
 
 /// An [http.BaseClient] that streams the response body in configurable chunks.
 class StreamingClient extends http.BaseClient {
-  StreamingClient({required this.chunks, this.status = 200}) {
+  StreamingClient({required this.chunks, this.status = 200, this.sendError}) {
     _body.onCancel = () => closeCount++;
   }
 
@@ -409,6 +535,9 @@ class StreamingClient extends http.BaseClient {
 
   /// The HTTP status to respond with.
   final int status;
+
+  /// When set, [send] throws this error instead of returning a response.
+  final Object? sendError;
 
   /// Number of times the response body subscription was cancelled.
   int closeCount = 0;
@@ -419,6 +548,9 @@ class StreamingClient extends http.BaseClient {
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (sendError case final error?) {
+      throw error;
+    }
     lastRequest = request as http.Request;
     return http.StreamedResponse(
       _body.stream,
@@ -440,5 +572,10 @@ class StreamingClient extends http.BaseClient {
     for (var i = 0; i < count; i++) {
       _body.add(utf8.encode(chunks[i]));
     }
+  }
+
+  /// Emits [error] on the body stream, simulating a mid-response failure.
+  void pumpError(Object error) {
+    _body.addError(error);
   }
 }

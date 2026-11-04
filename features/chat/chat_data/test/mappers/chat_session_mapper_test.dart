@@ -37,6 +37,14 @@ void main() {
       expect(domainMessage.content, equals('Sys'));
     });
 
+    test('maps unknown roles to user', () {
+      final apiMessage = ChatMessage(role: 'narrator', content: 'Once');
+
+      final domainMessage = mapper.fromApiMessage(apiMessage);
+
+      expect(domainMessage.role, equals(domain.Role.user));
+    });
+
     test('maps domain messages to api messages', () {
       final session = domain.ChatSession(
         id: 's1',
