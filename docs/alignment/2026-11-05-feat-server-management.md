@@ -297,6 +297,7 @@ unit tests; corrected pubspecs for all three packages; root overrides verified.
 **Validation:** `cd features/servers/servers_domain && flutter analyze && flutter test`
 
 ### Phase 2: servers_data
+**Status:** Done
 **Scope:** prefs-backed repository, seeding/migration, transient-client
 connection test, tests.
 **Validation:** `cd features/servers/servers_data && flutter analyze && flutter test`

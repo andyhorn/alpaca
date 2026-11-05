@@ -1,0 +1,202 @@
+import 'dart:convert';
+
+import 'package:ollama_client/ollama_client.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:servers_domain/servers_domain.dart';
+import 'package:uuid/uuid.dart';
+
+/// The [SharedPreferences] key for the saved server profiles (JSON array).
+const String serverListKey = 'ollama_servers';
+
+/// The [SharedPreferences] key for the active profile's id.
+const String activeServerIdKey = 'ollama_active_server_id';
+
+/// The [SharedPreferences] key holding the pre-profiles server URL.
+///
+/// Read-only after the profiles migration: seeding copies it once and never
+/// writes it back, so it stays as evidence of the legacy value.
+const String legacyServerUrlKey = 'ollama_server_url';
+
+/// The default Ollama server URL, used when no legacy value is available.
+const String defaultServerUrl = 'http://localhost:11434';
+
+/// A factory for the transient [OllamaClient] used by [ServerRepositoryImpl.testConnection].
+typedef OllamaClientFactory = OllamaClient Function(Uri baseUrl);
+
+/// A [ServerRepository] persisted in [SharedPreferences].
+///
+/// Profiles live under [serverListKey] as a JSON array and the active
+/// profile's id under [activeServerIdKey]. At least one profile always
+/// exists: an empty store is seeded once from the legacy
+/// [legacyServerUrlKey] (falling back to [defaultServerUrl]), and deleting
+/// the last profile re-seeds the default (S2, S6).
+class ServerRepositoryImpl implements ServerRepository {
+  ServerRepositoryImpl(
+    this._prefs, {
+    OllamaClientFactory? clientFactory,
+    String Function()? idGenerator,
+  })  : _clientFactory = clientFactory ?? _defaultClientFactory,
+        _idGenerator = idGenerator ?? const Uuid().v4;
+
+  /// How long a connection test waits for the server to answer.
+  static const Duration connectionTestTimeout = Duration(seconds: 5);
+
+  /// The default transient client: short timeout so an unreachable host
+  /// fails fast (S4).
+  static OllamaClient _defaultClientFactory(Uri baseUrl) {
+    return OllamaClient(
+      baseUrl,
+      requestTimeout: connectionTestTimeout,
+    );
+  }
+
+  final SharedPreferences _prefs;
+  final OllamaClientFactory _clientFactory;
+  final String Function() _idGenerator;
+
+  @override
+  Future<List<ServerProfile>> listServers() async {
+    return _profiles();
+  }
+
+  @override
+  Future<ServerProfile> addServer({
+    required String name,
+    required String url,
+  }) async {
+    final profiles = await _profiles();
+    final profile = ServerProfile(
+      id: _idGenerator(),
+      name: name,
+      url: url,
+      addedAt: DateTime.now(),
+    );
+    _persist([...profiles, profile]);
+    return profile;
+  }
+
+  @override
+  Future<void> updateServer(ServerProfile profile) async {
+    final profiles = await _profiles();
+    final updated = [
+      for (final existing in profiles)
+        if (existing.id == profile.id) profile else existing,
+    ];
+    _persist(updated);
+  }
+
+  @override
+  Future<void> deleteServer(String id) async {
+    final profiles = await _profiles();
+    final remaining = [for (final profile in profiles) if (profile.id != id) profile];
+
+    if (remaining.isEmpty) {
+      // Deleting the last profile re-seeds the localhost default (S6).
+      _seed();
+      return;
+    }
+
+    final wasActive = _prefs.getString(activeServerIdKey) == id;
+    _persist(remaining);
+    if (wasActive) {
+      // Deleting the active profile activates the first remaining one (S6).
+      _prefs.setString(activeServerIdKey, remaining.first.id);
+    }
+  }
+
+  @override
+  Future<ServerProfile> getActiveServer() async {
+    final profiles = await _profiles();
+    final activeId = _prefs.getString(activeServerIdKey);
+    for (final profile in profiles) {
+      if (profile.id == activeId) return profile;
+    }
+    // The active id is missing or points nowhere: fall back to the first
+    // profile and repair the stored id.
+    final fallback = profiles.first;
+    _prefs.setString(activeServerIdKey, fallback.id);
+    return fallback;
+  }
+
+  @override
+  Future<void> setActiveServer(String id) async {
+    final profiles = await _profiles();
+    if (profiles.any((profile) => profile.id == id)) {
+      _prefs.setString(activeServerIdKey, id);
+    }
+  }
+
+  @override
+  Future<ConnectionTest> testConnection(String url) async {
+    final stopwatch = Stopwatch()..start();
+    try {
+      final version = await _clientFactory(Uri.parse(url)).getVersion();
+      stopwatch.stop();
+      return ConnectionTest.success(
+        version: version.version,
+        latency: stopwatch.elapsed,
+      );
+    } on OllamaException catch (error) {
+      // The client already phrases transport, timeout, and API failures in
+      // user-readable terms (S9).
+      return ConnectionTest.failure(error.message);
+    }
+  }
+
+  /// Returns the stored profiles, seeding the store when it is empty.
+  Future<List<ServerProfile>> _profiles() async {
+    final profiles = _load();
+    if (profiles.isEmpty) {
+      return [_seed()];
+    }
+    return profiles;
+  }
+
+  /// Seeds a single profile from the legacy URL pref (S2) and persists it
+  /// as the active one.
+  ServerProfile _seed() {
+    final url = _validUrl(_prefs.getString(legacyServerUrlKey)) ??
+        defaultServerUrl;
+    final profile = ServerProfile(
+      id: _idGenerator(),
+      name: Uri.parse(url).host,
+      url: url,
+      addedAt: DateTime.now(),
+    );
+    _persist([profile]);
+    _prefs.setString(activeServerIdKey, profile.id);
+    return profile;
+  }
+
+  List<ServerProfile> _load() {
+    final raw = _prefs.getString(serverListKey);
+    if (raw == null) return const [];
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return [
+        for (final item in decoded)
+          ServerProfile.fromJson(item as Map<String, dynamic>),
+      ];
+    } on FormatException {
+      return const [];
+    }
+  }
+
+  void _persist(List<ServerProfile> profiles) {
+    _prefs.setString(
+      serverListKey,
+      jsonEncode([for (final profile in profiles) profile.toJson()]),
+    );
+  }
+
+  /// The absolute http(s) form of [candidate], or null when it is unusable
+  /// (same rules as the settings validation).
+  static String? _validUrl(String? candidate) {
+    if (candidate == null) return null;
+    final trimmed = candidate.trim();
+    final parsed = Uri.tryParse(trimmed);
+    if (parsed == null || parsed.host.isEmpty) return null;
+    if (parsed.scheme != 'http' && parsed.scheme != 'https') return null;
+    return trimmed;
+  }
+}
