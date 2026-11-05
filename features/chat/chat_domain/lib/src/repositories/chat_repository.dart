@@ -11,6 +11,14 @@ class ChatUpdate {
   final String? error;
   final bool done;
 
+  /// The id of the model-issued tool call, when [type] is
+  /// [ChatUpdateType.tool].
+  final String? toolCallId;
+
+  /// Whether the tool succeeded, when [type] is [ChatUpdateType.tool] and the
+  /// call has executed (non-null [toolResult]).
+  final bool? toolSuccess;
+
   const ChatUpdate({
     required this.type,
     this.content,
@@ -19,6 +27,8 @@ class ChatUpdate {
     this.toolResult,
     this.error,
     this.done = false,
+    this.toolCallId,
+    this.toolSuccess,
   });
 
   bool get isError => type == ChatUpdateType.error;
@@ -31,12 +41,15 @@ abstract interface class ChatRepository {
   /// Sends [message] to [modelName] and streams the assistant response.
   ///
   /// [history] carries the earlier turns of the conversation so the model has
-  /// context. [toolCalls] are forwarded to the Ollama tools API.
+  /// context. An empty [message] sends no user turn (used to continue a turn
+  /// whose tool results are already in [history]). [tools] are advertised to
+  /// the Ollama tools API; the repository states them but does not execute
+  /// them — the [SendMessage] use case owns the tool loop.
   Stream<domain.ChatUpdate> sendMessage({
     required String message,
     required String modelName,
     List<domain.Message> history = const [],
-    List<domain.ToolCall>? toolCalls,
+    List<domain.ToolSpec> tools = const [],
   });
 
   Future<List<domain.ChatSession>> getChatHistory();

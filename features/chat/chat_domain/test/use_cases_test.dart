@@ -21,14 +21,14 @@ class _FakeChatRepository implements ChatRepository {
     required String message,
     required String modelName,
     List<Message> history = const [],
-    List<ToolCall>? toolCalls,
+    List<ToolSpec> tools = const [],
   }) async* {
     sendMessageCalls.add(
       _SendMessageCall(
         message: message,
         modelName: modelName,
         history: history,
-        toolCalls: toolCalls,
+        tools: tools,
       ),
     );
     for (final update in updatesToYield) {
@@ -68,13 +68,13 @@ class _SendMessageCall {
     required this.message,
     required this.modelName,
     required this.history,
-    this.toolCalls,
+    required this.tools,
   });
 
   final String message;
   final String modelName;
   final List<Message> history;
-  final List<ToolCall>? toolCalls;
+  final List<ToolSpec> tools;
 }
 
 void main() {

@@ -1,31 +1,171 @@
-import '../repositories/chat_repository.dart';
+import 'dart:async';
+import 'dart:convert';
 
 import '../models/message.dart';
+import '../repositories/chat_repository.dart';
+import '../tools/tools.dart';
 
 class SendMessageRequest {
   final String sessionId;
   final String message;
   final String modelName;
   final List<Message> history;
+  final List<ChatTool> tools;
 
   const SendMessageRequest({
     required this.sessionId,
     required this.message,
     required this.modelName,
     this.history = const [],
+    this.tools = const [],
   });
 }
 
+/// Sends a message and streams the response, running the tool loop when tools
+/// are requested.
+///
+/// Without tools, the turn is a single repository round-trip. With tools, the
+/// model may answer with tool calls; the matching [ChatTool] runs, the result
+/// is appended to the conversation, and the model gets another turn — at most
+/// [maxToolRounds] times per submitted message.
 class SendMessage {
-  final ChatRepository repository;
-
   const SendMessage(this.repository);
 
-  Stream<ChatUpdate> call(SendMessageRequest request) {
-    return repository.sendMessage(
-      message: request.message,
-      modelName: request.modelName,
-      history: request.history,
+  final ChatRepository repository;
+
+  /// Hard bound on tool executions per submitted message, so a model that
+  /// keeps calling tools cannot loop forever.
+  static const int maxToolRounds = 3;
+
+  Stream<ChatUpdate> call(SendMessageRequest request) async* {
+    final registry = ToolRegistry(request.tools);
+    if (registry.specs.isEmpty) {
+      yield* repository.sendMessage(
+        message: request.message,
+        modelName: request.modelName,
+        history: request.history,
+      );
+      return;
+    }
+
+    var history = List<Message>.of(request.history);
+    var message = request.message;
+
+    for (var round = 1; round <= maxToolRounds; round++) {
+      final turnContent = StringBuffer();
+      final calls = <ToolCall>[];
+
+      await for (final update in repository.sendMessage(
+        message: message,
+        modelName: request.modelName,
+        history: history,
+        tools: registry.specs,
+      )) {
+        if (update.isError) {
+          yield update;
+          return;
+        }
+        if (update.isComplete) {
+          // The stream ended; whether this turn is over is decided below from
+          // the tool calls the model issued.
+          continue;
+        }
+        if (update.type == ChatUpdateType.tool && update.toolName != null) {
+          calls.add(
+            ToolCall(
+              id: update.toolCallId,
+              name: update.toolName!,
+              arguments: update.toolArguments ?? '',
+            ),
+          );
+          continue;
+        }
+        yield update;
+        if (update.content case final content? when content.isNotEmpty) {
+          turnContent.write(content);
+        }
+      }
+
+      if (calls.isEmpty) {
+        yield const ChatUpdate(type: ChatUpdateType.complete, done: true);
+        return;
+      }
+
+      // The repository appends the user turn itself, so it is logged once and
+      // follow-up rounds continue from the transcript with an empty message.
+      final results = <ToolResult>[];
+      for (final call in calls) {
+        final outcome = await _run(registry, call);
+        final result = ToolResult(
+          toolCallId: call.id,
+          content: outcome.content,
+          success: outcome.success,
+        );
+        results.add(result);
+        yield ChatUpdate(
+          type: ChatUpdateType.tool,
+          toolCallId: call.id,
+          toolName: call.name,
+          toolArguments: call.arguments,
+          toolResult: result.content,
+          toolSuccess: result.success,
+        );
+      }
+
+      history = [
+        ...history,
+        if (round == 1) Message(role: Role.user, content: request.message),
+        Message(
+          role: Role.assistant,
+          content: turnContent.toString(),
+          toolCalls: calls,
+        ),
+        for (final result in results)
+          Message(role: Role.tool, content: result.content),
+      ];
+      message = '';
+    }
+
+    yield ChatUpdate(
+      type: ChatUpdateType.error,
+      error:
+          'Stopped after $maxToolRounds tool rounds without a final answer.',
     );
+  }
+
+  static Future<({bool success, String content})> _run(
+    ToolRegistry registry,
+    ToolCall call,
+  ) async {
+    final tool = registry.lookup(call.name);
+    if (tool == null) {
+      return (success: false, content: 'Unknown tool: ${call.name}');
+    }
+    final arguments = _decodeArguments(call.arguments);
+    if (arguments == null) {
+      return (
+        success: false,
+        content:
+            'The tool arguments were not valid JSON: ${call.arguments}',
+      );
+    }
+    try {
+      return await tool.execute(arguments);
+    } catch (error) {
+      return (success: false, content: 'The tool failed: $error');
+    }
+  }
+
+  /// Decodes the JSON-encoded arguments Ollama sends; `null` when they are
+  /// not a JSON object.
+  static Map<String, Object?>? _decodeArguments(String arguments) {
+    try {
+      if (jsonDecode(arguments) case final Map<String, Object?> map) {
+        return map;
+      }
+      return null;
+    } on FormatException {
+      return null;
+    }
   }
 }
