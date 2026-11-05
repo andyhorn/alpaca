@@ -13,6 +13,9 @@ packages=(
   "features/models/models_domain"
   "features/models/models_data"
   "features/models/models_presentation"
+  "features/servers/servers_domain"
+  "features/servers/servers_data"
+  "features/servers/servers_presentation"
   "apps/alpaca_app"
 )
 

@@ -2,15 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../router.dart';
 import '../../routes/route_names.dart';
-import 'server_settings_dialog.dart';
 
 /// The app's home screen: entry points to features.
 class HomeView extends StatelessWidget {
-  const HomeView({super.key, this.onDependenciesChanged});
-
-  /// Called after the settings dialog saves, so the app can rebuild its
-  /// dependencies; when absent, the settings action is disabled.
-  final VoidCallback? onDependenciesChanged;
+  const HomeView({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -21,14 +16,7 @@ class HomeView extends StatelessWidget {
           IconButton(
             tooltip: 'Server settings',
             icon: const Icon(Icons.settings_outlined),
-            onPressed: onDependenciesChanged == null
-                ? null
-                : () => showDialog<void>(
-                    context: context,
-                    builder: (_) => ServerSettingsDialog(
-                      onSaved: onDependenciesChanged!,
-                    ),
-                  ),
+            onPressed: () => go(context, const ServersRoute()),
           ),
         ],
       ),
@@ -44,6 +32,11 @@ class HomeView extends StatelessWidget {
             title: 'Models',
             subtitle: 'Browse, pull, and delete models',
             onTap: () => go(context, const ModelsRoute()),
+          ),
+          _FeatureTile(
+            title: 'Servers',
+            subtitle: 'Manage Ollama connections',
+            onTap: () => go(context, const ServersRoute()),
           ),
         ],
       ),

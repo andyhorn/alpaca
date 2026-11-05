@@ -1,27 +1,47 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import 'app_dependencies.dart';
 import 'router.dart';
 
-/// The app root. Holds the composition root's dependencies in state so saving
-/// new settings can rebuild them without a restart.
+/// The app root. Holds the composition root's dependencies in a
+/// [ValueNotifier] so a settings change (active-server switch, proxy edit)
+/// can rebuild them without recreating the [GoRouter] — the current route
+/// survives the reload (S10).
 class AlpacaApp extends StatefulWidget {
-  const AlpacaApp({super.key, required this.deps});
+  const AlpacaApp({super.key, required this.deps, this.depsFactory});
 
   final AppDependencies deps;
+
+  /// Builds fresh dependencies when settings change; defaults to
+  /// [AppDependencies.create]. Tests inject a factory that keeps the app
+  /// hermetic (fake repositories, no network).
+  final Future<AppDependencies> Function()? depsFactory;
 
   @override
   State<AlpacaApp> createState() => _AlpacaAppState();
 }
 
 class _AlpacaAppState extends State<AlpacaApp> {
-  late AppDependencies _deps = widget.deps;
+  late final ValueNotifier<AppDependencies> _deps =
+      ValueNotifier(widget.deps);
+  late final GoRouter _router = buildAppRouter(_deps, _reloadDependencies);
 
-  /// Rebuilds the app's dependencies after saved settings change.
+  @override
+  void dispose() {
+    _router.dispose();
+    _deps.dispose();
+    super.dispose();
+  }
+
+  /// Rebuilds the app's dependencies after saved settings change. Swapping
+  /// the notifier's value re-renders only the current route's builder; the
+  /// router (and its navigation state) is untouched.
   Future<void> _reloadDependencies() async {
-    final deps = await AppDependencies.create();
+    final factory = widget.depsFactory ?? AppDependencies.create;
+    final deps = await factory();
     if (!mounted) return;
-    setState(() => _deps = deps);
+    _deps.value = deps;
   }
 
   @override
@@ -32,10 +52,7 @@ class _AlpacaAppState extends State<AlpacaApp> {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6B4F36)),
       ),
-      routerConfig: buildAppRouter(
-        _deps,
-        onDependenciesChanged: _reloadDependencies,
-      ),
+      routerConfig: _router,
     );
   }
 }

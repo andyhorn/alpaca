@@ -309,9 +309,18 @@ tests with a fake repository (controllable test results, error injection).
 **Validation:** `cd features/servers/servers_presentation && flutter analyze && flutter test`
 
 ### Phase 4: app wiring
+**Status:** Done
 **Scope:** dependency-holder refactor (S10), route + codegen, Home tile,
 dialog removal + proxy footer, `AppDependencies` via active profile, app
 tests, verify.sh.
+
+Implementation notes:
+- `AlpacaApp` gained an optional `depsFactory` test seam so the reload path
+  stays hermetic in widget tests (the plan's "switch with a fake
+  repository" app test); production uses `AppDependencies.create`.
+- Feature screens are keyed on the `AppDependencies` instance in the
+  router's `ValueListenableBuilder`s so a reload remounts them with fresh
+  repositories; the router itself is built and disposed once.
 **Validation:** `cd apps/alpaca_app && flutter analyze && dart run build_runner build && flutter test`
 
 ### Phase 5: verification & docs

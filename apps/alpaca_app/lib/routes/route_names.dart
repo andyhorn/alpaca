@@ -10,3 +10,6 @@ abstract class Chat {}
 
 @Route('models')
 abstract class Models {}
+
+@Route('servers')
+abstract class Servers {}

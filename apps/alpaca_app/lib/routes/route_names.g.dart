@@ -17,3 +17,7 @@ class ChatRoute extends SimpleRoute {
 class ModelsRoute extends SimpleRoute {
   const ModelsRoute() : super('models');
 }
+
+class ServersRoute extends SimpleRoute {
+  const ServersRoute() : super('servers');
+}
