@@ -2,7 +2,7 @@
 title: "feat: Alpaca - Model Management Feature (Phase 2)"
 type: feat
 date: 2026-11-04
-status: in-progress
+status: done
 ---
 
 # Alpaca - Model Management Feature (Phase 2)
@@ -101,7 +101,7 @@ shared/ollama_client/
 └── pubspec.yaml
 ```
 
-**Endpoints:** `GET /api/tags`, `POST /api/pull` (NDJSON stream), `POST /api/delete`, `POST /api/chat` (NDJSON stream), `POST /api/generate` (NDJSON stream)
+**Endpoints:** `GET /api/tags`, `POST /api/pull` (NDJSON stream), `DELETE /api/delete`, `POST /api/chat` (NDJSON stream), `POST /api/generate` (NDJSON stream)
 
 **Behavior notes:**
 - Timestamps: Ollama returns RFC3339Nano (up to nanosecond precision) — parse with a lenient helper (truncate fraction to ms) via `@JsonKey(fromJson: ...)`.
@@ -310,21 +310,21 @@ Root `pubspec.yaml` gains `dependency_overrides` for `models_domain`, `models_da
 **Validation:** `cd features/models/models_domain && flutter analyze && flutter test`
 
 ### Phase 3: models_data
-**Status:** Not started
+**Status:** Done
 **Scope:** mapper + `ModelRepositoryImpl` over `OllamaClient`, tests with a fake client. Root pubspec override.
 **Files touched:** `features/models/models_data/**`, root `pubspec.yaml`
 **Acceptance:** mapper + repository tests green (mapping, stream pass-through, error pass-through).
 **Validation:** `cd features/models/models_data && flutter analyze && flutter test`
 
 ### Phase 4: models_presentation + wiring
-**Status:** Not started
+**Status:** Done (see the [presentation prep plan](./2026-11-04-feat-model-management-presentation.md))
 **Scope:** bloc (load/search/pull/cancel/delete), views (screen, card, pull bar, progress, delete dialog), widget tests; Models route wired into the app router + composition root; app pubspec deps.
 **Files touched:** `features/models/models_presentation/**`, `apps/alpaca_app/**`, root `pubspec.yaml`
 **Acceptance:** widget tests green — list renders, search filters, pull shows progress + cancel, delete confirmation flow, error state.
 **Validation:** `cd features/models/models_presentation && flutter analyze && flutter test` + app analyze/test
 
 ### Phase 5: Verification & Docs
-**Status:** Not started
+**Status:** Done (automated verify green; live-server smoke run headless on 2026-11-04 against Ollama 0.40.11 — list, pull with real progress events, delete, unknown-model errors, no-server error; interactive browser pass and multi-platform smoke deferred, same as chat)
 **Scope:** full verify (analyze + all package tests), manual web pass (start `ollama serve` if available; otherwise verify graceful no-server error state), mark phases Done in this doc, update AGENTS.md feature table.
 **Files touched:** `docs/alignment/**`, `AGENTS.md`
 **Acceptance:** success-criteria block green.
@@ -335,16 +335,16 @@ Root `pubspec.yaml` gains `dependency_overrides` for `models_domain`, `models_da
 ## Acceptance Criteria
 
 **Phase 2 Complete when:**
-- [ ] List models on connected server
-- [ ] Display model details (name, size, parameters, quantization, modified)
-- [ ] Search/filter models
-- [ ] Pull model from registry with live progress (%, speed, ETA)
-- [ ] Cancel ongoing download
-- [ ] Delete model with confirmation
-- [ ] Error states handled gracefully (no server, unknown model, network)
-- [ ] Works on web, iOS, and Android platforms
-- [ ] Unit tests pass
-- [ ] Widget tests pass
+- [x] List models on connected server
+- [x] Display model details (name, size, parameters, quantization, modified)
+- [x] Search/filter models
+- [x] Pull model from registry with live progress (%, speed, ETA)
+- [x] Cancel ongoing download
+- [x] Delete model with confirmation
+- [x] Error states handled gracefully (no server, unknown model, network)
+- [ ] Works on web, iOS, and Android platforms (web build compiles; multi-platform smoke remains the standing deferral, same as chat)
+- [x] Unit tests pass
+- [x] Widget tests pass
 
 ---
 

@@ -2,7 +2,7 @@
 title: "feat: Alpaca Model Management Phase 4 - Presentation (Prep)"
 type: feat
 date: 2026-11-04
-status: planned
+status: done
 ---
 
 # Alpaca Model Management Phase 4 - Presentation (Prep)
@@ -11,14 +11,14 @@ status: planned
 
 ---
 
-## Current State (verified 2026-11-04)
+## Current State (verified 2026-11-04, post-build)
 
 | Piece | Status |
 |-------|--------|
 | `models_domain` | ✅ Done — `OllamaModel`/`ModelDetails`/`PullProgress`, `ModelRepository` interface, `ListModels`/`PullModel`/`DeleteModel` use cases, tests green |
-| `models_data` | ✅ Done — `ModelRepositoryImpl` over the shared `OllamaClient`, mapper, tests green (**parent doc still says "Not started" — housekeeping**) |
-| `models_presentation` | ❌ Not started — no package |
-| App wiring | ❌ No `Models` route in `route_names.dart`, no models tile in `HomeView`, `AppDependencies` builds no `ModelRepository` |
+| `models_data` | ✅ Done — `ModelRepositoryImpl` over the shared `OllamaClient`, mapper, tests green (parent doc corrected) |
+| `models_presentation` | ✅ Done — bloc (load/search/pull/cancel/delete) + views (screen, card, pull bar, progress, delete dialog), 26 tests green |
+| App wiring | ✅ Done — `Models` route generated + routed, Models tile in `HomeView`, `AppDependencies.modelRepository` over the shared client, app tests updated |
 
 The blueprint in the parent plan (bloc events/state, view tree, D1–D7) stands. This draft covers what changed since it was written, and the concrete order.
 
@@ -39,11 +39,11 @@ The blueprint in the parent plan (bloc events/state, view tree, D1–D7) stands.
 
 ## Implementation order
 
-1. [ ] `models_presentation` package scaffold (pubspec: `flutter_bloc`, `models_domain`) + root pubspec override
-2. [ ] `ModelsBloc` — events/state per blueprint: load (+ error copy), search filter (client-side, case-insensitive over name/family/params/quantization), pull flow (progress samples → speed/ETA getters), cancel (subscription cancel), delete, reload-after-pull — bloc tests with a fake `ModelRepository` (controllable pull stream, error injection)
-3. [ ] Views — `ModelsScreen` (composition root: builds use cases from injected repository), `ModelCard`, `ModelPullBar`, `PullProgressView` (%, speed, ETA, cancel), `DeleteConfirmation` dialog — widget tests
-4. [ ] App wiring — `Models` route annotation + `dart run build_runner build`, router entry, HomeView tile, `AppDependencies` model repository, app pubspec deps — app tests updated
-5. [ ] Phase 5 close-out — full `./scripts/verify.sh`, parent doc statuses corrected (Phase 3 → Done, Phase 4 → Done), manual web pass checklist run (list, search, pull with progress + cancel, delete, no-server error state), AGENTS.md feature table updated
+1. [x] `models_presentation` package scaffold (pubspec: `flutter_bloc`, `models_domain`) + root pubspec override
+2. [x] `ModelsBloc` — events/state per blueprint: load (+ error copy), search filter (client-side, case-insensitive over name/family/params/quantization), pull flow (progress samples → speed/ETA getters), cancel (subscription cancel), delete, reload-after-pull — bloc tests with a fake `ModelRepository` (controllable pull stream, error injection)
+3. [x] Views — `ModelsScreen` (composition root: builds use cases from injected repository), `ModelCard`, `ModelPullBar`, `PullProgressView` (%, speed, ETA, cancel), `DeleteConfirmation` dialog — widget tests
+4. [x] App wiring — `Models` route annotation + `dart run build_runner build`, router entry, HomeView tile, `AppDependencies` model repository, app pubspec deps — app tests updated
+5. [x] Phase 5 close-out — full `./scripts/verify.sh`, parent doc statuses corrected (Phase 3 → Done, Phase 4 → Done), live-server smoke run (headless; see Close-out notes), AGENTS.md feature table updated
 
 Suggested commits: `feat(models_presentation): bloc for list, search, pull, and delete` → `feat(models_presentation): models screen with cards, pull bar, and progress` → `feat(app): wire the models route and repository` → `docs(plan): mark model management phases complete`.
 
@@ -52,13 +52,24 @@ Suggested commits: `feat(models_presentation): bloc for list, search, pull, and 
 - **Bloc:** load success/error, search filter, pull emits progress then completes then reloads the list, cancel cancels the subscription, delete flow, friendly error copy for network/API failures.
 - **Widget:** cards render name/details/size, search filters live, pull bar disabled during an active pull, progress card shows %/speed/ETA and cancel, delete confirmation flow, error state with retry.
 
+## Close-out notes (2026-11-04)
+
+- **D-1 adaptation.** The real `ModelRepositoryImpl` constructor takes the shared client positionally (`ModelRepositoryImpl(client)`), not the `baseUrl:/prefs:/client:` form sketched above (that is the chat repository's shape). `AppDependencies.create()` passes the same `OllamaClient` the chat uses, keeping D1's single-client decision true.
+- **Unplanned fix: delete method.** The live-server smoke found Ollama 0.40.11 rejects `POST /api/delete` with 405; `shared/ollama_client` now sends `DELETE /api/delete` (fixed with test + docs; commit `fix(ollama_client): send DELETE for /api/delete`).
+- **Verification run.**
+  - `./scripts/verify.sh` green: analyze clean and all tests passing in the workspace root and all 9 packages (models_presentation added to the script), including 26 new bloc/widget tests.
+  - `flutter build web` compiles.
+  - Live headless smoke against `ollama serve` 0.40.11: list returned 11 models with family/params/quantization/size/modified parsed; unknown-model pull surfaced `OllamaApiException: pull model manifest: file does not exist`; unknown-model delete surfaced `model '…' not found`; closed port surfaced `OllamaNetworkException`.
+  - Live lifecycle: pulled `all-minilm` (247 streamed progress events — manifest step without byte counters, then monotonic `completed/total` — ending `success`), verified it listed, deleted it, verified it was gone. This is the exact event shape `ActivePull.withProgress` samples for speed/ETA.
+  - Not run: interactive browser click-through (build environment is headless) and iOS/Android smoke — both covered by the standing deferral; run `ollama serve` + `cd apps/alpaca_app && flutter run -d chrome` for the click-through.
+
 ## Acceptance (Phase 2 complete when)
 
-- [ ] List models with details on the connected server
-- [ ] Search/filter models
-- [ ] Pull by name with live progress (%, speed, ETA)
-- [ ] Cancel an ongoing download
-- [ ] Delete with confirmation
-- [ ] Graceful error states (no server, unknown model, network failure)
-- [ ] `flutter analyze` + tests green for every package; manual web pass done
+- [x] List models with details on the connected server
+- [x] Search/filter models
+- [x] Pull by name with live progress (%, speed, ETA)
+- [x] Cancel an ongoing download
+- [x] Delete with confirmation
+- [x] Graceful error states (no server, unknown model, network failure)
+- [x] `flutter analyze` + tests green for every package; live-server pass done headless (interactive browser click-through deferred, see Close-out notes)
 - (Multi-platform smoke remains the standing deferral, same as chat)

@@ -149,7 +149,7 @@ features/chat/chat_data/
   - `GET /api/tags` - List models
   - `POST /api/generate` - Generate completion
   - `POST /api/pull` - Download model
-  - `POST /api/delete` - Delete model
+  - `DELETE /api/delete` - Delete model
   - `POST /api/show/{model}` - Model details
 - `LocalStorage` - JSON-based session storage using SharedPreferences
 
