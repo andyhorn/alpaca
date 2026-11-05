@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:chat_domain/chat_domain.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ollama_client/ollama_client.dart';
 import 'package:patch/patch.dart';
 import 'package:uuid/uuid.dart';
 
@@ -14,6 +17,9 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     required this.sendMessage,
     required this.selectModel,
     required this.getSelectedModel,
+    required this.saveSession,
+    required this.loadSessions,
+    required this.deleteSession,
     this.tools = const [],
   }) : super(const ChatState()) {
     on<ChatStarted>(_onStarted);
@@ -27,12 +33,19 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   final SendMessage sendMessage;
   final SelectModel selectModel;
   final GetSelectedModel getSelectedModel;
+  final SaveChatSession saveSession;
+  final GetChatHistory loadSessions;
+  final DeleteChatSession deleteSession;
 
   /// Tools the model may call during a message turn; empty disables the tool
   /// loop.
   final List<ChatTool> tools;
 
-  final String _sessionId = const Uuid().v4();
+  /// The id and title of the persisted session; adopted from storage on
+  /// restore, minted fresh when the conversation is cleared.
+  String _sessionId = const Uuid().v4();
+  String _title = 'Chat';
+  DateTime _sessionCreatedAt = DateTime.now();
 
   Future<void> _onStarted(ChatStarted event, Emitter<ChatState> emit) async {
     emit(
@@ -44,11 +57,36 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     try {
       final models = await listModels();
       final stored = await getSelectedModel();
+
+      // Restore the last conversation (best effort): a corrupt or unavailable
+      // store must not block a fresh chat.
+      var messages = state.messages;
+      try {
+        final restorable = (await loadSessions())
+            .where((session) => session.messages.isNotEmpty)
+            .toList();
+        if (restorable.isNotEmpty) {
+          final latest = restorable.reduce(
+            (a, b) => (a.updatedAt ?? a.createdAt)
+                    .isAfter(b.updatedAt ?? b.createdAt)
+                ? a
+                : b,
+          );
+          _sessionId = latest.id;
+          _title = latest.title;
+          _sessionCreatedAt = latest.createdAt;
+          messages = latest.messages;
+        }
+      } catch (_) {
+        // Storage unavailable or unreadable: start empty instead.
+      }
+
       emit(
         state.copyWith(
           status: ChatConversationStatus.ready,
           models: models,
           selectedModel: Value(_resolveSelection(models, stored)),
+          messages: messages,
         ),
       );
     } catch (error) {
@@ -68,6 +106,9 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     final text = event.text.trim();
     final model = state.selectedModel;
     if (text.isEmpty || model == null || state.isSending) return;
+    if (_title == 'Chat' && text.isNotEmpty) {
+      _title = text.length <= 60 ? text : '${text.substring(0, 60)}…';
+    }
 
     // Empty assistant placeholders (a response that failed before its first
     // chunk) are dropped so the model is not sent blank turns; tool-call
@@ -110,6 +151,39 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     if (state.status == ChatConversationStatus.sending) {
       emit(state.copyWith(status: ChatConversationStatus.ready));
     }
+    await _persist();
+  }
+
+  /// Saves the current transcript, dropping empty assistant placeholders.
+  ///
+  /// Best-effort by design (D4): a persistence failure must not disturb the
+  /// conversation that is already on screen.
+  Future<void> _persist() async {
+    final messages = [
+      for (final message in state.messages)
+        if (!_isEmptyPlaceholder(message)) message,
+    ];
+    if (messages.isEmpty) return;
+    try {
+      await saveSession(
+        ChatSession(
+          id: _sessionId,
+          model: state.selectedModel ?? '',
+          title: _title,
+          messages: messages,
+          createdAt: _sessionCreatedAt,
+          updatedAt: DateTime.now(),
+        ),
+      );
+    } catch (_) {
+      // The conversation stays live in memory even if storage fails.
+    }
+  }
+
+  static bool _isEmptyPlaceholder(Message message) {
+    final hasToolCalls = message.toolCalls?.isNotEmpty ?? false;
+    final hasThinking = message.thinking?.isNotEmpty ?? false;
+    return message.content.isEmpty && !hasToolCalls && !hasThinking;
   }
 
   ChatState _applyUpdate(ChatUpdate update) {
@@ -208,7 +282,15 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     }
   }
 
-  void _onCleared(ChatCleared event, Emitter<ChatState> emit) {
+  Future<void> _onCleared(ChatCleared event, Emitter<ChatState> emit) async {
+    try {
+      await deleteSession(_sessionId);
+    } catch (_) {
+      // Best effort; the visible conversation is cleared regardless.
+    }
+    _sessionId = const Uuid().v4();
+    _title = 'Chat';
+    _sessionCreatedAt = DateTime.now();
     emit(
       state.copyWith(
         status: ChatConversationStatus.ready,
@@ -237,7 +319,21 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     return models.first.name;
   }
 
+  /// Maps failures to what the user should do about them. Server-provided
+  /// API errors are shown as-is: they are usually actionable ("model 'x' not
+  /// found, try pulling it first").
   static String _describe(Object error) {
+    if (error is OllamaNetworkException) {
+      return 'Could not reach the Ollama server. Check that it is running '
+          'and that the server URL in settings is correct.';
+    }
+    if (error is OllamaApiException) {
+      final detail = error.message.trim();
+      return detail.isNotEmpty ? detail : 'The server returned an error.';
+    }
+    if (error is TimeoutException) {
+      return 'The server took too long to respond.';
+    }
     final message = error.toString().trim();
     return message.isEmpty ? 'Something went wrong.' : message;
   }

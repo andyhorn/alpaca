@@ -38,6 +38,12 @@ class FakeChatRepository implements ChatRepository {
   bool clearCalled = false;
   final List<ChatMessageCall> sendCalls = [];
 
+  /// In-memory session storage backing the persistence use cases.
+  List<ChatSession> storedSessions = [];
+
+  /// Thrown by [getChatHistory] when set, simulating unreadable storage.
+  Object? loadSessionsError;
+
   @override
   Future<List<OllamaModel>> listModels() async {
     if (listError case final error?) throw error;
@@ -71,17 +77,27 @@ class FakeChatRepository implements ChatRepository {
   }
 
   @override
-  Future<List<ChatSession>> getChatHistory() async => [];
+  Future<List<ChatSession>> getChatHistory() async {
+    if (loadSessionsError case final error?) throw error;
+    return storedSessions;
+  }
 
   @override
-  Future<void> saveChatSession(ChatSession session) async {}
+  Future<void> saveChatSession(ChatSession session) async {
+    storedSessions
+      ..removeWhere((stored) => stored.id == session.id)
+      ..add(session);
+  }
 
   @override
-  Future<void> deleteChatSession(String sessionId) async {}
+  Future<void> deleteChatSession(String sessionId) async {
+    storedSessions.removeWhere((stored) => stored.id == sessionId);
+  }
 
   @override
   Future<void> clearChatHistory() async {
     clearCalled = true;
+    storedSessions.clear();
   }
 
   @override
