@@ -1,3 +1,5 @@
+import 'package:chat_data/chat_data.dart';
+import 'package:chat_domain/chat_domain.dart';
 import 'package:ollama_client/ollama_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -6,6 +8,7 @@ class AppDependencies {
   const AppDependencies({
     required this.serverUrl,
     required this.ollamaClient,
+    required this.chatRepository,
   });
 
   /// The Ollama server URL (from preferences, or the default).
@@ -14,13 +17,23 @@ class AppDependencies {
   /// The shared Ollama API client.
   final OllamaClient ollamaClient;
 
-  /// Reads the server URL from [SharedPreferences] and builds the client.
+  /// The chat feature's repository, backed by [ollamaClient].
+  final ChatRepository chatRepository;
+
+  /// Reads the server URL from [SharedPreferences] and builds the client and
+  /// feature repositories.
   static Future<AppDependencies> create() async {
     final prefs = await SharedPreferences.getInstance();
     final serverUrl = prefs.getString(serverUrlKey) ?? defaultServerUrl;
+    final client = OllamaClient(Uri.parse(serverUrl));
     return AppDependencies(
       serverUrl: serverUrl,
-      ollamaClient: OllamaClient(Uri.parse(serverUrl)),
+      ollamaClient: client,
+      chatRepository: ChatRepositoryImpl(
+        baseUrl: serverUrl,
+        prefs: prefs,
+        client: client,
+      ),
     );
   }
 }

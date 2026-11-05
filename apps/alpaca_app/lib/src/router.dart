@@ -1,10 +1,10 @@
+import 'package:chat_presentation/chat_presentation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:simple_routes/simple_routes.dart';
 
 import '../routes/route_names.dart';
 import 'app_dependencies.dart';
-import 'views/chat_stub_view.dart';
 import 'views/home_view.dart';
 
 GoRouter buildAppRouter(AppDependencies deps) {
@@ -17,7 +17,8 @@ GoRouter buildAppRouter(AppDependencies deps) {
       ),
       GoRoute(
         path: const ChatRoute().path,
-        builder: (context, state) => const ChatStubView(),
+        builder: (context, state) =>
+            ChatScreen(repository: deps.chatRepository),
       ),
     ],
   );
