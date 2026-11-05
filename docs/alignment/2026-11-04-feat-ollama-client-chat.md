@@ -385,6 +385,25 @@ dev_dependencies:
 
 ---
 
+## Sprint 3 Changes (2026-11-04/05)
+
+**Tools (see the [tools prep doc](./2026-11-04-feat-chat-tools-integration.md))**
+- `ChatTool`/`ToolSpec`/`ToolRegistry` in `chat_domain`; `SendMessage` runs a bounded agent loop (max 3 tool rounds). The repository advertises tools and reports tool-call chunks; the loop executes, feeds results back, and never crashes on unknown tools or invalid JSON args.
+
+**Thinking models**
+- Ollama streams reasoning-capable models' traces (nemotron, deepseek-r1) in `message.thinking`, which the DTOs previously dropped — a full round could "finish" with nothing displayed. `ChatUpdate` and `Message` now carry `thinking`; the assistant bubble renders a collapsible *Thought process* section, expanded while it is the only content. Thinking is never replayed to the server.
+
+**Wire-format robustness**
+- Tool-call `arguments` arrive as a JSON-encoded string *or* a decoded object depending on endpoint/version; the DTO accepts both and the repository normalizes (string in the domain, object on the wire). Native tool calls omitting `id`/`type` get a synthesized id.
+- Requests that never answer now time out (15s one-shot, 2min first chunk — Ollama is silent while a cold model loads) as `OllamaNetworkException`, so the chat shows the error banner with retry instead of a stuck spinner.
+
+**App**
+- Server settings dialog (Ollama URL + optional web-fetch proxy template on web), applied without a restart; dev CORS proxy at `scripts/cors_proxy.dart`.
+
+**Tests:** chat_domain 43, chat_data 44, chat_presentation 25, ollama_client 48.
+
+---
+
 ## Acceptance Criteria
 
 **Phase 1 Complete when:**
