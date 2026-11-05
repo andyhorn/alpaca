@@ -45,6 +45,9 @@ dependency_overrides:
     path: features/servers/servers_presentation
   ollama_client:
     path: shared/ollama_client
+  models_data:
+    path: features/models/models_data
+
   ui_kit:
     path: shared/ui_kit
   utils:
