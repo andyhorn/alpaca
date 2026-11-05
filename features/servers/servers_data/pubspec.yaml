@@ -1,5 +1,5 @@
 name: servers_data
-description: Servers feature data layer
+description: Servers feature data layer - SharedPreferences-backed server profiles
 publish_to: 'none'
 
 environment:
@@ -11,11 +11,14 @@ dependencies:
     sdk: flutter
   servers_domain:
     path: ../servers_domain
-  http: ^1.6.0
+  ollama_client:
+    path: ../../../shared/ollama_client
   shared_preferences: ^2.5.6
+  uuid: ^4.6.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  flutter_lints: ^5.0.0
 
 flutter:

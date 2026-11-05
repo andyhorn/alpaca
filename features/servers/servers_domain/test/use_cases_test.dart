@@ -1,0 +1,171 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:servers_domain/servers_domain.dart';
+
+class _FakeServerRepository implements ServerRepository {
+  final List<ServerProfile> profiles = [
+    ServerProfile(
+      id: 'seed',
+      name: 'Local',
+      url: 'http://localhost:11434',
+      addedAt: DateTime.utc(2026, 11, 5),
+    ),
+  ];
+
+  String activeId = 'seed';
+  String? addedName;
+  String? addedUrl;
+  ServerProfile? updatedProfile;
+  String? deletedId;
+  String? activatedId;
+  String? testedUrl;
+  ConnectionTest nextTestResult = ConnectionTest.success(
+    version: '0.40.11',
+    latency: const Duration(milliseconds: 5),
+  );
+
+  @override
+  Future<List<ServerProfile>> listServers() async => List.of(profiles);
+
+  @override
+  Future<ServerProfile> addServer({
+    required String name,
+    required String url,
+  }) async {
+    addedName = name;
+    addedUrl = url;
+    final profile = ServerProfile(
+      id: 'new-${profiles.length}',
+      name: name,
+      url: url,
+      addedAt: DateTime.utc(2026, 11, 6),
+    );
+    profiles.add(profile);
+    return profile;
+  }
+
+  @override
+  Future<void> updateServer(ServerProfile profile) async {
+    updatedProfile = profile;
+  }
+
+  @override
+  Future<void> deleteServer(String id) async {
+    deletedId = id;
+    profiles.removeWhere((profile) => profile.id == id);
+  }
+
+  @override
+  Future<ServerProfile> getActiveServer() async {
+    return profiles.firstWhere(
+      (profile) => profile.id == activeId,
+      orElse: () => profiles.first,
+    );
+  }
+
+  @override
+  Future<void> setActiveServer(String id) async {
+    activatedId = id;
+    activeId = id;
+  }
+
+  @override
+  Future<ConnectionTest> testConnection(String url) async {
+    testedUrl = url;
+    return nextTestResult;
+  }
+}
+
+void main() {
+  late _FakeServerRepository repository;
+
+  setUp(() {
+    repository = _FakeServerRepository();
+  });
+
+  group('ListServers', () {
+    test('returns profiles from the repository', () async {
+      final useCase = ListServers(repository);
+
+      final result = await useCase();
+
+      expect(result, equals(repository.profiles));
+    });
+  });
+
+  group('AddServer', () {
+    test('forwards name and url and returns the stored profile', () async {
+      final useCase = AddServer(repository);
+
+      final result = await useCase(name: 'LAN box', url: 'http://10.0.0.5:11434');
+
+      expect(repository.addedName, equals('LAN box'));
+      expect(repository.addedUrl, equals('http://10.0.0.5:11434'));
+      expect(result.name, equals('LAN box'));
+      expect(result.id, isNotEmpty);
+    });
+  });
+
+  group('UpdateServer', () {
+    test('forwards the profile to the repository', () async {
+      final useCase = UpdateServer(repository);
+      final profile = repository.profiles.first.copyWith(name: 'Renamed');
+
+      await useCase(profile);
+
+      expect(repository.updatedProfile, equals(profile));
+    });
+  });
+
+  group('DeleteServer', () {
+    test('forwards the id to the repository', () async {
+      final useCase = DeleteServer(repository);
+
+      await useCase('seed');
+
+      expect(repository.deletedId, equals('seed'));
+    });
+  });
+
+  group('GetActiveServer', () {
+    test('returns the active profile', () async {
+      final useCase = GetActiveServer(repository);
+
+      final result = await useCase();
+
+      expect(result.id, equals('seed'));
+    });
+  });
+
+  group('SetActiveServer', () {
+    test('forwards the id to the repository', () async {
+      final useCase = SetActiveServer(repository);
+
+      await useCase('seed');
+
+      expect(repository.activatedId, equals('seed'));
+    });
+  });
+
+  group('TestServerConnection', () {
+    test('forwards the url and returns the result', () async {
+      final useCase = TestServerConnection(repository);
+
+      final result = await useCase('http://localhost:11434');
+
+      expect(repository.testedUrl, equals('http://localhost:11434'));
+      expect(result.reachable, isTrue);
+      expect(result.version, equals('0.40.11'));
+    });
+
+    test('returns failure results unchanged', () async {
+      repository.nextTestResult =
+          ConnectionTest.failure('Failed to reach Ollama server');
+      final useCase = TestServerConnection(repository);
+
+      final result = await useCase('http://nope:11434');
+
+      expect(result.reachable, isFalse);
+      expect(result.error, contains('Failed to reach'));
+    });
+  });
+}

@@ -291,6 +291,7 @@ Root `pubspec.yaml` overrides already cover the servers packages.
 **Validation:** `cd shared/ollama_client && flutter analyze && flutter test`
 
 ### Phase 1: servers_domain (+ skeleton pubspec fixes)
+**Status:** Done
 **Scope:** profile/connection models, repository interface, 7 use cases,
 unit tests; corrected pubspecs for all three packages; root overrides verified.
 **Validation:** `cd features/servers/servers_domain && flutter analyze && flutter test`

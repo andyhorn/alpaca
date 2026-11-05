@@ -1,5 +1,5 @@
 name: servers_domain
-description: Servers feature domain layer
+description: Servers feature domain layer - pure Dart business logic
 publish_to: 'none'
 
 environment:
@@ -9,9 +9,14 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  json_annotation: ^4.9.0
+  patch: ^1.0.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  flutter_lints: ^5.0.0
+  build_runner: ^2.16.0
+  json_serializable: ^6.8.0
 
 flutter:
