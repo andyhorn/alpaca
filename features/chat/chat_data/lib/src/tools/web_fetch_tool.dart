@@ -9,12 +9,20 @@ import 'package:http/http.dart' as http;
 /// JSON responses pass through as-is; HTML is stripped down to plain text and
 /// truncated, so tool results stay readable on either side of the wire.
 class WebFetchTool implements ChatTool {
-  WebFetchTool({http.Client? client, Duration? timeout})
+  WebFetchTool({http.Client? client, Duration? timeout, this.proxyTemplate})
     : _client = client ?? http.Client(),
       _timeout = timeout ?? const Duration(seconds: 15);
 
   final http.Client _client;
   final Duration _timeout;
+
+  /// Optional URL template for routing fetches through a CORS proxy.
+  ///
+  /// Browser builds can only fetch pages that send permissive CORS headers;
+  /// a proxy relay adds them. The template must contain `{url}`, which is
+  /// replaced with the URL-encoded target address — for example
+  /// `http://localhost:8787/?url={url}`. Leave unset to fetch directly.
+  final String? proxyTemplate;
 
   static const int maxResultLength = 8000;
 
@@ -46,7 +54,7 @@ class WebFetchTool implements ChatTool {
     if (url is! String || url.isEmpty) {
       return (success: false, content: 'A non-empty "url" is required.');
     }
-    final uri = Uri.tryParse(url);
+    final uri = _resolveTarget(url);
     if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
       return (
         success: false,
@@ -72,6 +80,17 @@ class WebFetchTool implements ChatTool {
     }
     final body = utf8.decode(response.bodyBytes, allowMalformed: true);
     return (success: true, content: _extractText(body));
+  }
+
+  /// Resolves the address to fetch: [url] directly, or rewritten through
+  /// [proxyTemplate] when one is configured.
+  Uri? _resolveTarget(String url) {
+    final template = proxyTemplate ?? '';
+    if (template.isEmpty) return Uri.tryParse(url);
+    if (!template.contains('{url}')) return null;
+    return Uri.tryParse(
+      template.replaceAll('{url}', Uri.encodeComponent(url)),
+    );
   }
 
   static String _extractText(String body) {

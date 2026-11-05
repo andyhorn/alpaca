@@ -105,6 +105,46 @@ void main() {
       expect(result.content, contains('timed out'));
     });
 
+    test('routes the fetch through a configured proxy template', () async {
+      Uri? requested;
+      final client = MockClient((request) async {
+        requested = request.url;
+        return http.Response('{"ok":true}', 200);
+      });
+      final tool = WebFetchTool(
+        client: client,
+        proxyTemplate: 'http://localhost:8787/?url={url}',
+      );
+
+      final result = await tool.execute({'url': 'https://example.com/a?b=c'});
+
+      expect(result.success, isTrue);
+      expect(requested, isNotNull);
+      expect(requested!.host, equals('localhost'));
+      expect(
+        requested!.queryParameters['url'],
+        equals('https://example.com/a?b=c'),
+      );
+    });
+
+    test('fails without a request when the proxy template lacks {url}',
+        () async {
+      var requested = false;
+      final client = MockClient((request) async {
+        requested = true;
+        return http.Response('', 200);
+      });
+      final tool = WebFetchTool(
+        client: client,
+        proxyTemplate: 'http://localhost:8787/',
+      );
+
+      final result = await tool.execute({'url': 'https://example.com'});
+
+      expect(result.success, isFalse);
+      expect(requested, isFalse);
+    });
+
     test('rejects a missing or malformed url without any request', () async {
       var requested = false;
       final client = MockClient((request) async {
