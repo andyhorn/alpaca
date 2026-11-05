@@ -327,6 +327,7 @@ delete flow, FAB), package barrel export.
 **Validation:** `cd features/chat/chat_presentation && flutter analyze && flutter test` + `cd apps/alpaca_app && flutter test`
 
 ### Phase 2: session-scoped ChatBloc + ChatView
+**Status:** Done
 **Scope:** bloc refactor (optional sessionId — C7 unfiltered resolve,
 per-session model C4, title C6, fallback note, close-save C3, remove
 `ChatCleared`), view changes, test updates + new tests. Repo stays green:

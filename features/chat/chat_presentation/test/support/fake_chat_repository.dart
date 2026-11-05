@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:chat_domain/chat_domain.dart';
 
 /// Builds an [OllamaModel] with sensible defaults for tests.
@@ -35,13 +37,21 @@ class FakeChatRepository implements ChatRepository {
   /// emits between the streamed text and the final complete marker.
   List<ChatUpdate> toolUpdates = const [];
 
+  /// When set, [sendMessage] pauses this long after each content chunk so a
+  /// test can observe (or close the bloc during) an in-flight send.
+  Duration? sendDelay;
+
+  /// True once a [sendMessage] stream's listener cancels it mid-send.
+  bool sendStreamCancelled = false;
+
   bool clearCalled = false;
   final List<ChatMessageCall> sendCalls = [];
 
   /// In-memory session storage backing the persistence use cases.
   List<ChatSession> storedSessions = [];
 
-  /// Thrown by [getChatHistory] when set, simulating unreadable storage.
+  /// Thrown by [getChatHistory] and [getChatSession] when set, simulating
+  /// unreadable storage.
   Object? loadSessionsError;
 
   @override
@@ -56,7 +66,7 @@ class FakeChatRepository implements ChatRepository {
     required String modelName,
     List<Message> history = const [],
     List<ToolSpec> tools = const [],
-  }) async* {
+  }) {
     sendCalls.add(
       ChatMessageCall(
         message: message,
@@ -65,15 +75,48 @@ class FakeChatRepository implements ChatRepository {
         tools: tools,
       ),
     );
-    for (final chunk in chunks) {
-      yield ChatUpdate(type: ChatUpdateType.response, content: chunk);
+    var cancelled = false;
+    final controller = StreamController<ChatUpdate>(
+      onCancel: () {
+        cancelled = true;
+        sendStreamCancelled = true;
+        return Future<void>.value();
+      },
+    );
+    unawaited(_pump(controller, () => cancelled));
+    return controller.stream;
+  }
+
+  Future<void> _pump(
+    StreamController<ChatUpdate> controller,
+    bool Function() isCancelled,
+  ) async {
+    try {
+      for (final chunk in chunks) {
+        if (isCancelled()) return;
+        controller.add(
+          ChatUpdate(type: ChatUpdateType.response, content: chunk),
+        );
+        if (sendDelay != null) await Future<void>.delayed(sendDelay!);
+      }
+      if (isCancelled()) return;
+      for (final delta in thinkingChunks) {
+        controller.add(
+          ChatUpdate(type: ChatUpdateType.response, thinking: delta),
+        );
+      }
+      for (final update in toolUpdates) {
+        controller.add(update);
+      }
+      if (sendError case final error?) throw error;
+      controller.add(
+        const ChatUpdate(type: ChatUpdateType.complete, done: true),
+      );
+    } catch (error) {
+      if (!isCancelled()) controller.addError(error);
+    } finally {
+      await controller.close();
     }
-    for (final delta in thinkingChunks) {
-      yield ChatUpdate(type: ChatUpdateType.response, thinking: delta);
-    }
-    yield* Stream.fromIterable(toolUpdates);
-    if (sendError case final error?) throw error;
-    yield const ChatUpdate(type: ChatUpdateType.complete, done: true);
   }
 
   @override
@@ -84,6 +127,7 @@ class FakeChatRepository implements ChatRepository {
 
   @override
   Future<ChatSession?> getChatSession(String sessionId) async {
+    if (loadSessionsError case final error?) throw error;
     for (final session in storedSessions) {
       if (session.id == sessionId) return session;
     }

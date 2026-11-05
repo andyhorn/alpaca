@@ -9,7 +9,10 @@ import 'message_bubble.dart';
 
 /// The chat screen: conversation history, model picker, and composer.
 class ChatView extends StatelessWidget {
-  const ChatView({super.key});
+  const ChatView({super.key, this.onNewChat});
+
+  /// Opens a fresh conversation; when null the new-chat action is hidden.
+  final VoidCallback? onNewChat;
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +21,7 @@ class ChatView extends StatelessWidget {
         final bloc = context.read<ChatBloc>();
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Chat'),
+            title: Text(state.title),
             actions: [
               ModelSelector(
                 models: state.models,
@@ -26,17 +29,23 @@ class ChatView extends StatelessWidget {
                 enabled: !state.isSending,
                 onSelected: (model) => bloc.add(ChatModelSelected(model)),
               ),
-              if (state.messages.isNotEmpty)
+              if (onNewChat case final newChat?)
                 IconButton(
-                  tooltip: 'Clear chat',
-                  onPressed: () => bloc.add(const ChatCleared()),
-                  icon: const Icon(Icons.delete_outline),
+                  tooltip: 'New chat',
+                  onPressed: newChat,
+                  icon: const Icon(Icons.add_comment_outlined),
                 ),
               const SizedBox(width: 8),
             ],
           ),
           body: Column(
             children: [
+              if (state.modelFallbackNote case final note?)
+                _FallbackBanner(
+                  message: note,
+                  onDismiss: () =>
+                      bloc.add(const ChatModelFallbackNoteDismissed()),
+                ),
               if (state.error case final error?)
                 _ErrorBanner(
                   message: error,
@@ -93,6 +102,41 @@ class ChatView extends StatelessWidget {
               state.isSending && index == 0 && message.role == Role.assistant,
         );
       },
+    );
+  }
+}
+
+class _FallbackBanner extends StatelessWidget {
+  const _FallbackBanner({required this.message, required this.onDismiss});
+
+  final String message;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        child: Row(
+          children: [
+            Icon(Icons.info_outline, color: colors.onSecondaryContainer),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                message,
+                style: TextStyle(color: colors.onSecondaryContainer),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Dismiss',
+              onPressed: onDismiss,
+              icon: Icon(Icons.close, color: colors.onSecondaryContainer),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

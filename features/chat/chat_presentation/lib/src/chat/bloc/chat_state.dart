@@ -23,7 +23,9 @@ class ChatState {
     this.models = const [],
     this.selectedModel,
     this.messages = const [],
+    this.title = 'New chat',
     this.error,
+    this.modelFallbackNote,
   });
 
   /// Models available on the connected server.
@@ -35,9 +37,16 @@ class ChatState {
   /// The conversation so far, oldest first.
   final List<Message> messages;
 
+  /// The conversation's title, derived from the first user message.
+  final String title;
+
   /// The user-facing error message, when [status] is
   /// [ChatConversationStatus.error].
   final String? error;
+
+  /// A one-line note that the conversation's stored model was unavailable
+  /// and another model is being used instead.
+  final String? modelFallbackNote;
 
   final ChatConversationStatus status;
 
@@ -59,14 +68,18 @@ class ChatState {
     List<OllamaModel>? models,
     Patch<String?> selectedModel = const Unchanged(),
     List<Message>? messages,
+    String? title,
     Patch<String?> error = const Unchanged(),
+    Patch<String?> modelFallbackNote = const Unchanged(),
   }) {
     return ChatState(
       status: status ?? this.status,
       models: models ?? this.models,
       selectedModel: selectedModel.resolve(this.selectedModel),
       messages: messages ?? this.messages,
+      title: title ?? this.title,
       error: error.resolve(this.error),
+      modelFallbackNote: modelFallbackNote.resolve(this.modelFallbackNote),
     );
   }
 }

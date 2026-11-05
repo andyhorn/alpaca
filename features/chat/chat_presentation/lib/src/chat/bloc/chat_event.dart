@@ -3,7 +3,8 @@ sealed class ChatEvent {
   const ChatEvent();
 }
 
-/// Loads the available models and restores the previously selected model.
+/// Loads the available models and restores the session's conversation and
+/// model.
 class ChatStarted extends ChatEvent {
   const ChatStarted();
 }
@@ -22,9 +23,9 @@ class ChatModelSelected extends ChatEvent {
   final String modelName;
 }
 
-/// Clears the in-memory conversation.
-class ChatCleared extends ChatEvent {
-  const ChatCleared();
+/// Dismisses the model-fallback note banner.
+class ChatModelFallbackNoteDismissed extends ChatEvent {
+  const ChatModelFallbackNoteDismissed();
 }
 
 /// Dismisses the current error banner.

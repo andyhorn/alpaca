@@ -1,3 +1,4 @@
+import 'package:chat_domain/chat_domain.dart';
 import 'package:chat_presentation/chat_presentation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,8 @@ void main() {
   Future<FakeChatRepository> pumpChat(
     WidgetTester tester, {
     FakeChatRepository? repository,
+    String? sessionId,
+    VoidCallback? onNewChat,
   }) async {
     final fake =
         repository ??
@@ -15,14 +18,40 @@ void main() {
           models: [testModel('llama3'), testModel('mistral')],
           storedModel: 'llama3',
         );
-    await tester.pumpWidget(MaterialApp(home: ChatScreen(repository: fake)));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          repository: fake,
+          sessionId: sessionId,
+          onNewChat: onNewChat,
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     return fake;
+  }
+
+  ChatSession storedSession({
+    String id = 'session-1',
+    String model = 'llama3',
+    String title = 'Earlier',
+  }) {
+    return ChatSession(
+      id: id,
+      model: model,
+      title: title,
+      messages: [
+        Message(role: Role.user, content: 'Earlier question'),
+        Message(role: Role.assistant, content: 'Earlier answer'),
+      ],
+      createdAt: DateTime.utc(2026, 1, 1),
+    );
   }
 
   testWidgets('shows the empty state once models load', (tester) async {
     await pumpChat(tester);
 
+    expect(find.text('New chat'), findsOneWidget);
     expect(find.text('Start a conversation'), findsOneWidget);
     expect(find.text('llama3'), findsOneWidget);
     expect(find.text('No models found'), findsNothing);
@@ -37,14 +66,23 @@ void main() {
     expect(find.text('Send a message'), findsNothing);
   });
 
+  testWidgets('shows the session title in the app bar', (tester) async {
+    final fake = FakeChatRepository(
+      models: [testModel('llama3'), testModel('mistral')],
+      storedModel: 'llama3',
+    )..storedSessions = [storedSession()];
+
+    await pumpChat(tester, repository: fake, sessionId: 'session-1');
+
+    expect(find.text('Earlier'), findsOneWidget);
+  });
+
   testWidgets('renders thinking as a collapsible section that starts expanded'
       ' when the turn has no answer text', (tester) async {
-    final repository = FakeChatRepository(
-      models: [testModel('llama3')],
-      storedModel: 'llama3',
-    )
-      ..chunks = const []
-      ..thinkingChunks = const ['Working it out.'];
+    final repository =
+        FakeChatRepository(models: [testModel('llama3')], storedModel: 'llama3')
+          ..chunks = const []
+          ..thinkingChunks = const ['Working it out.'];
     await pumpChat(tester, repository: repository);
 
     await tester.enterText(find.byType(EditableText), 'Hi');
@@ -67,25 +105,48 @@ void main() {
     await tester.tap(find.byTooltip('Send'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Hi'), findsOneWidget);
+    // The first message also titles the conversation, so it appears in the
+    // app bar as well as its bubble.
+    expect(find.text('Hi'), findsNWidgets(2));
     expect(find.text('Hello there'), findsOneWidget);
     expect(fake.sendCalls.single.message, 'Hi');
     expect(fake.sendCalls.single.modelName, 'llama3');
   });
 
-  testWidgets('clears the conversation', (tester) async {
-    await pumpChat(tester);
+  testWidgets(
+    'hides the new-chat action when the screen provides no callback',
+    (tester) async {
+      await pumpChat(tester);
 
-    await tester.enterText(find.byType(TextField), 'Hi');
-    await tester.tap(find.byTooltip('Send'));
-    await tester.pumpAndSettle();
-    expect(find.text('Hello there'), findsOneWidget);
+      expect(find.byTooltip('New chat'), findsNothing);
+    },
+  );
 
-    await tester.tap(find.byTooltip('Clear chat'));
-    await tester.pumpAndSettle();
+  testWidgets('starts a new chat from the app bar', (tester) async {
+    var newChatTapped = false;
+    await pumpChat(tester, onNewChat: () => newChatTapped = true);
 
-    expect(find.text('Hello there'), findsNothing);
-    expect(find.text('Start a conversation'), findsOneWidget);
+    await tester.tap(find.byTooltip('New chat'));
+    await tester.pump();
+
+    expect(newChatTapped, isTrue);
+  });
+
+  testWidgets('shows a dismissible note when the session model is missing', (
+    tester,
+  ) async {
+    final fake = FakeChatRepository(
+      models: [testModel('llama3'), testModel('mistral')],
+      storedModel: 'llama3',
+    )..storedSessions = [storedSession(model: 'old-model', title: 'Old')];
+    await pumpChat(tester, repository: fake, sessionId: 'session-1');
+
+    expect(find.textContaining('is no longer available'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Dismiss'));
+    await tester.pump();
+
+    expect(find.textContaining('is no longer available'), findsNothing);
   });
 
   testWidgets('shows an error banner when loading models fails', (

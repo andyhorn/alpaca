@@ -4,48 +4,57 @@ import 'package:chat_domain/chat_domain.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ollama_client/ollama_client.dart';
 import 'package:patch/patch.dart';
-import 'package:uuid/uuid.dart';
 
 import 'chat_event.dart';
 import 'chat_state.dart';
 
-/// Owns the chat conversation: model loading and selection, sending messages,
-/// consuming the streamed response, and cancelling in-flight work.
+/// Owns one chat conversation: model loading and selection, sending messages,
+/// consuming the streamed response, and saving progress as it happens.
 class ChatBloc extends Bloc<ChatEvent, ChatState> {
   ChatBloc({
+    required this.sessionId,
     required this.listModels,
     required this.sendMessage,
     required this.selectModel,
     required this.getSelectedModel,
     required this.saveSession,
-    required this.loadSessions,
-    required this.deleteSession,
+    required this.getChatSession,
     this.tools = const [],
   }) : super(const ChatState()) {
     on<ChatStarted>(_onStarted);
     on<ChatMessageSubmitted>(_onSubmitted);
     on<ChatModelSelected>(_onModelSelected);
-    on<ChatCleared>(_onCleared);
+    on<ChatModelFallbackNoteDismissed>(_onModelFallbackNoteDismissed);
     on<ChatErrorDismissed>(_onErrorDismissed);
   }
+
+  /// The id of the conversation this bloc owns; resolved against storage on
+  /// start, minted upstream for new chats.
+  final String sessionId;
 
   final ListModels listModels;
   final SendMessage sendMessage;
   final SelectModel selectModel;
   final GetSelectedModel getSelectedModel;
   final SaveChatSession saveSession;
-  final GetChatHistory loadSessions;
-  final DeleteChatSession deleteSession;
+  final GetChatSession getChatSession;
 
   /// Tools the model may call during a message turn; empty disables the tool
   /// loop.
   final List<ChatTool> tools;
 
-  /// The id and title of the persisted session; adopted from storage on
-  /// restore, minted fresh when the conversation is cleared.
-  String _sessionId = const Uuid().v4();
-  String _title = 'Chat';
   DateTime _sessionCreatedAt = DateTime.now();
+
+  @override
+  Future<void> close() async {
+    if (isClosed) return;
+    // A send in flight dies with the bloc; save what has streamed so far
+    // before the stream is cancelled.
+    if (state.isSending) {
+      await _persist();
+    }
+    return super.close();
+  }
 
   Future<void> _onStarted(ChatStarted event, Emitter<ChatState> emit) async {
     emit(
@@ -56,37 +65,34 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     );
     try {
       final models = await listModels();
-      final stored = await getSelectedModel();
+      final stored = await _loadStoredSession();
 
-      // Restore the last conversation (best effort): a corrupt or unavailable
-      // store must not block a fresh chat.
-      var messages = state.messages;
-      try {
-        final restorable = (await loadSessions())
-            .where((session) => session.messages.isNotEmpty)
-            .toList();
-        if (restorable.isNotEmpty) {
-          final latest = restorable.reduce(
-            (a, b) => (a.updatedAt ?? a.createdAt)
-                    .isAfter(b.updatedAt ?? b.createdAt)
-                ? a
-                : b,
-          );
-          _sessionId = latest.id;
-          _title = latest.title;
-          _sessionCreatedAt = latest.createdAt;
-          messages = latest.messages;
+      // A stored conversation is restored as-is; otherwise the app-wide
+      // default model starts a fresh one.
+      String? model;
+      String? fallbackNote;
+      List<Message> messages = const [];
+      String title = 'New chat';
+      if (stored case final session?) {
+        _sessionCreatedAt = session.createdAt;
+        title = session.title;
+        messages = session.messages;
+        model = _resolveSelection(models, session.model);
+        if (model != null && model != session.model) {
+          fallbackNote = _fallbackNote(session.model, model);
         }
-      } catch (_) {
-        // Storage unavailable or unreadable: start empty instead.
+      } else {
+        model = _resolveSelection(models, await getSelectedModel());
       }
 
       emit(
         state.copyWith(
           status: ChatConversationStatus.ready,
           models: models,
-          selectedModel: Value(_resolveSelection(models, stored)),
+          selectedModel: Value(model),
           messages: messages,
+          title: title,
+          modelFallbackNote: Value(fallbackNote),
         ),
       );
     } catch (error) {
@@ -99,6 +105,16 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     }
   }
 
+  /// The stored session for [sessionId], or null; unreadable storage reads
+  /// as a fresh conversation.
+  Future<ChatSession?> _loadStoredSession() async {
+    try {
+      return await getChatSession(sessionId);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _onSubmitted(
     ChatMessageSubmitted event,
     Emitter<ChatState> emit,
@@ -106,8 +122,12 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     final text = event.text.trim();
     final model = state.selectedModel;
     if (text.isEmpty || model == null || state.isSending) return;
-    if (_title == 'Chat' && text.isNotEmpty) {
-      _title = text.length <= 60 ? text : '${text.substring(0, 60)}…';
+
+    // The first user message titles the conversation; later ones must not
+    // rewrite it.
+    String? title;
+    if (state.title == 'New chat') {
+      title = text.length <= 60 ? text : '${text.substring(0, 60)}…';
     }
 
     // Empty assistant placeholders (a response that failed before its first
@@ -123,6 +143,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     emit(
       state.copyWith(
         status: ChatConversationStatus.sending,
+        title: title,
         messages: [
           ...history,
           Message(role: Role.user, content: text),
@@ -135,7 +156,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     await emit.forEach<ChatUpdate>(
       sendMessage(
         SendMessageRequest(
-          sessionId: _sessionId,
+          sessionId: sessionId,
           message: text,
           modelName: model,
           history: history,
@@ -167,9 +188,9 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     try {
       await saveSession(
         ChatSession(
-          id: _sessionId,
+          id: sessionId,
           model: state.selectedModel ?? '',
-          title: _title,
+          title: state.title,
           messages: messages,
           createdAt: _sessionCreatedAt,
           updatedAt: DateTime.now(),
@@ -209,11 +230,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     final messages = List<Message>.of(state.messages);
     if (messages.isEmpty || messages.last.role != Role.assistant) {
       messages.add(
-        Message(
-          role: Role.assistant,
-          content: chunk ?? '',
-          thinking: thinking,
-        ),
+        Message(role: Role.assistant, content: chunk ?? '', thinking: thinking),
       );
     } else {
       final last = messages.last;
@@ -275,6 +292,11 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     Emitter<ChatState> emit,
   ) async {
     emit(state.copyWith(selectedModel: Value(event.modelName)));
+    // A conversation with no messages yet has no storage record to update;
+    // its first save carries the selection.
+    if (state.messages.isNotEmpty) {
+      await _persist();
+    }
     try {
       await selectModel(event.modelName);
     } catch (error) {
@@ -282,22 +304,11 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     }
   }
 
-  Future<void> _onCleared(ChatCleared event, Emitter<ChatState> emit) async {
-    try {
-      await deleteSession(_sessionId);
-    } catch (_) {
-      // Best effort; the visible conversation is cleared regardless.
-    }
-    _sessionId = const Uuid().v4();
-    _title = 'Chat';
-    _sessionCreatedAt = DateTime.now();
-    emit(
-      state.copyWith(
-        status: ChatConversationStatus.ready,
-        messages: const [],
-        error: const Value(null),
-      ),
-    );
+  void _onModelFallbackNoteDismissed(
+    ChatModelFallbackNoteDismissed event,
+    Emitter<ChatState> emit,
+  ) {
+    emit(state.copyWith(modelFallbackNote: const Value(null)));
   }
 
   void _onErrorDismissed(ChatErrorDismissed event, Emitter<ChatState> emit) {
@@ -309,14 +320,23 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     );
   }
 
-  /// Prefers the stored model when the server still reports it; otherwise
+  /// Prefers [storedModel] when the server still reports it; otherwise
   /// falls back to the first available model.
-  static String? _resolveSelection(List<OllamaModel> models, String? stored) {
+  static String? _resolveSelection(
+    List<OllamaModel> models,
+    String? storedModel,
+  ) {
     if (models.isEmpty) return null;
-    if (stored != null && models.any((model) => model.name == stored)) {
-      return stored;
+    if (storedModel != null &&
+        models.any((model) => model.name == storedModel)) {
+      return storedModel;
     }
     return models.first.name;
+  }
+
+  static String _fallbackNote(String unavailable, String replacement) {
+    return '"$unavailable" is no longer available on this server. '
+        'Using "$replacement" instead.';
   }
 
   /// Maps failures to what the user should do about them. Server-provided

@@ -7,9 +7,33 @@ import 'package:ollama_client/ollama_client.dart';
 
 import '../../support/fake_chat_repository.dart';
 
+ChatSession _storedSession({
+  String id = 'session-1',
+  String model = 'mistral',
+  String title = 'Hi',
+  List<Message>? messages,
+  String? serverUrl,
+}) {
+  return ChatSession(
+    id: id,
+    model: model,
+    title: title,
+    messages:
+        messages ??
+        [
+          Message(role: Role.user, content: 'Hi'),
+          Message(role: Role.assistant, content: 'Hello there'),
+        ],
+    createdAt: DateTime.utc(2026, 1, 1),
+    updatedAt: DateTime.utc(2026, 1, 1),
+    serverUrl: serverUrl,
+  );
+}
+
 void main() {
   late FakeChatRepository repository;
   late ChatBloc bloc;
+  const sessionId = 'session-1';
 
   setUp(() {
     repository = FakeChatRepository(
@@ -17,13 +41,13 @@ void main() {
       storedModel: 'mistral',
     );
     bloc = ChatBloc(
+      sessionId: sessionId,
       listModels: ListModels(repository),
       sendMessage: SendMessage(repository),
       selectModel: SelectModel(repository),
       getSelectedModel: GetSelectedModel(repository),
       saveSession: SaveChatSession(repository),
-      loadSessions: GetChatHistory(repository),
-      deleteSession: DeleteChatSession(repository),
+      getChatSession: GetChatSession(repository),
     );
     addTearDown(bloc.close);
   });
@@ -36,13 +60,19 @@ void main() {
   }
 
   group('ChatStarted', () {
-    test('loads models and restores the stored selection', () async {
-      await start();
+    test(
+      'loads models and starts a fresh conversation from the default',
+      () async {
+        await start();
 
-      expect(bloc.state.models, hasLength(2));
-      expect(bloc.state.selectedModel, 'mistral');
-      expect(bloc.state.canSend, isTrue);
-    });
+        expect(bloc.state.models, hasLength(2));
+        expect(bloc.state.selectedModel, 'mistral');
+        expect(bloc.state.canSend, isTrue);
+        expect(bloc.state.messages, isEmpty);
+        expect(bloc.state.title, 'New chat');
+        expect(bloc.state.modelFallbackNote, isNull);
+      },
+    );
 
     test('falls back to the first model when none is stored', () async {
       repository.storedModel = null;
@@ -67,36 +97,65 @@ void main() {
       expect(bloc.state.canSend, isFalse);
     });
 
-    test('restores the last saved conversation on start', () async {
-      repository.storedSessions = [
-        ChatSession(
-          id: 's1',
-          model: 'mistral',
-          title: 'Hi',
-          messages: [
-            Message(role: Role.user, content: 'Hi'),
-            Message(role: Role.assistant, content: 'Hello there'),
-          ],
-          createdAt: DateTime.utc(2026, 1, 1),
-          updatedAt: DateTime.utc(2026, 1, 1),
-        ),
-      ];
+    test('restores the messages and model of the session for its id', () async {
+      repository.storedSessions = [_storedSession()];
       await start();
 
       expect(bloc.state.messages, hasLength(2));
       expect(bloc.state.messages.first.content, 'Hi');
+      expect(bloc.state.selectedModel, 'mistral');
+      expect(bloc.state.title, 'Hi');
       expect(bloc.state.status, ChatConversationStatus.ready);
     });
+
+    test('ignores other stored sessions when resolving its own id', () async {
+      repository.storedSessions = [_storedSession(id: 'other')];
+      await start();
+
+      expect(bloc.state.messages, isEmpty);
+      expect(bloc.state.title, 'New chat');
+      expect(bloc.state.selectedModel, 'mistral');
+    });
+
+    test(
+      'restores a foreign-server session by id and keeps its data on save',
+      () async {
+        repository.storedSessions = [
+          _storedSession(
+            title: 'Foreign',
+            messages: [
+              Message(role: Role.user, content: 'Foreign question'),
+              Message(role: Role.assistant, content: 'Foreign answer'),
+            ],
+            serverUrl: 'http://other-server:11434',
+          ),
+        ];
+        await start();
+
+        expect(bloc.state.messages, hasLength(2));
+        expect(bloc.state.selectedModel, 'mistral');
+        expect(bloc.state.title, 'Foreign');
+
+        bloc.add(const ChatMessageSubmitted('Follow-up'));
+        await bloc.stream.firstWhere(
+          (state) => state.messages.length == 4 && !state.isSending,
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        final session = repository.storedSessions.single;
+        expect(session.id, sessionId);
+        expect(session.title, 'Foreign');
+        expect(session.model, 'mistral');
+        expect(session.messages, hasLength(4));
+        expect(session.messages.first.content, 'Foreign question');
+      },
+    );
 
     test('starts empty when storage is unreadable', () async {
       repository
         ..storedSessions = [
-          ChatSession(
-            id: 's1',
-            model: 'mistral',
-            title: 'Hi',
+          _storedSession(
             messages: [Message(role: Role.user, content: 'Hi')],
-            createdAt: DateTime.utc(2026, 1, 1),
           ),
         ]
         ..loadSessionsError = FormatException('bad json');
@@ -320,55 +379,39 @@ void main() {
 
       expect(repository.storedSessions, hasLength(1));
       final session = repository.storedSessions.single;
-      expect(session.id, isNotEmpty);
+      expect(session.id, sessionId);
       expect(session.title, 'Hi');
       expect(session.messages, hasLength(2));
       expect(session.messages.last.content, 'Hello there');
       expect(session.updatedAt, isNotNull);
     });
 
-    test('turns appended after a restore reuse the stored session id',
-        () async {
-      repository.storedSessions = [
-        ChatSession(
-          id: 'restored-1',
-          model: 'mistral',
-          title: 'Earlier',
-          messages: [
-            Message(role: Role.user, content: 'Earlier question'),
-            Message(role: Role.assistant, content: 'Earlier answer'),
-          ],
-          createdAt: DateTime.utc(2026, 1, 1),
-        ),
-      ];
-      await start();
+    test(
+      'turns appended after a restore reuse the stored session id',
+      () async {
+        repository.storedSessions = [
+          _storedSession(
+            title: 'Earlier',
+            messages: [
+              Message(role: Role.user, content: 'Earlier question'),
+              Message(role: Role.assistant, content: 'Earlier answer'),
+            ],
+          ),
+        ];
+        await start();
 
-      bloc.add(const ChatMessageSubmitted('Follow-up'));
-      await bloc.stream.firstWhere(
-        (state) => state.messages.length == 4 && !state.isSending,
-      );
-      await Future<void>.delayed(Duration.zero);
+        bloc.add(const ChatMessageSubmitted('Follow-up'));
+        await bloc.stream.firstWhere(
+          (state) => state.messages.length == 4 && !state.isSending,
+        );
+        await Future<void>.delayed(Duration.zero);
 
-      final session = repository.storedSessions.single;
-      expect(session.id, 'restored-1');
-      expect(session.title, 'Earlier');
-      expect(session.messages, hasLength(4));
-    });
-
-    test('clearing deletes the stored session', () async {
-      bloc.add(const ChatMessageSubmitted('Hi'));
-      await bloc.stream.firstWhere(
-        (state) => state.messages.length == 2 && !state.isSending,
-      );
-      await Future<void>.delayed(Duration.zero);
-      expect(repository.storedSessions, hasLength(1));
-
-      bloc.add(const ChatCleared());
-      await bloc.stream.firstWhere((state) => state.messages.isEmpty);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(repository.storedSessions, isEmpty);
-    });
+        final session = repository.storedSessions.single;
+        expect(session.id, sessionId);
+        expect(session.title, 'Earlier');
+        expect(session.messages, hasLength(4));
+      },
+    );
 
     test('a persistence failure does not disturb the conversation', () async {
       // Save with an id the store rejects: the fake upserts fine, so instead
@@ -429,32 +472,175 @@ void main() {
 
       expect(bloc.state.error, 'The server took too long to respond.');
     });
+
+    test('titles the conversation with the first user message', () async {
+      bloc.add(const ChatMessageSubmitted('How does Ollama work'));
+      await bloc.stream.firstWhere(
+        (state) => state.messages.length == 2 && !state.isSending,
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.title, 'How does Ollama work');
+      expect(repository.storedSessions.single.title, 'How does Ollama work');
+    });
+
+    test('truncates a long first message to 60 characters', () async {
+      final long = 'x' * 80;
+      bloc.add(ChatMessageSubmitted(long));
+      await bloc.stream.firstWhere(
+        (state) => state.messages.length == 2 && !state.isSending,
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.title, '${'x' * 60}…');
+      expect(repository.storedSessions.single.title, '${'x' * 60}…');
+    });
+
+    test('a later message does not change the title', () async {
+      final exact = 'b' * 60;
+      bloc.add(ChatMessageSubmitted(exact));
+      await bloc.stream.firstWhere(
+        (state) => state.messages.length == 2 && !state.isSending,
+      );
+      expect(bloc.state.title, exact);
+
+      bloc.add(
+        const ChatMessageSubmitted(
+          'A second, far longer message that would make a worse title',
+        ),
+      );
+      await bloc.stream.firstWhere(
+        (state) => state.messages.length == 4 && !state.isSending,
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.title, exact);
+      expect(repository.storedSessions.single.title, exact);
+    });
   });
 
   group('ChatModelSelected', () {
-    test('updates and persists the selection', () async {
+    test('updates the selection and sets the global default', () async {
       await start();
 
       bloc.add(const ChatModelSelected('llama3'));
       await bloc.stream.firstWhere((state) => state.selectedModel == 'llama3');
+      await Future<void>.delayed(Duration.zero);
 
       expect(repository.storedModel, 'llama3');
+      expect(repository.storedSessions, isEmpty);
+    });
+
+    test('persists the new model on a saved session', () async {
+      repository.storedSessions = [_storedSession()];
+      await start();
+
+      bloc.add(const ChatModelSelected('llama3'));
+      await bloc.stream.firstWhere((state) => state.selectedModel == 'llama3');
+      await Future<void>.delayed(Duration.zero);
+
+      final session = repository.storedSessions.single;
+      expect(session.id, sessionId);
+      expect(session.model, 'llama3');
+      expect(session.messages, hasLength(2));
+      expect(repository.storedModel, 'llama3');
+    });
+
+    test('does not create a storage record for a fresh conversation', () async {
+      await start();
+      expect(repository.storedSessions, isEmpty);
+
+      bloc.add(const ChatModelSelected('llama3'));
+      await bloc.stream.firstWhere((state) => state.selectedModel == 'llama3');
+      await Future<void>.delayed(Duration.zero);
+
+      expect(repository.storedModel, 'llama3');
+      expect(repository.storedSessions, isEmpty);
     });
   });
 
-  group('ChatCleared', () {
-    test('empties the conversation without touching the selection', () async {
+  group('model fallback note', () {
+    test('falls back to the first model with a note when the stored model is '
+        'gone', () async {
+      repository.storedSessions = [_storedSession(model: 'old-model')];
       await start();
+
+      expect(bloc.state.selectedModel, 'llama3');
+      expect(
+        bloc.state.modelFallbackNote,
+        '"old-model" is no longer available on this server. '
+        'Using "llama3" instead.',
+      );
+    });
+
+    test('sets no note when a fresh conversation falls back', () async {
+      repository.storedModel = 'removed-model';
+      await start();
+
+      expect(bloc.state.selectedModel, 'llama3');
+      expect(bloc.state.modelFallbackNote, isNull);
+    });
+
+    test('dismissing clears the note', () async {
+      repository.storedSessions = [_storedSession(model: 'old-model')];
+      await start();
+      expect(bloc.state.modelFallbackNote, isNotNull);
+
+      bloc.add(const ChatModelFallbackNoteDismissed());
+      await bloc.stream.firstWhere((state) => state.modelFallbackNote == null);
+
+      expect(bloc.state.modelFallbackNote, isNull);
+    });
+  });
+
+  group('close', () {
+    test('saves the partial answer when a send is in flight, then cancels '
+        'the stream', () async {
+      repository
+        ..chunks = const ['Partial', ' rest']
+        ..sendDelay = const Duration(milliseconds: 200);
+      await start();
+
       bloc.add(const ChatMessageSubmitted('Hi'));
       await bloc.stream.firstWhere(
-        (state) => state.messages.length == 2 && !state.isSending,
+        (state) =>
+            state.status == ChatConversationStatus.sending &&
+            state.messages.last.content == 'Partial',
       );
 
-      bloc.add(const ChatCleared());
-      await bloc.stream.firstWhere((state) => state.messages.isEmpty);
+      await bloc.close();
 
-      expect(bloc.state.selectedModel, 'mistral');
-      expect(bloc.state.error, isNull);
+      expect(repository.sendStreamCancelled, isTrue);
+      expect(repository.storedSessions, hasLength(1));
+      final session = repository.storedSessions.single;
+      expect(session.id, sessionId);
+      expect(session.messages.last.content, 'Partial');
+      expect(bloc.state.messages.last.content, 'Partial');
+    });
+
+    test('saves nothing when closing a fresh conversation', () async {
+      await start();
+      await bloc.close();
+
+      expect(bloc.isClosed, isTrue);
+      expect(repository.storedSessions, isEmpty);
+    });
+
+    test('leaves a restored session untouched when nothing was sent', () async {
+      final stored = _storedSession();
+      repository.storedSessions = [stored];
+      await start();
+
+      await bloc.close();
+
+      expect(identical(repository.storedSessions.single, stored), isTrue);
+    });
+
+    test('is safe to close twice', () async {
+      await start();
+      await bloc.close();
+
+      await expectLater(bloc.close(), completes);
     });
   });
 
