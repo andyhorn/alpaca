@@ -200,6 +200,84 @@ void main() {
     });
   });
 
+  group('getVersion', () {
+    test('parses the version from GET /api/version', () async {
+      final client = OllamaClient(
+        baseUrl,
+        client: MockClient((request) async {
+          expect(request.method, 'GET');
+          expect(request.url.path, '/api/version');
+          return http.Response(jsonEncode({'version': '0.40.11'}), 200);
+        }),
+      );
+
+      final version = await client.getVersion();
+
+      expect(version.version, '0.40.11');
+    });
+
+    test('throws OllamaApiException with the server message on error status',
+        () async {
+      final client = OllamaClient(
+        baseUrl,
+        client: MockClient(
+          (_) async =>
+              http.Response(jsonEncode({'error': 'service unavailable'}), 503),
+        ),
+      );
+
+      Object? caught;
+      try {
+        await client.getVersion();
+      } catch (error) {
+        caught = error;
+      }
+
+      expect(caught, isA<OllamaApiException>());
+      final exception = caught as OllamaApiException;
+      expect(exception.statusCode, 503);
+      expect(exception.message, 'service unavailable');
+    });
+
+    test('throws OllamaNetworkException when the server is unreachable',
+        () async {
+      final client = OllamaClient(
+        baseUrl,
+        client: MockClient(
+          (_) async => throw http.ClientException('Connection refused'),
+        ),
+      );
+
+      Object? caught;
+      try {
+        await client.getVersion();
+      } catch (error) {
+        caught = error;
+      }
+
+      expect(caught, isA<OllamaNetworkException>());
+    });
+
+    test('times out when the server never responds', () async {
+      final client = OllamaClient(
+        baseUrl,
+        client: MockClient((_) => Completer<http.Response>().future),
+        requestTimeout: const Duration(milliseconds: 50),
+      );
+
+      await expectLater(
+        client.getVersion(),
+        throwsA(
+          isA<OllamaNetworkException>().having(
+            (error) => error.message,
+            'message',
+            contains('did not respond within'),
+          ),
+        ),
+      );
+    });
+  });
+
   group('pullModel', () {
     test('streams progress events in order and completes on success',
         () async {

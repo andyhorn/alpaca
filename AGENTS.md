@@ -76,7 +76,7 @@ alpaca/
 
 ## Ollama HTTP
 
-- **All Ollama API calls go through `shared/ollama_client`** - features must not write raw HTTP to Ollama endpoints. `OllamaClient` exposes `listModels`, `pullModel` (NDJSON stream), `deleteModel`, `chat` (NDJSON stream), `generate` (NDJSON stream).
+- **All Ollama API calls go through `shared/ollama_client`** - features must not write raw HTTP to Ollama endpoints. `OllamaClient` exposes `listModels`, `getVersion`, `pullModel` (NDJSON stream), `deleteModel`, `chat` (NDJSON stream), `generate` (NDJSON stream).
 - Stream errors surface as `OllamaException` subtypes: `OllamaApiException` (server error, may carry `statusCode`) and `OllamaNetworkException` (transport failure).
 - Cancelling a pull/chat/generate stream closes the underlying HTTP response.
 
@@ -155,6 +155,7 @@ The `shared/utils` package contains reusable utility functions and extensions:
 ## Ollama API Endpoints Used
 
 - `GET /api/tags` - List models
+- `GET /api/version` - Server version (connection check)
 - `POST /api/chat` - Chat completions (streaming)
 - `POST /api/generate` - Generate completion
 - `POST /api/pull` - Download model

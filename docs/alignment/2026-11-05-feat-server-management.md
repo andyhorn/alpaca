@@ -286,6 +286,7 @@ Root `pubspec.yaml` overrides already cover the servers packages.
 ## Implementation Phases
 
 ### Phase 0: ollama_client getVersion
+**Status:** Done
 **Scope:** `OllamaVersionDto`, `getVersion()`, tests.
 **Validation:** `cd shared/ollama_client && flutter analyze && flutter test`
 

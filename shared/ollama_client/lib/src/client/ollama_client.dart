@@ -57,6 +57,18 @@ class OllamaClient {
         .toList();
   }
 
+  /// Returns the server's version (`GET /api/version`).
+  ///
+  /// A lightweight reachability check: it answers quickly on a healthy
+  /// server and surfaces [OllamaApiException] (bad status) or
+  /// [OllamaNetworkException] (unreachable / timed out) otherwise.
+  Future<OllamaVersionDto> getVersion() async {
+    final response = await _guard(() => _client.get(_uri('/api/version')));
+    _ensureSuccess(response);
+    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    return OllamaVersionDto.fromJson(decoded);
+  }
+
   /// Deletes a model from the server (`DELETE /api/delete`).
   ///
   /// Current Ollama builds reject `POST /api/delete` with 405; the `DELETE`
