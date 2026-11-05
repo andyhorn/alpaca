@@ -10,14 +10,14 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_bloc: ^9.1.1
+  uuid: ^4.6.0
+  patch: ^1.0.1
   chat_domain:
     path: ../chat_domain
-  chat_data:
-    path: ../chat_data
-  simple_routes: ^3.0.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  flutter_lints: ^5.0.0
 
 flutter:
