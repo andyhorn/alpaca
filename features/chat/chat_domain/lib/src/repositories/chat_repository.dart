@@ -5,6 +5,10 @@ enum ChatUpdateType { start, partial, response, tool, error, complete }
 class ChatUpdate {
   final ChatUpdateType type;
   final String? content;
+
+  /// The model's reasoning trace, when [type] is [ChatUpdateType.response] or
+  /// [ChatUpdateType.partial] from a thinking-capable model.
+  final String? thinking;
   final String? toolName;
   final String? toolArguments;
   final String? toolResult;
@@ -22,6 +26,7 @@ class ChatUpdate {
   const ChatUpdate({
     required this.type,
     this.content,
+    this.thinking,
     this.toolName,
     this.toolArguments,
     this.toolResult,

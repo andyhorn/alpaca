@@ -53,6 +53,11 @@ class MessageBubble extends StatelessWidget {
               style: theme.textTheme.labelSmall?.copyWith(color: foreground),
             ),
             const SizedBox(height: 4),
+            if (message.thinking case final thinking? when thinking.isNotEmpty)
+              _ThinkingSection(
+                text: thinking,
+                startExpanded: message.content.isEmpty,
+              ),
             if (message.toolCalls case final calls? when calls.isNotEmpty)
               for (final call in calls)
                 Padding(
@@ -93,5 +98,73 @@ class MessageBubble extends StatelessWidget {
       Role.system => 'System',
       Role.tool => 'Tool',
     };
+  }
+}
+
+/// Collapsible rendering of a model's reasoning trace. Starts expanded while
+/// the thinking is all the message contains, so a thinking-only turn is never
+/// blank.
+class _ThinkingSection extends StatefulWidget {
+  const _ThinkingSection({required this.text, required this.startExpanded});
+
+  final String text;
+  final bool startExpanded;
+
+  @override
+  State<_ThinkingSection> createState() => _ThinkingSectionState();
+}
+
+class _ThinkingSectionState extends State<_ThinkingSection> {
+  late bool _expanded = widget.startExpanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        InkWell(
+          onTap: () => setState(() => _expanded = !_expanded),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.psychology_outlined,
+                  size: 14,
+                  color: colors.onSurfaceVariant,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  'Thought process',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                Icon(
+                  _expanded ? Icons.expand_less : Icons.expand_more,
+                  size: 16,
+                  color: colors.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_expanded)
+          Padding(
+            padding: const EdgeInsets.only(left: 2, bottom: 4),
+            child: Text(
+              widget.text,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontStyle: FontStyle.italic,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+      ],
+    );
   }
 }

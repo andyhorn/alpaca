@@ -1,11 +1,34 @@
+import 'dart:convert';
+
 import 'package:chat_domain/chat_domain.dart' as domain;
 import 'package:ollama_client/ollama_client.dart';
+import 'package:uuid/uuid.dart';
 
 import '../mappers/model_mapper.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data_sources/local_storage.dart';
+
+/// Wire tool-call arguments arrive as a JSON-encoded string or a decoded
+/// object depending on endpoint and version; the domain keeps the string form.
+String _argumentsForDomain(Object? arguments) {
+  if (arguments is String) return arguments;
+  try {
+    return jsonEncode(arguments);
+  } on JsonUnsupportedObjectError {
+    return '$arguments';
+  }
+}
+
+/// Outgoing assistant tool_calls use the decoded object form Ollama accepts.
+Object? _argumentsForWire(String arguments) {
+  try {
+    return jsonDecode(arguments);
+  } on FormatException {
+    return arguments;
+  }
+}
 
 /// Maps a domain message to the Ollama chat DTO, keeping tool payloads.
 ChatMessageDto _messageDto(domain.Message turn) {
@@ -22,7 +45,10 @@ ChatMessageDto _messageDto(domain.Message turn) {
           ToolCallDto(
             id: call.id,
             type: 'function',
-            function: FunctionCallDto(name: call.name, arguments: call.arguments),
+            function: FunctionCallDto(
+              name: call.name,
+              arguments: _argumentsForWire(call.arguments),
+            ),
           ),
       ],
     );
@@ -87,21 +113,31 @@ class ChatRepositoryImpl implements domain.ChatRepository {
     )) {
       if (chunk.message case final chunkMessage?) {
         // A tool-calling chunk skips content updates; the model handed back a
-        // function invocation instead of text.
+        // function invocation instead of text. Native Ollama tool calls omit
+        // the id, so one is synthesized to key the result to its call.
         for (final call in chunkMessage.toolCalls ?? const <ToolCallDto>[]) {
           yield domain.ChatUpdate(
             type: domain.ChatUpdateType.tool,
-            toolCallId: call.id,
+            toolCallId: call.id ?? const Uuid().v4(),
             toolName: call.function.name,
-            toolArguments: call.function.arguments,
+            toolArguments: _argumentsForDomain(call.function.arguments),
           );
         }
-        if (chunkMessage.content case final content? when content.isNotEmpty) {
-          final role = chunkMessage.role;
-          final type = role == 'assistant'
+        final content = chunkMessage.content;
+        final thinking = chunkMessage.thinking;
+        if ((content != null && content.isNotEmpty) ||
+            (thinking != null && thinking.isNotEmpty)) {
+          // Thinking-capable models stream their reasoning before (or instead
+          // of) the answer text.
+          final type = chunkMessage.role == 'assistant'
               ? domain.ChatUpdateType.response
               : domain.ChatUpdateType.partial;
-          yield domain.ChatUpdate(type: type, content: content, done: chunk.done);
+          yield domain.ChatUpdate(
+            type: type,
+            content: content,
+            thinking: thinking,
+            done: chunk.done,
+          );
         }
       }
       if (chunk.done) {

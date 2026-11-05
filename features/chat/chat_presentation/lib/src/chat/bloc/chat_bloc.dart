@@ -126,15 +126,30 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       return _applyToolUpdate(update);
     }
     final chunk = update.content;
-    if (chunk == null || chunk.isEmpty) return state;
+    final thinking = update.thinking;
+    if ((chunk == null || chunk.isEmpty) &&
+        (thinking == null || thinking.isEmpty)) {
+      return state;
+    }
 
     final messages = List<Message>.of(state.messages);
     if (messages.isEmpty || messages.last.role != Role.assistant) {
-      messages.add(Message(role: Role.assistant, content: chunk));
+      messages.add(
+        Message(
+          role: Role.assistant,
+          content: chunk ?? '',
+          thinking: thinking,
+        ),
+      );
     } else {
       final last = messages.last;
       messages[messages.length - 1] = last.copyWith(
-        content: last.content + chunk,
+        content: chunk == null || chunk.isEmpty
+            ? last.content
+            : last.content + chunk,
+        thinking: thinking == null || thinking.isEmpty
+            ? const Unchanged()
+            : Value((last.thinking ?? '') + thinking),
       );
     }
     return state.copyWith(messages: messages);

@@ -154,6 +154,21 @@ void main() {
       expect(bloc.state.messages.first.content, 'Hi');
     });
 
+    test('folds thinking deltas into the assistant message', () async {
+      repository
+        ..chunks = ['Answer']
+        ..thinkingChunks = ['Let me ', 'think.'];
+      bloc.add(const ChatMessageSubmitted('Hi'));
+      await bloc.stream.firstWhere(
+        (state) => state.messages.length == 2 && !state.isSending,
+      );
+
+      final assistant = bloc.state.messages.last;
+      expect(assistant.thinking, 'Let me think.');
+      expect(assistant.content, 'Answer');
+      expect(bloc.state.status, ChatConversationStatus.ready);
+    });
+
     test('keeps tool-call carriers in history', () async {
       repository.toolUpdates = [
         const ChatUpdate(

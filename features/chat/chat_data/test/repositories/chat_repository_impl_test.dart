@@ -149,6 +149,135 @@ void main() {
       expect(updates.last.type, equals(domain.ChatUpdateType.complete));
     });
 
+    test('tool-call chunks with decoded object arguments are normalized',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final client = _FakeOllamaClient()
+        ..chunks = [
+          const ChatChunkDto(
+            model: 'llama3',
+            message: ChatMessageDto(
+              role: 'assistant',
+              toolCalls: [
+                ToolCallDto(
+                  id: 'call-1',
+                  type: 'function',
+                  function: FunctionCallDto(
+                    name: 'web_fetch',
+                    arguments: {
+                      'url': 'https://example.com',
+                    },
+                  ),
+                ),
+              ],
+            ),
+            done: true,
+          ),
+        ];
+      final repository = ChatRepositoryImpl(
+        baseUrl: 'http://localhost',
+        prefs: prefs,
+        client: client,
+      );
+
+      final updates = await repository
+          .sendMessage(message: 'Hi', modelName: 'llama3')
+          .toList();
+
+      expect(
+        updates.first.toolArguments,
+        equals('{"url":"https://example.com"}'),
+      );
+    });
+
+    test('parses a native Ollama tool-call chunk without id or type', () async {
+      // The payload that crashed parsing: native /api/chat tool calls carry
+      // no id or type, and arguments as a decoded object.
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final client = _FakeOllamaClient()
+        ..chunks = [
+          const ChatChunkDto(
+            model: 'llama3',
+            message: ChatMessageDto(
+              role: 'assistant',
+              toolCalls: [
+                ToolCallDto(
+                  function: FunctionCallDto(name: 'web_fetch', arguments: {
+                    'url': 'https://en.wikipedia.org/wiki/Flutter',
+                  }),
+                ),
+              ],
+            ),
+            done: false,
+          ),
+          const ChatChunkDto(model: 'llama3', done: true),
+        ];
+      final repository = ChatRepositoryImpl(
+        baseUrl: 'http://localhost',
+        prefs: prefs,
+        client: client,
+      );
+
+      final updates = await repository
+          .sendMessage(message: 'Hi', modelName: 'llama3')
+          .toList();
+
+      final toolUpdate = updates.first;
+      expect(toolUpdate.type, equals(domain.ChatUpdateType.tool));
+      // The id the model omitted is synthesized so tool results keep a key.
+      expect(toolUpdate.toolCallId, isNotNull);
+      expect(toolUpdate.toolName, equals('web_fetch'));
+      expect(
+        toolUpdate.toolArguments,
+        equals('{"url":"https://en.wikipedia.org/wiki/Flutter"}'),
+      );
+      expect(updates.last.type, equals(domain.ChatUpdateType.complete));
+    });
+
+    test('sendMessage surfaces thinking chunks from thinking-capable models',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final client = _FakeOllamaClient()
+        ..chunks = [
+          const ChatChunkDto(
+            model: 'llama3',
+            message: ChatMessageDto(role: 'assistant', thinking: 'Let me'),
+            done: false,
+          ),
+          const ChatChunkDto(
+            model: 'llama3',
+            message: ChatMessageDto(role: 'assistant', thinking: ' think.'),
+            done: false,
+          ),
+          const ChatChunkDto(
+            model: 'llama3',
+            message: ChatMessageDto(role: 'assistant', content: 'Answer'),
+            done: true,
+          ),
+          const ChatChunkDto(model: 'llama3', done: true),
+        ];
+      final repository = ChatRepositoryImpl(
+        baseUrl: 'http://localhost',
+        prefs: prefs,
+        client: client,
+      );
+
+      final updates = await repository
+          .sendMessage(message: 'Hi', modelName: 'llama3')
+          .toList();
+
+      expect(updates, hasLength(4));
+      expect(updates[0].thinking, equals('Let me'));
+      expect(updates[0].content, isNull);
+      expect(updates[1].thinking, equals(' think.'));
+      expect(updates[2].content, equals('Answer'));
+      expect(updates[2].thinking, isNull);
+      expect(updates.last.type, equals(domain.ChatUpdateType.complete));
+    });
+
     test('sendMessage replays tool-call and tool-result turns', () async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
@@ -187,9 +316,14 @@ void main() {
       expect(messages, hasLength(2));
       expect(messages[0].role, equals('assistant'));
       expect(messages[0].content, isNull);
+      expect(messages[0].thinking, isNull);
       expect(messages[0].toolCalls, hasLength(1));
       expect(messages[0].toolCalls!.single.id, equals('call-1'));
       expect(messages[0].toolCalls!.single.function.name, equals('web_fetch'));
+      // Outgoing tool_calls carry the decoded object form Ollama accepts.
+      expect(messages[0].toolCalls!.single.function.arguments, {
+        'url': 'https://example.com',
+      });
       expect(messages[1].role, equals('tool'));
       expect(messages[1].content, equals('page text'));
     });

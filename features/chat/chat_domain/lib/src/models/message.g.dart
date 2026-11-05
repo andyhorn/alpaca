@@ -44,6 +44,7 @@ Message _$MessageFromJson(Map<String, dynamic> json) => Message(
   toolResults: (json['toolResults'] as List<dynamic>?)
       ?.map((e) => ToolResult.fromJson(e as Map<String, dynamic>))
       .toList(),
+  thinking: json['thinking'] as String?,
 );
 
 Map<String, dynamic> _$MessageToJson(Message instance) => <String, dynamic>{
@@ -53,6 +54,7 @@ Map<String, dynamic> _$MessageToJson(Message instance) => <String, dynamic>{
   'createdAt': instance.createdAt.toIso8601String(),
   'toolCalls': instance.toolCalls?.map((e) => e.toJson()).toList(),
   'toolResults': instance.toolResults?.map((e) => e.toJson()).toList(),
+  'thinking': instance.thinking,
 };
 
 const _$RoleEnumMap = {

@@ -24,6 +24,10 @@ class FakeChatRepository implements ChatRepository {
   List<OllamaModel> models;
   String? storedModel;
   List<String> chunks;
+
+  /// Reasoning-trace deltas yielded before [chunks], as thinking-capable
+  /// models stream them.
+  List<String> thinkingChunks = const [];
   Object? listError;
   Object? sendError;
 
@@ -57,6 +61,9 @@ class FakeChatRepository implements ChatRepository {
     );
     for (final chunk in chunks) {
       yield ChatUpdate(type: ChatUpdateType.response, content: chunk);
+    }
+    for (final delta in thinkingChunks) {
+      yield ChatUpdate(type: ChatUpdateType.response, thinking: delta);
     }
     yield* Stream.fromIterable(toolUpdates);
     if (sendError case final error?) throw error;

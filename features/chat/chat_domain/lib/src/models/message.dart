@@ -90,6 +90,11 @@ class Message {
   final List<ToolCall>? toolCalls;
   final List<ToolResult>? toolResults;
 
+  /// The model's reasoning trace, streamed by thinking-capable models before
+  /// (or instead of) [content]. Display-only: it is never replayed to the
+  /// server in [ChatRepository.sendMessage] history.
+  final String? thinking;
+
   Message({
     String? id,
     required this.role,
@@ -97,6 +102,7 @@ class Message {
     DateTime? createdAt,
     this.toolCalls,
     this.toolResults,
+    this.thinking,
   }) : id = id ?? const Uuid().v4(),
        createdAt = createdAt ?? DateTime.now();
 
@@ -110,6 +116,7 @@ class Message {
     Patch<DateTime> createdAt = const Unchanged(),
     Patch<List<ToolCall>?> toolCalls = const Unchanged(),
     Patch<List<ToolResult>?> toolResults = const Unchanged(),
+    Patch<String?> thinking = const Unchanged(),
   }) {
     return Message(
       id: id.resolve(this.id),
@@ -118,6 +125,7 @@ class Message {
       createdAt: createdAt.resolve(this.createdAt),
       toolCalls: toolCalls.resolve(this.toolCalls),
       toolResults: toolResults.resolve(this.toolResults),
+      thinking: thinking.resolve(this.thinking),
     );
   }
 }

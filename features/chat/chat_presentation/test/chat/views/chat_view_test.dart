@@ -37,6 +37,29 @@ void main() {
     expect(find.text('Send a message'), findsNothing);
   });
 
+  testWidgets('renders thinking as a collapsible section that starts expanded'
+      ' when the turn has no answer text', (tester) async {
+    final repository = FakeChatRepository(
+      models: [testModel('llama3')],
+      storedModel: 'llama3',
+    )
+      ..chunks = const []
+      ..thinkingChunks = const ['Working it out.'];
+    await pumpChat(tester, repository: repository);
+
+    await tester.enterText(find.byType(EditableText), 'Hi');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Thought process'), findsOneWidget);
+    expect(find.text('Working it out.'), findsOneWidget);
+
+    await tester.tap(find.text('Thought process'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Working it out.'), findsNothing);
+  });
+
   testWidgets('sends a message and renders the streamed reply', (tester) async {
     final fake = await pumpChat(tester);
 
