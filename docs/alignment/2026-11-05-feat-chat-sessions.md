@@ -317,6 +317,7 @@ with/without `serverUrl`).
 **Validation:** `cd features/chat/chat_domain && flutter analyze && flutter test` and same for `chat_data`
 
 ### Phase 1: chat_sessions presentation (list)
+**Status:** Done
 **Scope:** `relative_time` + tests, `ChatSessionsBloc` + tests,
 screen/view/card/delete-dialog + widget tests (list renders, empty state,
 delete flow, FAB), package barrel export.
