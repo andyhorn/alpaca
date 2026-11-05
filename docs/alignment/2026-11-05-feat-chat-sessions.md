@@ -306,6 +306,7 @@ Regenerate `chat_domain` codegen (`chat_session.g.dart`) and the app's
 ## Implementation Phases
 
 ### Phase 0: chat_domain + chat_data
+**Status:** Done
 **Scope:** `ChatSession.serverUrl` (+ codegen), `getChatSession` +
 `GetChatSession` use case, `getChatHistory` filtering + sort,
 `saveChatSession` backfill, data tests.

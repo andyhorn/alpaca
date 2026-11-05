@@ -20,6 +20,7 @@ ChatSession _$ChatSessionFromJson(Map<String, dynamic> json) => ChatSession(
   status:
       $enumDecodeNullable(_$ChatStatusEnumMap, json['status']) ??
       ChatStatus.active,
+  serverUrl: json['serverUrl'] as String?,
 );
 
 Map<String, dynamic> _$ChatSessionToJson(ChatSession instance) =>
@@ -31,6 +32,7 @@ Map<String, dynamic> _$ChatSessionToJson(ChatSession instance) =>
       'createdAt': instance.createdAt.toIso8601String(),
       'updatedAt': instance.updatedAt?.toIso8601String(),
       'status': _$ChatStatusEnumMap[instance.status]!,
+      'serverUrl': instance.serverUrl,
     };
 
 const _$ChatStatusEnumMap = {

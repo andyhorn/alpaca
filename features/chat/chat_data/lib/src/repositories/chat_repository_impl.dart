@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:chat_domain/chat_domain.dart' as domain;
 import 'package:ollama_client/ollama_client.dart';
+import 'package:patch/patch.dart';
 import 'package:uuid/uuid.dart';
 
 import '../mappers/model_mapper.dart';
@@ -70,6 +71,10 @@ List<ToolDto>? _toolDtos(List<domain.ToolSpec>? specs) {
       ),
   ];
 }
+
+/// The most recent timestamp on [session], for ordering history.
+DateTime _sessionTimestamp(domain.ChatSession session) =>
+    session.updatedAt ?? session.createdAt;
 
 class ChatRepositoryImpl implements domain.ChatRepository {
   final String baseUrl;
@@ -152,13 +157,29 @@ class ChatRepositoryImpl implements domain.ChatRepository {
 
   @override
   Future<List<domain.ChatSession>> getChatHistory() async {
-    // Load saved sessions from local storage.
-    return await localStorage.loadChatSessions();
+    final sessions = await localStorage.loadChatSessions();
+    final ownSessions = [
+      for (final session in sessions)
+        if (session.serverUrl == null || session.serverUrl == baseUrl)
+          session,
+    ];
+    ownSessions.sort(
+      (a, b) => _sessionTimestamp(b).compareTo(_sessionTimestamp(a)),
+    );
+    return ownSessions;
+  }
+
+  @override
+  Future<domain.ChatSession?> getChatSession(String sessionId) async {
+    return localStorage.loadChatSession(sessionId);
   }
 
   @override
   Future<void> saveChatSession(domain.ChatSession session) async {
-    await localStorage.saveChatSession(session);
+    final stored = session.serverUrl == null
+        ? session.copyWith(serverUrl: Value(baseUrl))
+        : session;
+    await localStorage.saveChatSession(stored);
   }
 
   @override

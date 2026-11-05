@@ -83,6 +83,14 @@ class FakeChatRepository implements ChatRepository {
   }
 
   @override
+  Future<ChatSession?> getChatSession(String sessionId) async {
+    for (final session in storedSessions) {
+      if (session.id == sessionId) return session;
+    }
+    return null;
+  }
+
+  @override
   Future<void> saveChatSession(ChatSession session) async {
     storedSessions
       ..removeWhere((stored) => stored.id == session.id)

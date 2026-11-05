@@ -198,6 +198,7 @@ void main() {
       expect(session.title, equals('Test Chat'));
       expect(session.messages, isEmpty);
       expect(session.status, equals(ChatStatus.active));
+      expect(session.serverUrl, isNull);
     });
 
     test('addMessage adds a message to the session', () {
@@ -267,6 +268,37 @@ void main() {
       expect(updated.updatedAt, isNull);
     });
 
+    test('copyWith can set serverUrl via patch', () {
+      final session = ChatSession(
+        id: 's1',
+        model: 'm',
+        title: 'T',
+        messages: [],
+        createdAt: DateTime.now(),
+      );
+
+      final updated = session.copyWith(
+        serverUrl: const Value('http://localhost'),
+      );
+
+      expect(updated.serverUrl, equals('http://localhost'));
+    });
+
+    test('copyWith can clear serverUrl via patch', () {
+      final session = ChatSession(
+        id: 's1',
+        model: 'm',
+        title: 'T',
+        messages: [],
+        createdAt: DateTime.now(),
+        serverUrl: 'http://localhost',
+      );
+
+      final updated = session.copyWith(serverUrl: const Value(null));
+
+      expect(updated.serverUrl, isNull);
+    });
+
     test('serializes to and from JSON', () {
       final createdAt = DateTime.utc(2026, 2, 3);
       final session = ChatSession(
@@ -292,6 +324,35 @@ void main() {
       expect(restored.status, equals(session.status));
       expect(restored.messages, hasLength(1));
       expect(restored.messages.first.content, equals('Hi'));
+    });
+
+    test('serializes serverUrl to and from JSON', () {
+      final session = ChatSession(
+        id: 's1',
+        model: 'llama3',
+        title: 'Title',
+        messages: [],
+        createdAt: DateTime.now(),
+        serverUrl: 'http://localhost:11434',
+      );
+
+      final restored = ChatSession.fromJson(session.toJson());
+
+      expect(restored.serverUrl, equals('http://localhost:11434'));
+    });
+
+    test('restores a session without serverUrl as null', () {
+      final session = ChatSession(
+        id: 's1',
+        model: 'llama3',
+        title: 'Title',
+        messages: [],
+        createdAt: DateTime.now(),
+      );
+
+      final restored = ChatSession.fromJson(session.toJson());
+
+      expect(restored.serverUrl, isNull);
     });
   });
 

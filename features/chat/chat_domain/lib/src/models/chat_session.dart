@@ -23,6 +23,9 @@ class ChatSession {
   final DateTime createdAt;
   final DateTime? updatedAt;
   final ChatStatus status;
+  /// The Ollama server this conversation belongs to; null on legacy
+  /// sessions (treated as belonging to the current server).
+  final String? serverUrl;
 
   const ChatSession({
     required this.id,
@@ -32,6 +35,7 @@ class ChatSession {
     required this.createdAt,
     this.updatedAt,
     this.status = ChatStatus.active,
+    this.serverUrl,
   });
 
   factory ChatSession.fromJson(Map<String, dynamic> json) => _$ChatSessionFromJson(json);
@@ -45,6 +49,7 @@ class ChatSession {
     DateTime? createdAt,
     Patch<DateTime?> updatedAt = const Unchanged(),
     ChatStatus? status,
+    Patch<String?> serverUrl = const Unchanged(),
   }) {
     return ChatSession(
       id: id ?? this.id,
@@ -54,6 +59,7 @@ class ChatSession {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt.resolve(this.updatedAt),
       status: status ?? this.status,
+      serverUrl: serverUrl.resolve(this.serverUrl),
     );
   }
 

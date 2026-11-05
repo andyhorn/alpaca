@@ -28,6 +28,9 @@ class _FakeChatRepository implements ChatRepository {
   Future<List<ChatSession>> getChatHistory() async => const [];
 
   @override
+  Future<ChatSession?> getChatSession(String sessionId) async => null;
+
+  @override
   Future<void> saveChatSession(ChatSession session) async {}
 
   @override

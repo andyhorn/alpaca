@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 class _FakeChatRepository implements ChatRepository {
   final List<OllamaModel> modelsToReturn = [];
   final List<ChatSession> sessionsToReturn = [];
+  ChatSession? sessionToReturn;
   final List<ChatUpdate> updatesToYield = [];
 
   String? selectedModelName;
@@ -38,6 +39,9 @@ class _FakeChatRepository implements ChatRepository {
 
   @override
   Future<List<ChatSession>> getChatHistory() async => sessionsToReturn;
+
+  @override
+  Future<ChatSession?> getChatSession(String sessionId) async => sessionToReturn;
 
   @override
   Future<void> saveChatSession(ChatSession session) async {
@@ -117,6 +121,32 @@ void main() {
       final result = await useCase();
 
       expect(result, equals([session]));
+    });
+  });
+
+  group('GetChatSession', () {
+    test('returns the session from the repository', () async {
+      final session = ChatSession(
+        id: 's1',
+        model: 'llama3',
+        title: 'Chat',
+        messages: [],
+        createdAt: DateTime.now(),
+      );
+      repository.sessionToReturn = session;
+      final useCase = GetChatSession(repository);
+
+      final result = await useCase('s1');
+
+      expect(result, equals(session));
+    });
+
+    test('returns null when the repository returns null', () async {
+      final useCase = GetChatSession(repository);
+
+      final result = await useCase('unknown');
+
+      expect(result, isNull);
     });
   });
 

@@ -57,7 +57,16 @@ abstract interface class ChatRepository {
     List<domain.ToolSpec> tools = const [],
   });
 
+  /// The active sessions for this repository's server URL, most recent
+  /// first; a legacy session whose `serverUrl` is null counts as belonging
+  /// to the current server.
   Future<List<domain.ChatSession>> getChatHistory();
+
+  /// The session with [sessionId], regardless of which server it belongs
+  /// to; null when unknown. Open-by-id must not use the filtered
+  /// [ChatRepository.getChatHistory] or a foreign-server session could be
+  /// mistaken for a new one and overwritten on first save.
+  Future<domain.ChatSession?> getChatSession(String sessionId);
 
   Future<void> saveChatSession(domain.ChatSession session);
 

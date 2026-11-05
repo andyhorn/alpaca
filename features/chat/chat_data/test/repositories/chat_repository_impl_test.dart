@@ -1,3 +1,4 @@
+import 'package:chat_data/src/data_sources/local_storage.dart';
 import 'package:chat_data/src/repositories/chat_repository_impl.dart';
 import 'package:chat_domain/chat_domain.dart' as domain;
 import 'package:flutter_test/flutter_test.dart';
@@ -479,6 +480,223 @@ void main() {
       await repository.deleteChatSession('s1');
 
       expect(await repository.getChatHistory(), isEmpty);
+    });
+
+    test('getChatHistory returns own and legacy sessions but not foreign ones',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final repository = ChatRepositoryImpl(
+        baseUrl: 'http://localhost',
+        prefs: prefs,
+        client: _FakeOllamaClient(),
+      );
+      final storage = LocalStorage(prefs);
+      await storage.saveChatSession(
+        domain.ChatSession(
+          id: 'foreign',
+          model: 'llama3',
+          title: 'Foreign',
+          messages: [],
+          createdAt: DateTime.utc(2026, 1, 1),
+          serverUrl: 'http://other:11434',
+        ),
+      );
+      await storage.saveChatSession(
+        domain.ChatSession(
+          id: 'legacy',
+          model: 'llama3',
+          title: 'Legacy',
+          messages: [],
+          createdAt: DateTime.utc(2026, 1, 2),
+        ),
+      );
+      await repository.saveChatSession(
+        domain.ChatSession(
+          id: 'own',
+          model: 'llama3',
+          title: 'Own',
+          messages: [],
+          createdAt: DateTime.utc(2026, 1, 3),
+        ),
+      );
+
+      final sessions = await repository.getChatHistory();
+
+      expect(
+        sessions.map((session) => session.id),
+        unorderedEquals(['own', 'legacy']),
+      );
+    });
+
+    test('getChatHistory orders sessions most recent first', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final repository = ChatRepositoryImpl(
+        baseUrl: 'http://localhost',
+        prefs: prefs,
+        client: _FakeOllamaClient(),
+      );
+      final storage = LocalStorage(prefs);
+      await storage.saveChatSession(
+        domain.ChatSession(
+          id: 'created-first',
+          model: 'llama3',
+          title: 'Created first',
+          messages: [],
+          createdAt: DateTime.utc(2026, 1, 1),
+          updatedAt: DateTime.utc(2026, 3, 1),
+        ),
+      );
+      await storage.saveChatSession(
+        domain.ChatSession(
+          id: 'created-second',
+          model: 'llama3',
+          title: 'Created second',
+          messages: [],
+          createdAt: DateTime.utc(2026, 2, 1),
+          serverUrl: 'http://localhost',
+        ),
+      );
+      await storage.saveChatSession(
+        domain.ChatSession(
+          id: 'created-third',
+          model: 'llama3',
+          title: 'Created third',
+          messages: [],
+          createdAt: DateTime.utc(2026, 1, 15),
+        ),
+      );
+
+      final sessions = await repository.getChatHistory();
+
+      expect(
+        sessions.map((session) => session.id),
+        equals(['created-first', 'created-second', 'created-third']),
+      );
+    });
+
+    test('saveChatSession backfills a null serverUrl with the base url',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final repository = ChatRepositoryImpl(
+        baseUrl: 'http://localhost',
+        prefs: prefs,
+        client: _FakeOllamaClient(),
+      );
+      await repository.saveChatSession(
+        domain.ChatSession(
+          id: 's1',
+          model: 'llama3',
+          title: 'Chat',
+          messages: [],
+          createdAt: DateTime.utc(2026, 1, 1),
+        ),
+      );
+
+      final stored = await repository.getChatSession('s1');
+
+      expect(stored?.serverUrl, equals('http://localhost'));
+    });
+
+    test('saveChatSession keeps a non-null serverUrl unchanged', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final repository = ChatRepositoryImpl(
+        baseUrl: 'http://localhost',
+        prefs: prefs,
+        client: _FakeOllamaClient(),
+      );
+      await repository.saveChatSession(
+        domain.ChatSession(
+          id: 's1',
+          model: 'llama3',
+          title: 'Chat',
+          messages: [],
+          createdAt: DateTime.utc(2026, 1, 1),
+          serverUrl: 'http://other:11434',
+        ),
+      );
+
+      final stored = await repository.getChatSession('s1');
+
+      expect(stored?.serverUrl, equals('http://other:11434'));
+    });
+
+    test('getChatSession finds sessions on any server', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final repository = ChatRepositoryImpl(
+        baseUrl: 'http://localhost',
+        prefs: prefs,
+        client: _FakeOllamaClient(),
+      );
+      final storage = LocalStorage(prefs);
+      await storage.saveChatSession(
+        domain.ChatSession(
+          id: 'foreign',
+          model: 'llama3',
+          title: 'Foreign',
+          messages: [],
+          createdAt: DateTime.utc(2026, 1, 1),
+          serverUrl: 'http://other:11434',
+        ),
+      );
+      await storage.saveChatSession(
+        domain.ChatSession(
+          id: 'legacy',
+          model: 'llama3',
+          title: 'Legacy',
+          messages: [],
+          createdAt: DateTime.utc(2026, 1, 2),
+        ),
+      );
+
+      final foreign = await repository.getChatSession('foreign');
+      final legacy = await repository.getChatSession('legacy');
+
+      expect(foreign?.serverUrl, equals('http://other:11434'));
+      expect(legacy?.serverUrl, isNull);
+    });
+
+    test('getChatSession returns null for an unknown id', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final repository = ChatRepositoryImpl(
+        baseUrl: 'http://localhost',
+        prefs: prefs,
+        client: _FakeOllamaClient(),
+      );
+
+      final session = await repository.getChatSession('unknown');
+
+      expect(session, isNull);
+    });
+
+    test('deleteChatSession removes a foreign-server session', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final repository = ChatRepositoryImpl(
+        baseUrl: 'http://localhost',
+        prefs: prefs,
+        client: _FakeOllamaClient(),
+      );
+      final storage = LocalStorage(prefs);
+      await storage.saveChatSession(
+        domain.ChatSession(
+          id: 'foreign',
+          model: 'llama3',
+          title: 'Foreign',
+          messages: [],
+          createdAt: DateTime.utc(2026, 1, 1),
+          serverUrl: 'http://other:11434',
+        ),
+      );
+
+      await repository.deleteChatSession('foreign');
+
+      expect(await repository.getChatSession('foreign'), isNull);
     });
   });
 }
