@@ -1,8 +1,10 @@
 import 'package:alpaca_app/src/app.dart';
 import 'package:alpaca_app/src/app_dependencies.dart';
 import 'package:chat_domain/chat_domain.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ollama_client/ollama_client.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeChatRepository implements ChatRepository {
   @override
@@ -57,5 +59,56 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No models found'), findsOneWidget);
+  });
+
+  testWidgets('saves a new server URL from settings', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final deps = AppDependencies(
+      serverUrl: 'http://localhost:11434',
+      ollamaClient: OllamaClient(Uri.parse('http://localhost:11434')),
+      chatRepository: _FakeChatRepository(),
+      chatTools: const [],
+    );
+
+    await tester.pumpWidget(AlpacaApp(deps: deps));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('server-url-field')),
+      'http://192.168.1.10:11434',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('ollama_server_url'), 'http://192.168.1.10:11434');
+  });
+
+  testWidgets('rejects a malformed server URL without saving', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'ollama_server_url': 'http://localhost:11434',
+    });
+    final deps = AppDependencies(
+      serverUrl: 'http://localhost:11434',
+      ollamaClient: OllamaClient(Uri.parse('http://localhost:11434')),
+      chatRepository: _FakeChatRepository(),
+      chatTools: const [],
+    );
+
+    await tester.pumpWidget(AlpacaApp(deps: deps));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('server-url-field')),
+      'not a url',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('absolute http(s) address'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('ollama_server_url'), 'http://localhost:11434');
   });
 }

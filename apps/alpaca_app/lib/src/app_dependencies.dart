@@ -1,5 +1,6 @@
 import 'package:chat_data/chat_data.dart';
 import 'package:chat_domain/chat_domain.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:ollama_client/ollama_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -38,7 +39,14 @@ class AppDependencies {
         prefs: prefs,
         client: client,
       ),
-      chatTools: [WebFetchTool()],
+      chatTools: [
+        WebFetchTool(
+          // Browser builds can only fetch CORS-permitting pages, so web runs
+          // route web_fetch through the relay configured under
+          // [webFetchProxyKey]; native builds fetch directly.
+          proxyTemplate: kIsWeb ? prefs.getString(webFetchProxyKey) : null,
+        ),
+      ],
     );
   }
 }
@@ -48,3 +56,7 @@ const String serverUrlKey = 'ollama_server_url';
 
 /// The default Ollama server URL.
 const String defaultServerUrl = 'http://localhost:11434';
+
+/// The [SharedPreferences] key for the web_fetch CORS-proxy template, e.g.
+/// `http://localhost:8787/?url={url}` (web only; see `scripts/cors_proxy.dart`).
+const String webFetchProxyKey = 'web_fetch_proxy';

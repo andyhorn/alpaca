@@ -7,13 +7,17 @@ import '../routes/route_names.dart';
 import 'app_dependencies.dart';
 import 'views/home_view.dart';
 
-GoRouter buildAppRouter(AppDependencies deps) {
+GoRouter buildAppRouter(
+  AppDependencies deps, {
+  VoidCallback? onDependenciesChanged,
+}) {
   return GoRouter(
     initialLocation: const RootRoute().fullPath(),
     routes: [
       GoRoute(
         path: const RootRoute().path,
-        builder: (context, state) => const HomeView(),
+        builder: (context, state) =>
+            HomeView(onDependenciesChanged: onDependenciesChanged),
       ),
       GoRoute(
         path: const ChatRoute().path,
