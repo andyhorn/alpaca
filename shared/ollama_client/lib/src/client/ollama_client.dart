@@ -57,10 +57,13 @@ class OllamaClient {
         .toList();
   }
 
-  /// Deletes a model from the server (`POST /api/delete`).
+  /// Deletes a model from the server (`DELETE /api/delete`).
+  ///
+  /// Current Ollama builds reject `POST /api/delete` with 405; the `DELETE`
+  /// method is the documented one.
   Future<void> deleteModel(String model) async {
     final response = await _guard(
-      () => _client.post(
+      () => _client.delete(
         _uri('/api/delete'),
         headers: _jsonHeaders,
         body: jsonEncode(DeleteModelRequestDto(model: model).toJson()),

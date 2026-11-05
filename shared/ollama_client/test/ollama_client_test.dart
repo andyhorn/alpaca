@@ -174,7 +174,7 @@ void main() {
 
       await client.deleteModel('llama3');
 
-      expect(captured!.method, 'POST');
+      expect(captured!.method, 'DELETE');
       expect(captured!.url.path, '/api/delete');
       expect(jsonDecode(captured!.body), {'model': 'llama3'});
     });
