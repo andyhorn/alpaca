@@ -411,7 +411,7 @@ dev_dependencies:
 - [x] List available models from server
 - [x] User can select a model for chat
 - [x] Send messages and receive streaming responses
-- [x] Web fetch tool works and results display in chat (manual end-to-end check against a tools-capable model still pending)
+- [x] Web fetch tool works and results display in chat (verified end-to-end in Chrome against a live Ollama server with nemotron: thinking streamed, tool call parsed from the native wire format, result executed and displayed)
 - [ ] Error states handled gracefully (network failures are shown and retryable; timeouts and message wording are still raw)
 - [x] Chat history cleared on demand (in-memory conversation; persisted sessions are not yet written)
 - [ ] Works on web, iOS, and Android platforms
