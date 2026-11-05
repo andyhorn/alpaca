@@ -335,11 +335,13 @@ dev_dependencies:
    - ✅ Dependency injection setup (`ChatScreen` builds the bloc from `ChatRepository`; app composition root supplies the repository)
 
 ### Sprint 3: Tools Integration
+> Detailed plan: [Chat Tools Integration](./2026-11-04-feat-chat-tools-integration.md) (agent loop in `chat_domain`, generic `ChatTool` + `web_fetch`).
+
 7. **Web Tool**
-   - ⏳ Implement web fetch functionality
-   - ⏳ Create tool executor
-   - ⏳ Integrate with Ollama tools API
-   - ⏳ Display tool results in chat
+   - ✅ Implement web fetch functionality (`WebFetchTool` in `chat_data`, registered in the app composition root)
+   - ✅ Create tool executor (generic `ChatTool` + `ToolRegistry` in `chat_domain`; `SendMessage` runs a bounded agent loop, max 3 rounds)
+   - ✅ Integrate with Ollama tools API (repository advertises `ToolSpec`s, surfaces tool-call chunks as `ChatUpdateType.tool`)
+   - ✅ Display tool results in chat (bloc folds executed calls into the transcript; bubbles render call chips and `Role.tool` results)
 
 ### Sprint 4: Polish
 8. **Model Selection**
@@ -390,7 +392,7 @@ dev_dependencies:
 - [x] List available models from server
 - [x] User can select a model for chat
 - [x] Send messages and receive streaming responses
-- [ ] Web fetch tool works and results display in chat
+- [x] Web fetch tool works and results display in chat (manual end-to-end check against a tools-capable model still pending)
 - [ ] Error states handled gracefully (network failures are shown and retryable; timeouts and message wording are still raw)
 - [x] Chat history cleared on demand (in-memory conversation; persisted sessions are not yet written)
 - [ ] Works on web, iOS, and Android platforms
