@@ -421,6 +421,27 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.0"
+  models_data:
+    dependency: "direct main"
+    description:
+      path: "../../features/models/models_data"
+      relative: true
+    source: path
+    version: "0.0.1"
+  models_domain:
+    dependency: "direct main"
+    description:
+      path: "../../features/models/models_domain"
+      relative: true
+    source: path
+    version: "0.0.0"
+  models_presentation:
+    dependency: "direct main"
+    description:
+      path: "../../features/models/models_presentation"
+      relative: true
+    source: path
+    version: "0.0.0"
   nested:
     dependency: transitive
     description:
@@ -853,5 +874,5 @@ packages:
     source: hosted
     version: "3.1.4"
 sdks:
-  dart: ">=3.13.0 <4.0.0"
+  dart: ">=3.13.7 <4.0.0"
   flutter: ">=3.47.0"

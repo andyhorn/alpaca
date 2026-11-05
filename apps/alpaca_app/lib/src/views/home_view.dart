@@ -40,6 +40,11 @@ class HomeView extends StatelessWidget {
             subtitle: 'Talk to a model',
             onTap: () => go(context, const ChatRoute()),
           ),
+          _FeatureTile(
+            title: 'Models',
+            subtitle: 'Browse, pull, and delete models',
+            onTap: () => go(context, const ModelsRoute()),
+          ),
         ],
       ),
     );

@@ -1,6 +1,8 @@
 import 'package:chat_data/chat_data.dart';
 import 'package:chat_domain/chat_domain.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:models_data/models_data.dart';
+import 'package:models_domain/models_domain.dart';
 import 'package:ollama_client/ollama_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,6 +12,7 @@ class AppDependencies {
     required this.serverUrl,
     required this.ollamaClient,
     required this.chatRepository,
+    required this.modelRepository,
     required this.chatTools,
   });
 
@@ -21,6 +24,10 @@ class AppDependencies {
 
   /// The chat feature's repository, backed by [ollamaClient].
   final ChatRepository chatRepository;
+
+  /// The models feature's repository, backed by the same [ollamaClient]
+  /// (single shared client).
+  final ModelRepository modelRepository;
 
   /// Tools the chat feature's model may call.
   final List<ChatTool> chatTools;
@@ -39,6 +46,7 @@ class AppDependencies {
         prefs: prefs,
         client: client,
       ),
+      modelRepository: ModelRepositoryImpl(client),
       chatTools: [
         WebFetchTool(
           // Browser builds can only fetch CORS-permitting pages, so web runs

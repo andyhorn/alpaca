@@ -13,3 +13,7 @@ class RootRoute extends SimpleRoute {
 class ChatRoute extends SimpleRoute {
   const ChatRoute() : super('chat');
 }
+
+class ModelsRoute extends SimpleRoute {
+  const ModelsRoute() : super('models');
+}

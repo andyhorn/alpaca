@@ -1,6 +1,7 @@
 import 'package:chat_presentation/chat_presentation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:models_presentation/models_presentation.dart';
 import 'package:simple_routes/simple_routes.dart';
 
 import '../routes/route_names.dart';
@@ -25,6 +26,11 @@ GoRouter buildAppRouter(
           repository: deps.chatRepository,
           tools: deps.chatTools,
         ),
+      ),
+      GoRoute(
+        path: const ModelsRoute().path,
+        builder: (context, state) =>
+            ModelsScreen(repository: deps.modelRepository),
       ),
     ],
   );

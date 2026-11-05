@@ -16,6 +16,12 @@ dependencies:
     path: ../../features/chat/chat_domain
   chat_data:
     path: ../../features/chat/chat_data
+  models_presentation:
+    path: ../../features/models/models_presentation
+  models_domain:
+    path: ../../features/models/models_domain
+  models_data:
+    path: ../../features/models/models_data
   servers_presentation:
     path: ../../features/servers/servers_presentation
   servers_domain:

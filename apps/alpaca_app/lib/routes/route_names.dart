@@ -7,3 +7,6 @@ abstract class Root {}
 
 @Route('chat')
 abstract class Chat {}
+
+@Route('models')
+abstract class Models {}

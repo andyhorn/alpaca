@@ -12,6 +12,7 @@ packages=(
   "features/chat/chat_presentation"
   "features/models/models_domain"
   "features/models/models_data"
+  "features/models/models_presentation"
   "apps/alpaca_app"
 )
 
