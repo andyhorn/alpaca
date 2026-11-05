@@ -21,7 +21,7 @@ class ChatView extends StatelessWidget {
             title: const Text('Chat'),
             actions: [
               ModelSelector(
-                models: [for (final model in state.models) model.name],
+                models: state.models,
                 selectedModel: state.selectedModel,
                 enabled: !state.isSending,
                 onSelected: (model) => bloc.add(ChatModelSelected(model)),
