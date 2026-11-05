@@ -351,7 +351,7 @@ dev_dependencies:
 
 9. **Error Handling**
    - ✅ Network error states (banner with dismiss + retry)
-   - ⏳ Timeout handling
+   - ✅ Timeout handling (one-shot calls time out after 15s; streaming calls after 2min without a first chunk — Ollama stays silent while a cold model loads — as `OllamaNetworkException` with a readable message)
    - ⏳ User-friendly error messages (raw exception text is shown for now)
 
 10. **Testing**
