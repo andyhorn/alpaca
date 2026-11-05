@@ -16,6 +16,7 @@ dependencies:
   ollama_client:
     path: ../../../shared/ollama_client
   uuid: ^4.6.0
+  patch: ^1.0.1
   shared_preferences: ^2.5.6
   path_provider: ^2.1.6
   json_annotation: ^4.9.0

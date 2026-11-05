@@ -162,11 +162,13 @@ class ChatRepositoryImpl implements domain.ChatRepository {
   }
 
   @override
-  Future<void> deleteChatSession(String sessionId) async {}
+  Future<void> deleteChatSession(String sessionId) async {
+    await localStorage.deleteChatSession(sessionId);
+  }
 
   @override
   Future<void> clearChatHistory() async {
-    await localStorage.clear();
+    await localStorage.clearChatSessions();
   }
 
   @override

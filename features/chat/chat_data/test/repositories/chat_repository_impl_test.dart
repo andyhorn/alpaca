@@ -430,18 +430,55 @@ void main() {
       expect(selected, isNull);
     });
 
-    test('clearChatHistory clears local storage', () async {
-      SharedPreferences.setMockInitialValues({'some-key': 'value'});
+    test('clearChatHistory removes sessions but keeps other preferences',
+        () async {
+      SharedPreferences.setMockInitialValues({
+        'some-key': 'value',
+        'ollama_server_url': 'http://localhost:11434',
+      });
       final prefs = await SharedPreferences.getInstance();
       final repository = ChatRepositoryImpl(
         baseUrl: 'http://localhost',
         prefs: prefs,
         client: _FakeOllamaClient(),
       );
+      await repository.saveChatSession(
+        domain.ChatSession(
+          id: 's1',
+          model: 'llama3',
+          title: 'Chat',
+          messages: [],
+          createdAt: DateTime.utc(2026, 1, 1),
+        ),
+      );
 
       await repository.clearChatHistory();
 
-      expect(prefs.getKeys(), isEmpty);
+      expect(await repository.getChatHistory(), isEmpty);
+      expect(prefs.getString('some-key'), 'value');
+      expect(prefs.getString('ollama_server_url'), 'http://localhost:11434');
+    });
+
+    test('deleteChatSession removes the stored session', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final repository = ChatRepositoryImpl(
+        baseUrl: 'http://localhost',
+        prefs: prefs,
+        client: _FakeOllamaClient(),
+      );
+      final session = domain.ChatSession(
+        id: 's1',
+        model: 'llama3',
+        title: 'Chat',
+        messages: [],
+        createdAt: DateTime.utc(2026, 1, 1),
+      );
+      await repository.saveChatSession(session);
+
+      await repository.deleteChatSession('s1');
+
+      expect(await repository.getChatHistory(), isEmpty);
     });
   });
 }

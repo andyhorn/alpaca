@@ -391,7 +391,7 @@ packages:
     source: hosted
     version: "3.0.0"
   patch:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: patch
       sha256: c563a4e7d4434af48f8eb610fd70a7a3042e1facbf9b7e4b41dcc4e43702d75a

@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:chat_data/chat_data.dart';
 import 'package:chat_domain/chat_domain.dart' as domain;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:patch/patch.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<LocalStorage> _createStorage({
@@ -69,8 +72,75 @@ void main() {
       },
     );
 
-    test('clear removes stored sessions', () async {
+    test('saveChatSession upserts by id instead of overwriting others',
+        () async {
       final storage = await _createStorage();
+      final first = domain.ChatSession(
+        id: 's1',
+        model: 'llama3',
+        title: 'First',
+        messages: [],
+        createdAt: DateTime.utc(2026, 1, 1),
+      );
+      final second = domain.ChatSession(
+        id: 's2',
+        model: 'llama3',
+        title: 'Second',
+        messages: [],
+        createdAt: DateTime.utc(2026, 1, 2),
+      );
+
+      await storage.saveChatSession(first);
+      await storage.saveChatSession(second);
+      final updated = first.copyWith(updatedAt: Value(DateTime.utc(2026, 1, 3)));
+      await storage.saveChatSession(updated);
+
+      final sessions = await storage.loadChatSessions();
+      expect(sessions, hasLength(2));
+      final storedFirst = sessions.firstWhere((s) => s.id == 's1');
+      expect(storedFirst.updatedAt, DateTime.utc(2026, 1, 3));
+      expect(sessions.firstWhere((s) => s.id == 's2').title, 'Second');
+    });
+
+    test('deleteChatSession removes only the matching session', () async {
+      final storage = await _createStorage();
+      for (final id in ['s1', 's2']) {
+        await storage.saveChatSession(
+          domain.ChatSession(
+            id: id,
+            model: 'llama3',
+            title: 'Chat $id',
+            messages: [],
+            createdAt: DateTime.utc(2026, 1, 1),
+          ),
+        );
+      }
+
+      await storage.deleteChatSession('s1');
+
+      final sessions = await storage.loadChatSessions();
+      expect(sessions.map((s) => s.id), ['s2']);
+    });
+
+    test('deleting an unknown session leaves storage untouched', () async {
+      final storage = await _createStorage();
+      await storage.saveChatSession(
+        domain.ChatSession(
+          id: 's1',
+          model: 'llama3',
+          title: 'Chat',
+          messages: [],
+          createdAt: DateTime.utc(2026, 1, 1),
+        ),
+      );
+
+      await storage.deleteChatSession('nope');
+
+      final sessions = await storage.loadChatSessions();
+      expect(sessions, hasLength(1));
+    });
+
+    test('loadChatSessions tolerates a legacy single-object payload', () async {
       final session = domain.ChatSession(
         id: 's1',
         model: 'llama3',
@@ -78,12 +148,45 @@ void main() {
         messages: [],
         createdAt: DateTime.utc(2026, 1, 1),
       );
+      final storage = await _createStorage(
+        values: {
+          'chat_sessions': jsonEncode(session.toJson()),
+        },
+      );
 
-      await storage.saveChatSession(session);
-      await storage.clear();
+      final sessions = await storage.loadChatSessions();
+
+      expect(sessions, hasLength(1));
+      expect(sessions.single.id, 's1');
+    });
+
+    test('clearChatSessions removes sessions but keeps other preferences',
+        () async {
+      final storage = await _createStorage(
+        values: {
+          'ollama_server_url': 'http://192.168.1.10:11434',
+          'selected_model': 'llama3',
+        },
+      );
+      await storage.saveChatSession(
+        domain.ChatSession(
+          id: 's1',
+          model: 'llama3',
+          title: 'Chat',
+          messages: [],
+          createdAt: DateTime.utc(2026, 1, 1),
+        ),
+      );
+
+      await storage.clearChatSessions();
+
       final loaded = await storage.loadChatSession('s1');
-
       expect(loaded, isNull);
+      expect(
+        storage.instance.getString('ollama_server_url'),
+        'http://192.168.1.10:11434',
+      );
+      expect(storage.instance.getString('selected_model'), 'llama3');
     });
   });
 }
