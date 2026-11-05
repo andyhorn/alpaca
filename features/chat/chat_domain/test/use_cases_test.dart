@@ -20,12 +20,14 @@ class _FakeChatRepository implements ChatRepository {
   Stream<ChatUpdate> sendMessage({
     required String message,
     required String modelName,
+    List<Message> history = const [],
     List<ToolCall>? toolCalls,
   }) async* {
     sendMessageCalls.add(
       _SendMessageCall(
         message: message,
         modelName: modelName,
+        history: history,
         toolCalls: toolCalls,
       ),
     );
@@ -65,11 +67,13 @@ class _SendMessageCall {
   _SendMessageCall({
     required this.message,
     required this.modelName,
+    required this.history,
     this.toolCalls,
   });
 
   final String message;
   final String modelName;
+  final List<Message> history;
   final List<ToolCall>? toolCalls;
 }
 
@@ -155,6 +159,17 @@ void main() {
     });
   });
 
+  group('GetSelectedModel', () {
+    test('returns the persisted model name', () async {
+      repository.selectedModelName = 'llama3';
+      final useCase = GetSelectedModel(repository);
+
+      final result = await useCase();
+
+      expect(result, equals('llama3'));
+    });
+  });
+
   group('SendMessage', () {
     test('forwards request to repository and yields updates', () async {
       repository.updatesToYield.add(
@@ -177,6 +192,25 @@ void main() {
       expect(repository.sendMessageCalls, hasLength(1));
       expect(repository.sendMessageCalls.first.message, equals('Hi'));
       expect(repository.sendMessageCalls.first.modelName, equals('llama3'));
+    });
+
+    test('forwards conversation history to the repository', () async {
+      final useCase = SendMessage(repository);
+      final history = [
+        Message(role: Role.user, content: 'Earlier question'),
+        Message(role: Role.assistant, content: 'Earlier answer'),
+      ];
+      final request = SendMessageRequest(
+        sessionId: 's1',
+        message: 'Follow-up',
+        modelName: 'llama3',
+        history: history,
+      );
+
+      await useCase(request).toList();
+
+      expect(repository.sendMessageCalls, hasLength(1));
+      expect(repository.sendMessageCalls.first.history, equals(history));
     });
   });
 }
