@@ -7,9 +7,12 @@ import 'chat_view.dart';
 
 /// Entry point for the chat feature: builds its bloc from [repository].
 class ChatScreen extends StatelessWidget {
-  const ChatScreen({super.key, required this.repository});
+  const ChatScreen({super.key, required this.repository, this.tools = const []});
 
   final ChatRepository repository;
+
+  /// Tools the model may call during a message turn.
+  final List<ChatTool> tools;
 
   @override
   Widget build(BuildContext context) {
@@ -19,6 +22,7 @@ class ChatScreen extends StatelessWidget {
         sendMessage: SendMessage(repository),
         selectModel: SelectModel(repository),
         getSelectedModel: GetSelectedModel(repository),
+        tools: tools,
       )..add(const ChatStarted()),
       child: const ChatView(),
     );

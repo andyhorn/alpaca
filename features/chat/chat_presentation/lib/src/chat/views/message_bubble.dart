@@ -53,6 +53,17 @@ class MessageBubble extends StatelessWidget {
               style: theme.textTheme.labelSmall?.copyWith(color: foreground),
             ),
             const SizedBox(height: 4),
+            if (message.toolCalls case final calls? when calls.isNotEmpty)
+              for (final call in calls)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Text(
+                    '🛠 ${call.name}',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: foreground,
+                    ),
+                  ),
+                ),
             if (message.content.isEmpty && isStreaming)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 4),
@@ -61,9 +72,10 @@ class MessageBubble extends StatelessWidget {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),
               )
-            else
+            else if (message.content.isNotEmpty ||
+                message.role != Role.assistant)
               Text(
-                message.content.isEmpty ? 'No content' : message.content,
+                message.content,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: isUser ? colors.onPrimaryContainer : colors.onSurface,
                 ),

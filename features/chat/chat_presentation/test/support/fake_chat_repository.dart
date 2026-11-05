@@ -27,6 +27,10 @@ class FakeChatRepository implements ChatRepository {
   Object? listError;
   Object? sendError;
 
+  /// Tool updates yielded after [chunks], mimicking what the real tool loop
+  /// emits between the streamed text and the final complete marker.
+  List<ChatUpdate> toolUpdates = const [];
+
   bool clearCalled = false;
   final List<ChatMessageCall> sendCalls = [];
 
@@ -41,14 +45,20 @@ class FakeChatRepository implements ChatRepository {
     required String message,
     required String modelName,
     List<Message> history = const [],
-    List<ToolCall>? toolCalls,
+    List<ToolSpec> tools = const [],
   }) async* {
     sendCalls.add(
-      ChatMessageCall(message: message, modelName: modelName, history: history),
+      ChatMessageCall(
+        message: message,
+        modelName: modelName,
+        history: history,
+        tools: tools,
+      ),
     );
     for (final chunk in chunks) {
       yield ChatUpdate(type: ChatUpdateType.response, content: chunk);
     }
+    yield* Stream.fromIterable(toolUpdates);
     if (sendError case final error?) throw error;
     yield const ChatUpdate(type: ChatUpdateType.complete, done: true);
   }
@@ -82,9 +92,11 @@ class ChatMessageCall {
     required this.message,
     required this.modelName,
     required this.history,
+    required this.tools,
   });
 
   final String message;
   final String modelName;
   final List<Message> history;
+  final List<ToolSpec> tools;
 }

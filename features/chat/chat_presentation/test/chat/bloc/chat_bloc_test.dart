@@ -153,6 +153,101 @@ void main() {
       );
       expect(bloc.state.messages.first.content, 'Hi');
     });
+
+    test('keeps tool-call carriers in history', () async {
+      repository.toolUpdates = [
+        const ChatUpdate(
+          type: ChatUpdateType.tool,
+          toolCallId: 'call-1',
+          toolName: 'web_fetch',
+          toolArguments: '{"url":"https://example.com"}',
+          toolResult: 'page text',
+          toolSuccess: true,
+        ),
+      ];
+      bloc.add(const ChatMessageSubmitted('Hi'));
+      await bloc.stream.firstWhere(
+        (state) => state.messages.length == 3 && !state.isSending,
+      );
+
+      bloc.add(const ChatMessageSubmitted('Follow-up'));
+      await bloc.stream.firstWhere(
+        (state) => state.messages.length == 6 && !state.isSending,
+      );
+
+      final history = repository.sendCalls.last.history;
+      expect(
+        history.map((message) => message.role),
+        equals([Role.user, Role.assistant, Role.tool]),
+      );
+      expect(history[1].toolCalls?.single.name, 'web_fetch');
+      expect(history[2].content, 'page text');
+    });
+
+    test('folds an executed tool call into the transcript', () async {
+      repository.toolUpdates = [
+        const ChatUpdate(
+          type: ChatUpdateType.tool,
+          toolCallId: 'call-1',
+          toolName: 'web_fetch',
+          toolArguments: '{"url":"https://example.com"}',
+          toolResult: 'page text',
+          toolSuccess: true,
+        ),
+      ];
+      bloc.add(const ChatMessageSubmitted('Hi'));
+      await bloc.stream.firstWhere(
+        (state) => state.messages.length == 3 && !state.isSending,
+      );
+
+      final messages = bloc.state.messages;
+      expect(messages[0].role, Role.user);
+      expect(messages[1].role, Role.assistant);
+      expect(messages[1].content, 'Hello there');
+      expect(messages[1].toolCalls, hasLength(1));
+      expect(messages[1].toolCalls!.single.name, 'web_fetch');
+      expect(messages[2].role, Role.tool);
+      expect(messages[2].content, 'page text');
+      expect(messages[2].toolResults!.single.success, isTrue);
+      expect(bloc.state.status, ChatConversationStatus.ready);
+    });
+
+    test('attaches a call to the empty assistant placeholder', () async {
+      repository
+        ..chunks = []
+        ..toolUpdates = [
+          const ChatUpdate(
+            type: ChatUpdateType.tool,
+            toolCallId: 'call-1',
+            toolName: 'web_fetch',
+            toolArguments: '{}',
+            toolResult: 'page text',
+            toolSuccess: false,
+          ),
+        ];
+      bloc.add(const ChatMessageSubmitted('Hi'));
+      await bloc.stream.firstWhere(
+        (state) => state.messages.length == 3 && !state.isSending,
+      );
+
+      final messages = bloc.state.messages;
+      expect(messages[0].role, Role.user);
+      expect(messages[1].toolCalls?.single.arguments, '{}');
+      expect(messages[2].toolResults!.single.success, isFalse);
+    });
+
+    test('ignores tool updates without a call id or name', () async {
+      repository
+        ..chunks = []
+        ..toolUpdates = [
+          const ChatUpdate(type: ChatUpdateType.tool, toolResult: 'orphan'),
+        ];
+      bloc.add(const ChatMessageSubmitted('Hi'));
+      await Future<void>.delayed(Duration.zero);
+
+      // Only the user message and assistant placeholder remain.
+      expect(bloc.state.messages, hasLength(2));
+    });
   });
 
   group('ChatModelSelected', () {

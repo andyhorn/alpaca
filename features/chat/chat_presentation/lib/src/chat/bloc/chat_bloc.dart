@@ -14,6 +14,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     required this.sendMessage,
     required this.selectModel,
     required this.getSelectedModel,
+    this.tools = const [],
   }) : super(const ChatState()) {
     on<ChatStarted>(_onStarted);
     on<ChatMessageSubmitted>(_onSubmitted);
@@ -26,6 +27,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   final SendMessage sendMessage;
   final SelectModel selectModel;
   final GetSelectedModel getSelectedModel;
+
+  /// Tools the model may call during a message turn; empty disables the tool
+  /// loop.
+  final List<ChatTool> tools;
 
   final String _sessionId = const Uuid().v4();
 
@@ -65,9 +70,14 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     if (text.isEmpty || model == null || state.isSending) return;
 
     // Empty assistant placeholders (a response that failed before its first
-    // chunk) are dropped so the model is not sent blank turns.
+    // chunk) are dropped so the model is not sent blank turns; tool-call
+    // carriers keep their payloads so the next turn keeps the context.
     final history = state.messages
-        .where((message) => message.content.isNotEmpty)
+        .where(
+          (message) =>
+              message.content.isNotEmpty ||
+              (message.toolCalls?.isNotEmpty ?? false),
+        )
         .toList();
     emit(
       state.copyWith(
@@ -88,6 +98,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           message: text,
           modelName: model,
           history: history,
+          tools: tools,
         ),
       ),
       onData: _applyUpdate,
@@ -111,6 +122,9 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     if (update.isComplete) {
       return state.copyWith(status: ChatConversationStatus.ready);
     }
+    if (update.type == ChatUpdateType.tool) {
+      return _applyToolUpdate(update);
+    }
     final chunk = update.content;
     if (chunk == null || chunk.isEmpty) return state;
 
@@ -121,6 +135,47 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       final last = messages.last;
       messages[messages.length - 1] = last.copyWith(
         content: last.content + chunk,
+      );
+    }
+    return state.copyWith(messages: messages);
+  }
+
+  /// Folds an executed tool call into the transcript: the call onto the
+  /// assistant turn that issued it, the result as a following tool message.
+  ChatState _applyToolUpdate(ChatUpdate update) {
+    final callId = update.toolCallId;
+    final name = update.toolName;
+    if (callId == null || name == null) return state;
+
+    final call = ToolCall(
+      id: callId,
+      name: name,
+      arguments: update.toolArguments ?? '',
+    );
+    final messages = List<Message>.of(state.messages);
+    if (messages.isNotEmpty && messages.last.role == Role.assistant) {
+      final last = messages.last;
+      messages[messages.length - 1] = last.copyWith(
+        toolCalls: Value([...?last.toolCalls, call]),
+      );
+    } else {
+      messages.add(
+        Message(role: Role.assistant, content: '', toolCalls: [call]),
+      );
+    }
+    if (update.toolResult case final result?) {
+      messages.add(
+        Message(
+          role: Role.tool,
+          content: result,
+          toolResults: [
+            ToolResult(
+              toolCallId: callId,
+              content: result,
+              success: update.toolSuccess ?? true,
+            ),
+          ],
+        ),
       );
     }
     return state.copyWith(messages: messages);
