@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _FakeOllamaClient extends OllamaClient {
   _FakeOllamaClient() : super(Uri.parse('http://localhost'));
 
+  List<ChatMessageDto>? lastMessages;
+
   @override
   Future<List<OllamaModelDto>> listModels() async => [];
 
@@ -16,6 +18,7 @@ class _FakeOllamaClient extends OllamaClient {
     required List<ChatMessageDto> messages,
     List<ToolDto>? tools,
   }) async* {
+    lastMessages = messages;
     yield ChatChunkDto(
       model: model,
       message: ChatMessageDto(role: 'assistant', content: 'Hi'),
@@ -55,6 +58,37 @@ void main() {
 
       expect(updates, hasLength(2));
       expect(updates.last.type, equals(domain.ChatUpdateType.complete));
+    });
+
+    test('sendMessage replays history before the new message', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final client = _FakeOllamaClient();
+      final repository = ChatRepositoryImpl(
+        baseUrl: 'http://localhost',
+        prefs: prefs,
+        client: client,
+      );
+
+      await repository
+          .sendMessage(
+            message: 'Follow-up',
+            modelName: 'llama3',
+            history: [
+              domain.Message(role: domain.Role.user, content: 'Hi'),
+              domain.Message(role: domain.Role.assistant, content: 'Hello'),
+            ],
+          )
+          .toList();
+
+      expect(
+        client.lastMessages?.map((message) => message.role),
+        equals(['user', 'assistant', 'user']),
+      );
+      expect(
+        client.lastMessages?.map((message) => message.content),
+        equals(['Hi', 'Hello', 'Follow-up']),
+      );
     });
 
     test('getChatHistory returns empty list', () async {

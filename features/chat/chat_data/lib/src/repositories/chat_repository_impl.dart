@@ -29,14 +29,19 @@ class ChatRepositoryImpl implements domain.ChatRepository {
   Stream<domain.ChatUpdate> sendMessage({
     required String message,
     required String modelName,
+    List<domain.Message> history = const [],
     List<domain.ToolCall>? toolCalls,
   }) async* {
-    // Prepare the initial user message for the Ollama API.
-    final userMsg = ChatMessageDto(role: 'user', content: message);
+    // Replay the earlier turns so the model keeps the conversation context.
+    final messages = <ChatMessageDto>[
+      for (final turn in history)
+        ChatMessageDto(role: turn.role.value, content: turn.content),
+      ChatMessageDto(role: 'user', content: message),
+    ];
     // Stream chat response from Ollama.
     await for (final chunk in _client.chat(
       model: modelName,
-      messages: [userMsg],
+      messages: messages,
     )) {
       if (chunk.message != null) {
         final role = chunk.message?.role ?? 'assistant';
