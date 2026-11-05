@@ -1,0 +1,198 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:servers_domain/servers_domain.dart';
+import 'package:servers_presentation/servers_presentation.dart';
+
+import '../../support/fake_server_repository.dart';
+
+void main() {
+  /// Pumps the screen and settles past the initial load + status sweep,
+  /// where per-row spinners would otherwise keep the scheduler busy.
+  Future<FakeServerRepository> pumpServers(
+    WidgetTester tester, {
+    FakeServerRepository? repository,
+    VoidCallback? onActiveChanged,
+    Widget? footer,
+  }) async {
+    final fake = repository ?? FakeServerRepository();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ServersScreen(
+          repository: fake,
+          onActiveChanged: onActiveChanged,
+          footer: footer,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    return fake;
+  }
+
+  testWidgets('lists profiles with the active marker and status lines',
+      (tester) async {
+    await pumpServers(tester);
+
+    expect(find.text('Local'), findsOneWidget);
+    expect(find.text('LAN box'), findsOneWidget);
+    expect(find.text('http://localhost:11434'), findsOneWidget);
+    expect(find.text('http://192.168.1.10:11434'), findsOneWidget);
+    // The active profile gets the chip; the other gets the activate bolt.
+    expect(find.text('Active'), findsOneWidget);
+    expect(find.byIcon(Icons.bolt_outlined), findsOneWidget);
+    // Both rows finished their connection test.
+    expect(find.text('Ollama 0.40.11 · 12 ms'), findsNWidgets(2));
+    expect(find.text('Add server'), findsOneWidget);
+  });
+
+  testWidgets('shows the client message for an unreachable server',
+      (tester) async {
+    final fake = FakeServerRepository();
+    fake.testResultsByURL['http://192.168.1.10:11434'] = ConnectionTest.failure(
+      'Failed to reach Ollama server at http://192.168.1.10:11434',
+    );
+    await pumpServers(tester, repository: fake);
+
+    expect(
+      find.text('Failed to reach Ollama server at http://192.168.1.10:11434'),
+      findsOneWidget,
+    );
+    expect(find.text('Ollama 0.40.11 · 12 ms'), findsOneWidget);
+  });
+
+  testWidgets('retests a single row on demand', (tester) async {
+    final fake = await pumpServers(tester);
+    fake.testedUrls.clear();
+
+    // The first card's retest (the app-bar refresh is a different icon).
+    await tester.tap(find.byTooltip('Retest connection').first);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(fake.testedUrls, ['http://localhost:11434']);
+  });
+
+  testWidgets('adds a server through the dialog, with an inline test',
+      (tester) async {
+    final fake = await pumpServers(tester);
+
+    await tester.tap(find.text('Add server'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('server-name-field')), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('server-name-field')),
+      'Backup box',
+    );
+    await tester.enterText(
+      find.byKey(const Key('server-url-field')),
+      'http://10.0.0.9:11434',
+    );
+
+    // Inline test (S7) before saving.
+    await tester.tap(find.byKey(const Key('server-test-button')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Ollama 0.40.11 · 12 ms'), findsNWidgets(3));
+
+    await tester.tap(find.byKey(const Key('server-save-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Backup box'), findsOneWidget);
+    expect(fake.servers, hasLength(3));
+    expect(fake.servers.last.name, 'Backup box');
+    expect(fake.servers.last.url, 'http://10.0.0.9:11434');
+  });
+
+  testWidgets('rejects a malformed URL without saving', (tester) async {
+    final fake = await pumpServers(tester);
+
+    await tester.tap(find.text('Add server'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('server-name-field')), 'Bad');
+    await tester.enterText(
+      find.byKey(const Key('server-url-field')),
+      'not a url',
+    );
+    await tester.tap(find.byKey(const Key('server-save-button')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Enter an absolute http(s) address, e.g. http://localhost:11434'),
+      findsOneWidget,
+    );
+    // The dialog is still open and nothing was saved.
+    expect(find.byKey(const Key('server-name-field')), findsOneWidget);
+    expect(fake.servers, hasLength(2));
+  });
+
+  testWidgets('deletes a server through the confirmation dialog',
+      (tester) async {
+    final fake = await pumpServers(tester);
+
+    await tester.tap(find.byIcon(Icons.delete_outline).last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Delete server?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('LAN box'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.delete_outline).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(find.text('LAN box'), findsNothing);
+    expect(fake.deletedIds, ['lan']);
+  });
+
+  testWidgets('activates a server and fires onActiveChanged', (
+    tester,
+  ) async {
+    var changed = 0;
+    await pumpServers(tester, onActiveChanged: () => changed++);
+
+    expect(changed, 0);
+    await tester.tap(find.byIcon(Icons.bolt_outlined));
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(changed, 1);
+    // The Active marker moved from the Local card to the LAN card.
+    final lanCard = find.ancestor(
+      of: find.text('LAN box'),
+      matching: find.byType(Card),
+    );
+    final localCard = find.ancestor(
+      of: find.text('Local'),
+      matching: find.byType(Card),
+    );
+    expect(
+      find.descendant(of: lanCard, matching: find.text('Active')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: lanCard,
+        matching: find.byIcon(Icons.check_circle),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: localCard, matching: find.text('Active')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('renders the footer slot', (tester) async {
+    await pumpServers(tester, footer: const Text('proxy footer'));
+
+    expect(find.text('proxy footer'), findsOneWidget);
+  });
+}

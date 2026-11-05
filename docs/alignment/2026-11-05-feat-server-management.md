@@ -303,6 +303,7 @@ connection test, tests.
 **Validation:** `cd features/servers/servers_data && flutter analyze && flutter test`
 
 ### Phase 3: servers_presentation
+**Status:** Done
 **Scope:** bloc (load/test-all/add/edit/delete/activate), views, widget
 tests with a fake repository (controllable test results, error injection).
 **Validation:** `cd features/servers/servers_presentation && flutter analyze && flutter test`
