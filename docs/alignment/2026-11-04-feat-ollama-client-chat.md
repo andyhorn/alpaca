@@ -347,12 +347,12 @@ dev_dependencies:
 8. **Model Selection**
    - ✅ List models from server
    - ✅ Select model per chat (app bar dropdown, choice persisted)
-   - ⏳ Display model info
+   - ✅ Display model info (parameter size, quantization, and download size in the picker menu)
 
 9. **Error Handling**
    - ✅ Network error states (banner with dismiss + retry)
    - ✅ Timeout handling (one-shot calls time out after 15s; streaming calls after 2min without a first chunk — Ollama stays silent while a cold model loads — as `OllamaNetworkException` with a readable message)
-   - ⏳ User-friendly error messages (raw exception text is shown for now)
+   - ✅ User-friendly error messages (mapped in `ChatBloc._describe`: network → actionable hint pointing at settings; API errors → the server's own message; timeouts → short readable line)
 
 10. **Testing**
     - ✅ Unit tests for domain models
@@ -407,13 +407,13 @@ dev_dependencies:
 ## Acceptance Criteria
 
 **Phase 1 Complete when:**
-- [ ] App connects to Ollama server on LAN
+- [x] App connects to Ollama server on LAN (verified during Chrome testing against an Ollama server on another device, with the address entered in settings)
 - [x] List available models from server
 - [x] User can select a model for chat
 - [x] Send messages and receive streaming responses
 - [x] Web fetch tool works and results display in chat (verified end-to-end in Chrome against a live Ollama server with nemotron: thinking streamed, tool call parsed from the native wire format, result executed and displayed)
-- [ ] Error states handled gracefully (network failures are shown and retryable; timeouts and message wording are still raw)
-- [x] Chat history cleared on demand (in-memory conversation; persisted sessions are not yet written)
+- [x] Error states handled gracefully (banner with retry, friendly copy for network/API/timeout failures; server-provided messages shown as-is)
+- [x] Chat history cleared on demand (clearing also deletes the stored session; the conversation persists across restarts since Sprint 5)
 - [ ] Works on web, iOS, and Android platforms
 - [x] Unit tests pass
 - [x] Widget tests pass
@@ -429,7 +429,7 @@ dev_dependencies:
 | Streaming response handling | Use stream_transform for clean stream processing |
 | Network failures | Retry logic, user-friendly error messages |
 | Web CORS issues | Proxy server or Ollama CORS config |
-| Platform-specific issues | Test on all three platforms |
+| Platform-specific issues | Test on all three platforms. **Findings from the 2026-11-04 audit (device pass still pending):** iOS App Transport Security blocks cleartext HTTP — Ollama speaks `http://`, so `Info.plist` needs an ATS exception (e.g. `NSAllowsLocalNetworking`) before an iOS run; Android release builds lack the `INTERNET` permission (debug manifest only) and need `usesCleartextTraffic` for LAN IPs. |
 
 ---
 
