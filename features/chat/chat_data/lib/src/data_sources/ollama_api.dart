@@ -14,7 +14,8 @@ class ChatCompletionRequest {
     this.stream = true,
   });
 
-  factory ChatCompletionRequest.fromJson(Map<String, dynamic> json) => _$ChatCompletionRequestFromJson(json);
+  factory ChatCompletionRequest.fromJson(Map<String, dynamic> json) =>
+      _$ChatCompletionRequestFromJson(json);
   Map<String, dynamic> toJson() => _$ChatCompletionRequestToJson(this);
 }
 
@@ -32,7 +33,8 @@ class ChatMessage {
     this.name,
   });
 
-  factory ChatMessage.fromJson(Map<String, dynamic> json) => _$ChatMessageFromJson(json);
+  factory ChatMessage.fromJson(Map<String, dynamic> json) =>
+      _$ChatMessageFromJson(json);
   Map<String, dynamic> toJson() => _$ChatMessageToJson(this);
 }
 
@@ -42,13 +44,10 @@ class ToolCallDto {
   final String type;
   final FunctionCall function;
 
-  ToolCallDto({
-    required this.id,
-    required this.type,
-    required this.function,
-  });
+  ToolCallDto({required this.id, required this.type, required this.function});
 
-  factory ToolCallDto.fromJson(Map<String, dynamic> json) => _$ToolCallDtoFromJson(json);
+  factory ToolCallDto.fromJson(Map<String, dynamic> json) =>
+      _$ToolCallDtoFromJson(json);
   Map<String, dynamic> toJson() => _$ToolCallDtoToJson(this);
 }
 
@@ -57,12 +56,10 @@ class FunctionCall {
   final String name;
   final String arguments;
 
-  FunctionCall({
-    required this.name,
-    required this.arguments,
-  });
+  FunctionCall({required this.name, required this.arguments});
 
-  factory FunctionCall.fromJson(Map<String, dynamic> json) => _$FunctionCallFromJson(json);
+  factory FunctionCall.fromJson(Map<String, dynamic> json) =>
+      _$FunctionCallFromJson(json);
   Map<String, dynamic> toJson() => _$FunctionCallToJson(this);
 }
 
@@ -71,12 +68,10 @@ class ToolResultDto {
   final String toolCallId;
   final String content;
 
-  ToolResultDto({
-    required this.toolCallId,
-    required this.content,
-  });
+  ToolResultDto({required this.toolCallId, required this.content});
 
-  factory ToolResultDto.fromJson(Map<String, dynamic> json) => _$ToolResultDtoFromJson(json);
+  factory ToolResultDto.fromJson(Map<String, dynamic> json) =>
+      _$ToolResultDtoFromJson(json);
   Map<String, dynamic> toJson() => _$ToolResultDtoToJson(this);
 }
 
@@ -94,7 +89,8 @@ class ChatCompletionResponse {
     required this.done,
   });
 
-  factory ChatCompletionResponse.fromJson(Map<String, dynamic> json) => _$ChatCompletionResponseFromJson(json);
+  factory ChatCompletionResponse.fromJson(Map<String, dynamic> json) =>
+      _$ChatCompletionResponseFromJson(json);
   Map<String, dynamic> toJson() => _$ChatCompletionResponseToJson(this);
 }
 
@@ -102,11 +98,10 @@ class ChatCompletionResponse {
 class ModelsResponse {
   final List<OllamaModelDto> models;
 
-  ModelsResponse({
-    required this.models,
-  });
+  ModelsResponse({required this.models});
 
-  factory ModelsResponse.fromJson(Map<String, dynamic> json) => _$ModelsResponseFromJson(json);
+  factory ModelsResponse.fromJson(Map<String, dynamic> json) =>
+      _$ModelsResponseFromJson(json);
   Map<String, dynamic> toJson() => _$ModelsResponseToJson(this);
 }
 
@@ -128,7 +123,8 @@ class OllamaModelDto {
     this.details,
   });
 
-  factory OllamaModelDto.fromJson(Map<String, dynamic> json) => _$OllamaModelDtoFromJson(json);
+  factory OllamaModelDto.fromJson(Map<String, dynamic> json) =>
+      _$OllamaModelDtoFromJson(json);
   Map<String, dynamic> toJson() => _$OllamaModelDtoToJson(this);
 }
 
@@ -150,6 +146,7 @@ class ModelDetailsDto {
     this.quantizationLevel,
   });
 
-  factory ModelDetailsDto.fromJson(Map<String, dynamic> json) => _$ModelDetailsDtoFromJson(json);
+  factory ModelDetailsDto.fromJson(Map<String, dynamic> json) =>
+      _$ModelDetailsDtoFromJson(json);
   Map<String, dynamic> toJson() => _$ModelDetailsDtoToJson(this);
 }

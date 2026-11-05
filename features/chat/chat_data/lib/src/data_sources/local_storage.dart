@@ -19,7 +19,7 @@ class LocalStorage {
   Future<domain.ChatSession?> loadChatSession(String sessionId) async {
     final jsonString = instance.getString(_sessionsKey);
     if (jsonString == null) return null;
-    
+
     final json = jsonDecode(jsonString) as Map<String, dynamic>;
     return domain.ChatSession.fromJson(json);
   }
@@ -27,7 +27,7 @@ class LocalStorage {
   Future<List<domain.ChatSession>> loadChatSessions() async {
     final jsonString = instance.getString(_sessionsKey);
     if (jsonString == null) return [];
-    
+
     final json = jsonDecode(jsonString) as Map<String, dynamic>;
     return [domain.ChatSession.fromJson(json)];
   }

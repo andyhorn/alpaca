@@ -1,34 +1,34 @@
 import 'package:chat_domain/chat_domain.dart' as domain;
-import '../data_sources/ollama_api.dart' as api;
+import 'package:ollama_client/ollama_client.dart' as api;
 
 class ChatSessionMapper {
   domain.ChatSession fromApi(
     String sessionId,
     String model,
-    List<api.ChatMessage> messages,
+    List<api.ChatMessageDto> messages,
   ) {
     return domain.ChatSession(
       id: sessionId,
       model: model,
-      title: messages.isEmpty ? 'New chat' : messages.first.content,
+      title: messages.isEmpty ? 'New chat' : (messages.first.content ?? ''),
       messages: messages.map(fromApiMessage).toList(),
       createdAt: DateTime.now(),
     );
   }
 
-  List<api.ChatMessage> toApiMessages(domain.ChatSession session) {
+  List<api.ChatMessageDto> toApiMessages(domain.ChatSession session) {
     return session.messages.map(toApiMessage).toList();
   }
 
-  domain.Message fromApiMessage(api.ChatMessage message) {
+  domain.Message fromApiMessage(api.ChatMessageDto message) {
     return domain.Message(
       role: _mapRole(message.role),
-      content: message.content,
+      content: message.content ?? '',
     );
   }
 
-  api.ChatMessage toApiMessage(domain.Message message) {
-    return api.ChatMessage(
+  api.ChatMessageDto toApiMessage(domain.Message message) {
+    return api.ChatMessageDto(
       role: message.role.value,
       content: message.content,
     );

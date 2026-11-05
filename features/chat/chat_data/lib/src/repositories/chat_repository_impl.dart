@@ -1,4 +1,8 @@
 import 'package:chat_domain/chat_domain.dart' as domain;
+import 'package:ollama_client/ollama_client.dart';
+
+import '../mappers/model_mapper.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data_sources/local_storage.dart';
@@ -6,15 +10,19 @@ import '../data_sources/local_storage.dart';
 class ChatRepositoryImpl implements domain.ChatRepository {
   final String baseUrl;
   final LocalStorage localStorage;
+  final OllamaClient _client;
 
   ChatRepositoryImpl({
     required this.baseUrl,
     required SharedPreferences prefs,
-  }) : localStorage = LocalStorage(prefs);
+    OllamaClient? client,
+  }) : localStorage = LocalStorage(prefs),
+       _client = client ?? OllamaClient(Uri.parse(baseUrl));
 
   @override
   Future<List<domain.OllamaModel>> listModels() async {
-    return [];
+    final dtos = await _client.listModels();
+    return dtos.map((dto) => ModelMapper().fromApiModel(dto)).toList();
   }
 
   @override
@@ -23,16 +31,41 @@ class ChatRepositoryImpl implements domain.ChatRepository {
     required String modelName,
     List<domain.ToolCall>? toolCalls,
   }) async* {
-    yield domain.ChatUpdate(type: domain.ChatUpdateType.complete);
+    // Prepare the initial user message for the Ollama API.
+    final userMsg = ChatMessageDto(role: 'user', content: message);
+    // Stream chat response from Ollama.
+    await for (final chunk in _client.chat(
+      model: modelName,
+      messages: [userMsg],
+    )) {
+      if (chunk.message != null) {
+        final role = chunk.message?.role ?? 'assistant';
+        final content = chunk.message?.content ?? '';
+        final type = role == 'assistant'
+            ? domain.ChatUpdateType.response
+            : domain.ChatUpdateType.partial;
+        yield domain.ChatUpdate(type: type, content: content, done: chunk.done);
+      }
+      if (chunk.done) {
+        yield domain.ChatUpdate(
+          type: domain.ChatUpdateType.complete,
+          done: true,
+        );
+        break;
+      }
+    }
   }
 
   @override
   Future<List<domain.ChatSession>> getChatHistory() async {
-    return [];
+    // Load saved sessions from local storage.
+    return await localStorage.loadChatSessions();
   }
 
   @override
-  Future<void> saveChatSession(domain.ChatSession session) async {}
+  Future<void> saveChatSession(domain.ChatSession session) async {
+    await localStorage.saveChatSession(session);
+  }
 
   @override
   Future<void> deleteChatSession(String sessionId) async {}
@@ -43,10 +76,13 @@ class ChatRepositoryImpl implements domain.ChatRepository {
   }
 
   @override
-  Future<void> selectModel(String modelName) async {}
+  Future<void> selectModel(String modelName) async {
+    // Persist selected model in SharedPreferences.
+    await localStorage.instance.setString('selected_model', modelName);
+  }
 
   @override
   Future<String?> getSelectedModel() async {
-    return null;
+    return localStorage.instance.getString('selected_model');
   }
 }

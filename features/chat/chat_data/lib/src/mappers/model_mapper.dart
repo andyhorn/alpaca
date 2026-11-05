@@ -1,6 +1,6 @@
 import 'package:chat_domain/chat_domain.dart' as domain;
 import 'package:utils/utils.dart';
-import '../data_sources/ollama_api.dart' as api;
+import 'package:ollama_client/ollama_client.dart' as api;
 
 class ModelMapper {
   domain.OllamaModel fromApiModel(api.OllamaModelDto model) {

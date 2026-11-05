@@ -1,16 +1,16 @@
 import 'package:chat_domain/chat_domain.dart' as domain;
-import '../data_sources/ollama_api.dart' as api;
+import 'package:ollama_client/ollama_client.dart' as api;
 
 class MessageMapper {
-  domain.Message fromApiMessage(api.ChatMessage message) {
+  domain.Message fromApiMessage(api.ChatMessageDto message) {
     return domain.Message(
       role: _mapRole(message.role),
-      content: message.content,
+      content: message.content ?? '',
     );
   }
 
-  api.ChatMessage toApiMessage(domain.Message message) {
-    return api.ChatMessage(
+  api.ChatMessageDto toApiMessage(domain.Message message) {
+    return api.ChatMessageDto(
       role: message.role.value,
       content: message.content,
     );
