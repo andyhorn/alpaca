@@ -1,0 +1,24 @@
+name: models_presentation
+description: Models feature presentation layer - UI and state management
+publish_to: 'none'
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_bloc: ^9.1.1
+  patch: ^1.0.1
+  models_domain:
+    path: ../models_domain
+  ollama_client:
+    path: ../../../shared/ollama_client
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:

@@ -15,7 +15,7 @@ packages:
       path: "apps/alpaca_app"
       relative: true
     source: path
-    version: "0.0.0"
+    version: "1.0.0+1"
   analyzer:
     dependency: transitive
     description:
@@ -439,6 +439,13 @@ packages:
     dependency: "direct overridden"
     description:
       path: "features/models/models_domain"
+      relative: true
+    source: path
+    version: "0.0.0"
+  models_presentation:
+    dependency: "direct overridden"
+    description:
+      path: "features/models/models_presentation"
       relative: true
     source: path
     version: "0.0.0"

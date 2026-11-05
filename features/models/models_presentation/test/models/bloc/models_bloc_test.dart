@@ -1,0 +1,286 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:models_domain/models_domain.dart';
+import 'package:models_presentation/models_presentation.dart';
+import 'package:ollama_client/ollama_client.dart';
+
+import '../../support/fake_model_repository.dart';
+
+void main() {
+  late FakeModelRepository repository;
+  late ModelsBloc bloc;
+
+  setUp(() {
+    repository = FakeModelRepository(
+      models: [
+        testModel('llama3'),
+        testModel(
+          'mistral',
+          family: 'mistral',
+          parameterSize: '7B',
+          quantizationLevel: 'Q5_K_S',
+        ),
+      ],
+    );
+    bloc = ModelsBloc(
+      listModels: ListModels(repository),
+      pullModel: PullModel(repository),
+      deleteModel: DeleteModel(repository),
+    );
+    addTearDown(bloc.close);
+  });
+
+  Future<void> load() async {
+    bloc.add(const ModelsLoadRequested());
+    await bloc.stream.firstWhere((state) => !state.isLoading);
+  }
+
+  group('ModelsLoadRequested', () {
+    test('loads the model list', () async {
+      await load();
+
+      expect(bloc.state.models, hasLength(2));
+      expect(bloc.state.isLoading, isFalse);
+      expect(bloc.state.error, isNull);
+    });
+
+    test('maps a network failure to friendly copy', () async {
+      repository.listError = const OllamaNetworkException('refused');
+      await load();
+
+      expect(bloc.state.error, contains('Could not reach the Ollama server'));
+      expect(bloc.state.models, isEmpty);
+    });
+
+    test('shows API error details as-is', () async {
+      repository.listError = const OllamaApiException('boom', statusCode: 500);
+      await load();
+
+      expect(bloc.state.error, 'boom');
+    });
+
+    test('maps a timeout to friendly copy', () async {
+      repository.listError = TimeoutException('slow');
+      await load();
+
+      expect(bloc.state.error, contains('took too long'));
+    });
+  });
+
+  group('ModelsSearchChanged', () {
+    test('filters case-insensitively over name and details', () async {
+      await load();
+
+      bloc.add(const ModelsSearchChanged('MIS'));
+      await bloc.stream.firstWhere((state) => state.query == 'MIS');
+
+      expect(
+        bloc.state.filteredModels.map((model) => model.name),
+        equals(['mistral']),
+      );
+    });
+
+    test('matches on parameter size and quantization', () async {
+      await load();
+
+      bloc.add(const ModelsSearchChanged('7b'));
+      await bloc.stream.firstWhere((state) => state.query == '7b');
+      expect(bloc.state.filteredModels.single.name, 'mistral');
+
+      bloc.add(const ModelsSearchChanged('q4_k_m'));
+      await bloc.stream.firstWhere((state) => state.query == 'q4_k_m');
+      expect(bloc.state.filteredModels.single.name, 'llama3');
+    });
+
+    test('returns everything for an empty query', () async {
+      await load();
+
+      bloc.add(const ModelsSearchChanged('  '));
+      await bloc.stream.firstWhere((state) => state.query == '  ');
+
+      expect(bloc.state.filteredModels, hasLength(2));
+    });
+  });
+
+  group('PullRequested', () {
+    test('streams progress into activePull and reloads the list on success',
+        () async {
+      final controller = StreamController<PullProgress>();
+      addTearDown(controller.close);
+      repository.pullStream = (_) => controller.stream;
+      await load();
+
+      bloc.add(const PullRequested('phi3'));
+      await bloc.stream.firstWhere((state) => state.activePull != null);
+      expect(bloc.state.activePull!.modelName, 'phi3');
+      expect(repository.pulledModels, ['phi3']);
+
+      controller.add(
+        const PullProgress(status: 'downloading', total: 1000, completed: 250),
+      );
+      await bloc.stream.firstWhere(
+        (state) => state.activePull?.progress.completed == 250,
+      );
+      expect(bloc.state.activePull!.fractionComplete, 0.25);
+
+      repository.models = [...repository.models, testModel('phi3')];
+      controller.add(const PullProgress(status: 'success'));
+      await controller.close();
+      await bloc.stream.firstWhere(
+        (state) => state.models.length == 3 && !state.isLoading,
+      );
+
+      expect(bloc.state.models, hasLength(3));
+      expect(bloc.state.activePull, isNull);
+      expect(repository.listCallCount, 2);
+      expect(bloc.state.error, isNull);
+    });
+
+    test('ignores a blank model name', () async {
+      bloc.add(const PullRequested('   '));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(repository.pulledModels, isEmpty);
+      expect(bloc.state.activePull, isNull);
+    });
+
+    test('ignores a second pull while one is active', () async {
+      final controller = StreamController<PullProgress>();
+      addTearDown(controller.close);
+      repository.pullStream = (_) => controller.stream;
+      await load();
+
+      bloc.add(const PullRequested('phi3'));
+      await bloc.stream.firstWhere((state) => state.activePull != null);
+      bloc.add(const PullRequested('gemma'));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(repository.pulledModels, ['phi3']);
+      expect(bloc.state.activePull!.modelName, 'phi3');
+    });
+
+    test('surfaces a pull failure and clears the progress', () async {
+      final controller = StreamController<PullProgress>();
+      addTearDown(controller.close);
+      repository.pullStream = (_) => controller.stream;
+      await load();
+
+      bloc.add(const PullRequested('nope'));
+      await bloc.stream.firstWhere((state) => state.activePull != null);
+      controller.addError(
+        const OllamaApiException("model 'nope' not found, try pulling it first"),
+      );
+      await bloc.stream.firstWhere((state) => state.error != null);
+
+      expect(bloc.state.activePull, isNull);
+      expect(bloc.state.error, contains('not found'));
+      expect(repository.listCallCount, 1); // no reload after a failure
+    });
+
+    test('PullCancelled aborts the pull without reloading', () async {
+      var cancelled = false;
+      final controller = StreamController<PullProgress>(
+        onCancel: () => cancelled = true,
+      );
+      addTearDown(controller.close);
+      repository.pullStream = (_) => controller.stream;
+      await load();
+
+      bloc.add(const PullRequested('phi3'));
+      await bloc.stream.firstWhere((state) => state.activePull != null);
+      bloc.add(const PullCancelled());
+      await bloc.stream.firstWhere((state) => state.activePull == null);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(cancelled, isTrue);
+      expect(repository.listCallCount, 1);
+      expect(bloc.state.error, isNull);
+    });
+  });
+
+  group('ModelDeleteConfirmed', () {
+    test('deletes the model and removes it from state', () async {
+      await load();
+
+      bloc.add(const ModelDeleteConfirmed('mistral'));
+      await bloc.stream.firstWhere((state) => state.models.length == 1);
+
+      expect(repository.deletedModels, ['mistral']);
+      expect(bloc.state.models.single.name, 'llama3');
+      expect(bloc.state.deletingModel, isNull);
+    });
+
+    test('reports a delete failure and keeps the model', () async {
+      repository.deleteError = const OllamaApiException('cannot delete');
+      await load();
+
+      bloc.add(const ModelDeleteConfirmed('mistral'));
+      await bloc.stream.firstWhere((state) => state.error != null);
+
+      expect(bloc.state.error, 'cannot delete');
+      expect(bloc.state.models, hasLength(2));
+      expect(bloc.state.deletingModel, isNull);
+    });
+  });
+
+  group('ActivePull', () {
+    final t0 = DateTime.utc(2026, 1, 1);
+
+    test('computes speed and ETA from successive samples', () {
+      var pull = ActivePull.initial(modelName: 'phi3', startedAt: t0);
+      pull = pull.withProgress(
+        const PullProgress(status: 'downloading', total: 1000, completed: 100),
+        t0.add(const Duration(seconds: 1)),
+      );
+      expect(pull.speedBytesPerSecond, isNull); // one byte sample so far
+
+      pull = pull.withProgress(
+        const PullProgress(status: 'downloading', total: 1000, completed: 300),
+        t0.add(const Duration(seconds: 3)),
+      );
+      expect(pull.fractionComplete, 0.3);
+      expect(pull.speedBytesPerSecond, 100); // 200 bytes over 2 seconds
+      expect(pull.estimatedTimeRemaining, const Duration(seconds: 7));
+    });
+
+    test('drops speed while a step has no byte counters', () {
+      var pull = ActivePull.initial(modelName: 'phi3', startedAt: t0)
+          .withProgress(
+            const PullProgress(
+              status: 'downloading',
+              total: 100,
+              completed: 50,
+            ),
+            t0.add(const Duration(seconds: 1)),
+          );
+      pull = pull.withProgress(
+        const PullProgress(status: 'verifying'),
+        t0.add(const Duration(seconds: 2)),
+      );
+
+      expect(pull.fractionComplete, isNull);
+      expect(pull.speedBytesPerSecond, isNull);
+      expect(pull.estimatedTimeRemaining, isNull);
+    });
+
+    test('ignores a restarted counter (new digest)', () {
+      var pull = ActivePull.initial(modelName: 'phi3', startedAt: t0)
+          .withProgress(
+            const PullProgress(
+              status: 'downloading',
+              total: 1000,
+              completed: 500,
+            ),
+            t0.add(const Duration(seconds: 1)),
+          );
+      pull = pull.withProgress(
+        const PullProgress(status: 'downloading', total: 2000, completed: 10),
+        t0.add(const Duration(seconds: 2)),
+      );
+
+      expect(pull.speedBytesPerSecond, isNull);
+      expect(pull.estimatedTimeRemaining, isNull);
+    });
+  });
+}
