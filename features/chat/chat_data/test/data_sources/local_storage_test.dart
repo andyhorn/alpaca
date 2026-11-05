@@ -3,7 +3,9 @@ import 'package:chat_domain/chat_domain.dart' as domain;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Future<LocalStorage> _createStorage({Map<String, Object> values = const {}}) async {
+Future<LocalStorage> _createStorage({
+  Map<String, Object> values = const {},
+}) async {
   SharedPreferences.setMockInitialValues(values);
   final prefs = await SharedPreferences.getInstance();
   return LocalStorage(prefs);
@@ -18,11 +20,7 @@ void main() {
         model: 'llama3',
         title: 'Chat',
         messages: [
-          domain.Message(
-            id: 'm1',
-            role: domain.Role.user,
-            content: 'Hello',
-          ),
+          domain.Message(id: 'm1', role: domain.Role.user, content: 'Hello'),
         ],
         createdAt: DateTime.utc(2026, 1, 1),
       );
@@ -60,13 +58,16 @@ void main() {
       expect(sessions.first.id, equals('s1'));
     });
 
-    test('loadChatSessions returns empty list when nothing is stored', () async {
-      final storage = await _createStorage();
+    test(
+      'loadChatSessions returns empty list when nothing is stored',
+      () async {
+        final storage = await _createStorage();
 
-      final sessions = await storage.loadChatSessions();
+        final sessions = await storage.loadChatSessions();
 
-      expect(sessions, isEmpty);
-    });
+        expect(sessions, isEmpty);
+      },
+    );
 
     test('clear removes stored sessions', () async {
       final storage = await _createStorage();

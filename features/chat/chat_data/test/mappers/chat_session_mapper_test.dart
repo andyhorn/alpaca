@@ -1,6 +1,7 @@
-import 'package:chat_data/chat_data.dart';
+import 'package:chat_data/src/mappers/chat_session_mapper.dart';
 import 'package:chat_domain/chat_domain.dart' as domain;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ollama_client/ollama_client.dart';
 
 void main() {
   group('ChatSessionMapper', () {
@@ -8,8 +9,8 @@ void main() {
 
     test('creates session from api messages', () {
       final messages = [
-        ChatMessage(role: 'user', content: 'First'),
-        ChatMessage(role: 'assistant', content: 'Second'),
+        ChatMessageDto(role: 'user', content: 'First'),
+        ChatMessageDto(role: 'assistant', content: 'Second'),
       ];
 
       final session = mapper.fromApi('session-1', 'llama3', messages);
@@ -29,7 +30,7 @@ void main() {
     });
 
     test('maps api message to domain message', () {
-      final apiMessage = ChatMessage(role: 'system', content: 'Sys');
+      final apiMessage = ChatMessageDto(role: 'system', content: 'Sys');
 
       final domainMessage = mapper.fromApiMessage(apiMessage);
 
@@ -38,7 +39,7 @@ void main() {
     });
 
     test('maps unknown roles to user', () {
-      final apiMessage = ChatMessage(role: 'narrator', content: 'Once');
+      final apiMessage = ChatMessageDto(role: 'narrator', content: 'Once');
 
       final domainMessage = mapper.fromApiMessage(apiMessage);
 
@@ -50,9 +51,7 @@ void main() {
         id: 's1',
         model: 'llama3',
         title: 'T',
-        messages: [
-          domain.Message(role: domain.Role.user, content: 'Hi'),
-        ],
+        messages: [domain.Message(role: domain.Role.user, content: 'Hi')],
         createdAt: DateTime.now(),
       );
 

@@ -1,6 +1,7 @@
-import 'package:chat_data/chat_data.dart';
+import 'package:chat_data/src/mappers/model_mapper.dart';
 import 'package:chat_domain/chat_domain.dart' as domain;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ollama_client/ollama_client.dart';
 
 void main() {
   group('ModelMapper', () {

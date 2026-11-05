@@ -1,13 +1,14 @@
-import 'package:chat_data/chat_data.dart';
+import 'package:chat_data/src/mappers/message_mapper.dart';
 import 'package:chat_domain/chat_domain.dart' as domain;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ollama_client/ollama_client.dart';
 
 void main() {
   group('MessageMapper', () {
     final mapper = MessageMapper();
 
     test('maps api message to domain message', () {
-      final apiMessage = ChatMessage(role: 'assistant', content: 'Hello');
+      final apiMessage = ChatMessageDto(role: 'assistant', content: 'Hello');
 
       final domainMessage = mapper.fromApiMessage(apiMessage);
 
@@ -16,7 +17,7 @@ void main() {
     });
 
     test('maps unknown role to user', () {
-      final apiMessage = ChatMessage(role: 'unknown', content: 'Hmm');
+      final apiMessage = ChatMessageDto(role: 'unknown', content: 'Hmm');
 
       final domainMessage = mapper.fromApiMessage(apiMessage);
 

@@ -6,9 +6,7 @@ void main() {
     test('serializes to and from JSON', () {
       final request = ChatCompletionRequest(
         model: 'llama3',
-        messages: [
-          ChatMessage(role: 'user', content: 'Hello'),
-        ],
+        messages: [ChatMessage(role: 'user', content: 'Hello')],
       );
 
       final json = request.toJson();
@@ -21,10 +19,7 @@ void main() {
     });
 
     test('defaults stream to true', () {
-      final request = ChatCompletionRequest(
-        model: 'llama3',
-        messages: [],
-      );
+      final request = ChatCompletionRequest(model: 'llama3', messages: []);
 
       expect(request.stream, isTrue);
     });
@@ -84,9 +79,7 @@ void main() {
       final response = ChatCompletionResponse(
         id: 'resp-1',
         model: 'llama3',
-        choices: [
-          ChatMessage(role: 'assistant', content: 'Hi there'),
-        ],
+        choices: [ChatMessage(role: 'assistant', content: 'Hi there')],
         done: true,
       );
 
@@ -108,10 +101,7 @@ void main() {
             modifiedAt: DateTime.utc(2026, 1, 1),
             size: 1234,
             digest: 'abc',
-            details: ModelDetailsDto(
-              family: 'llama',
-              parameterSize: '8B',
-            ),
+            details: ModelDetailsDto(family: 'llama', parameterSize: '8B'),
           ),
         ],
       );
