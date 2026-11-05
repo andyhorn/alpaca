@@ -1,17 +1,56 @@
-# ollama_client
+# Alpaca
 
-A new Flutter project.
+A cross-platform [Ollama](https://ollama.com) client built with Flutter, targeting web, iOS, and Android.
 
-## Getting Started
+## Status
 
-This project is a starting point for a Flutter application.
+- **Model management** — in progress (domain and data layers done; UI pending)
+- **Chat** — in progress (chat screen with streaming replies and a model picker)
 
-A few resources to get you started if this is your first Flutter project:
+Plans and decisions live in [`docs/alignment/`](docs/alignment).
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Structure
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Feature-First Clean Architecture (FFCA):
+
+```
+alpaca/
+├── apps/alpaca_app/      # Flutter app: entrypoint, routing, DI, platform shells
+├── features/
+│   ├── chat/             # chat_domain, chat_data, chat_presentation
+│   ├── models/           # models_domain, models_data
+│   └── servers/          # planned
+├── shared/
+│   ├── ollama_client/    # Ollama HTTP client (DTOs, streaming, errors)
+│   ├── ui_kit/           # Shared UI components
+│   └── utils/            # Utility functions
+└── scripts/verify.sh     # Analyze + test every package
+```
+
+Dependencies point one way: `apps → features → shared`.
+
+## Run
+
+```bash
+cd apps/alpaca_app
+flutter pub get
+flutter run -d chrome    # or an iOS/Android device
+```
+
+The app talks to `http://localhost:11434` by default (stored under the
+`ollama_server_url` preference). Start Ollama with `ollama serve` first. Web
+builds work against a local server because Ollama allows cross-origin requests
+by default; for other origins set `OLLAMA_ORIGINS`.
+
+Known limitation: there is no server settings screen yet, and on a physical
+device `localhost` points at the device itself. Running on mobile currently
+requires pre-populating `ollama_server_url` with the server's LAN address.
+
+## Verify
+
+```bash
+./scripts/verify.sh
+```
+
+This runs `flutter analyze` and `flutter test` in the workspace root and in
+every package.

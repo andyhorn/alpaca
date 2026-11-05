@@ -3,12 +3,20 @@
 ## Quick Start
 
 ```bash
-cd ~/development/alpaca
+cd ~/development/alpaca/apps/alpaca_app
 flutter pub get           # Install dependencies
+flutter run -d chrome     # Run the app (web, simulator, or device)
 flutter analyze           # Run lints and static analysis
-flutter run               # Run on connected device
-flutter test              # Run unit tests
+flutter test              # Run app tests
 ```
+
+Each package under `features/` and `shared/` owns its dependencies and tests:
+
+```bash
+cd features/chat/chat_presentation && flutter analyze && flutter test
+```
+
+Run every package plus the workspace root with `./scripts/verify.sh`.
 
 ## Architecture
 
@@ -16,7 +24,7 @@ flutter test              # Run unit tests
 
 ```
 alpaca/
-├── apps/alpaca_app/      # Flutter app (routing, DI, entrypoint)
+├── apps/alpaca_app/      # Flutter app (routing, DI, entrypoint, android/ios/web shells)
 ├── features/
 │   ├── chat/             # Chat feature (domain, data, presentation)
 │   ├── models/           # Model management feature
@@ -29,6 +37,8 @@ alpaca/
 ```
 
 **Dependency flow:** `apps → features → shared` (unidirectional)
+
+**Platform shells:** `android/`, `ios/`, and `web/` live in `apps/alpaca_app`. Run, build, and test the app from that directory.
 
 ## Features
 
