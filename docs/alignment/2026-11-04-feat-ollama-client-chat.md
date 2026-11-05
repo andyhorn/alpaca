@@ -303,12 +303,12 @@ dev_dependencies:
    - ✅ Models (Message, OllamaModel, ChatSession, ToolCall, ToolResult)
    - ✅ Repository interface with ChatUpdate types
    - ✅ Use cases (SendMessage, GetChatHistory, etc.)
-   - ⏳ Barrel files need fixing for proper imports
+   - ✅ Barrel files verified and exports fixed for proper imports
 
 3. **chat_data**
    - ✅ Ollama API client with HTTP endpoints
    - ✅ LocalStorage for session persistence
-   - ⏳ Repository implementation needs fixes
+   - ✅ Repository implementation completed (list models, streaming chat, history, model selection)
 
 4. **shared/ollama_client**
    - ✅ Created package structure
