@@ -341,6 +341,7 @@ title derivation) covered; `apps/alpaca_app` analyze + test green.
 **Validation:** `cd features/chat/chat_presentation && flutter analyze && flutter test` + `cd apps/alpaca_app && flutter analyze && flutter test`
 
 ### Phase 3: app wiring
+**Status:** Done
 **Scope:** route blueprint + codegen (flat data route, C1), router entries,
 app tests — including updating the existing
 "starts at the home view and navigates to the chat screen" test, which

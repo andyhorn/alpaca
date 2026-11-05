@@ -3,6 +3,7 @@ import 'package:alpaca_app/src/app_dependencies.dart';
 import 'package:chat_domain/chat_domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:models_domain/models_domain.dart' as md;
@@ -11,8 +12,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:servers_domain/servers_domain.dart';
 
 class _FakeChatRepository implements ChatRepository {
+  _FakeChatRepository({
+    List<OllamaModel>? models,
+    List<ChatSession>? storedSessions,
+  }) : models = models ?? [_chatModel('llama3')],
+       storedSessions = storedSessions ?? [];
+
+  final List<OllamaModel> models;
+  final List<ChatSession> storedSessions;
+
   @override
-  Future<List<OllamaModel>> listModels() async => const [];
+  Future<List<OllamaModel>> listModels() async => List.of(models);
 
   @override
   Stream<ChatUpdate> sendMessage({
@@ -25,13 +35,26 @@ class _FakeChatRepository implements ChatRepository {
   }
 
   @override
-  Future<List<ChatSession>> getChatHistory() async => const [];
+  Future<List<ChatSession>> getChatHistory() async => List.of(storedSessions);
 
   @override
-  Future<ChatSession?> getChatSession(String sessionId) async => null;
+  Future<ChatSession?> getChatSession(String sessionId) async {
+    for (final session in storedSessions) {
+      if (session.id == sessionId) return session;
+    }
+    return null;
+  }
 
   @override
-  Future<void> saveChatSession(ChatSession session) async {}
+  Future<void> saveChatSession(ChatSession session) async {
+    for (var i = 0; i < storedSessions.length; i++) {
+      if (storedSessions[i].id == session.id) {
+        storedSessions[i] = session;
+        return;
+      }
+    }
+    storedSessions.add(session);
+  }
 
   @override
   Future<void> deleteChatSession(String sessionId) async {}
@@ -71,6 +94,37 @@ md.OllamaModel _testModel(String name) {
   );
 }
 
+OllamaModel _chatModel(String name) {
+  return OllamaModel(
+    name: name,
+    model: name,
+    modifiedAt: DateTime.utc(2026, 1, 1),
+    size: 1024,
+    digest: 'digest-$name',
+  );
+}
+
+ChatSession _testSession({
+  required String id,
+  required String title,
+  List<Message> messages = const [],
+}) {
+  return ChatSession(
+    id: id,
+    model: 'llama3',
+    title: title,
+    messages: messages,
+    createdAt: DateTime.now(),
+  );
+}
+
+/// The current route path, read from the live [GoRouter] on a widget under
+/// the app.
+String _location(WidgetTester tester) {
+  final context = tester.element(find.byType(Scaffold));
+  return GoRouter.of(context).state.uri.path;
+}
+
 /// A hermetic server repository for app-level tests: two profiles, instant
 /// successful connection tests, no network.
 class _FakeServerRepository implements ServerRepository {
@@ -79,19 +133,19 @@ class _FakeServerRepository implements ServerRepository {
   final String activeId;
 
   static List<ServerProfile> get profiles => [
-        ServerProfile(
-          id: 'local',
-          name: 'Local',
-          url: 'http://localhost:11434',
-          addedAt: DateTime.utc(2026, 11, 5),
-        ),
-        ServerProfile(
-          id: 'lan',
-          name: 'LAN box',
-          url: 'http://192.168.1.10:11434',
-          addedAt: DateTime.utc(2026, 11, 5),
-        ),
-      ];
+    ServerProfile(
+      id: 'local',
+      name: 'Local',
+      url: 'http://localhost:11434',
+      addedAt: DateTime.utc(2026, 11, 5),
+    ),
+    ServerProfile(
+      id: 'lan',
+      name: 'LAN box',
+      url: 'http://192.168.1.10:11434',
+      addedAt: DateTime.utc(2026, 11, 5),
+    ),
+  ];
 
   @override
   Future<List<ServerProfile>> listServers() async => List.of(profiles);
@@ -138,27 +192,28 @@ class _FakeServerRepository implements ServerRepository {
 AppDependencies _testDependencies({
   ServerRepository? serverRepository,
   md.ModelRepository? modelRepository,
+  ChatRepository? chatRepository,
 }) {
   // A MockClient keeps any accidental use of the shared client out of the
   // real network.
   final client = OllamaClient(
     Uri.parse('http://localhost:11434'),
-    client: MockClient(
-      (_) async => http.Response('{"version": "0.0.0"}', 200),
-    ),
+    client: MockClient((_) async => http.Response('{"version": "0.0.0"}', 200)),
   );
   return AppDependencies(
     ollamaClient: client,
-    serverRepository: serverRepository ?? _FakeServerRepository(activeId: 'local'),
-    chatRepository: _FakeChatRepository(),
+    serverRepository:
+        serverRepository ?? _FakeServerRepository(activeId: 'local'),
+    chatRepository: chatRepository ?? _FakeChatRepository(),
     modelRepository: modelRepository ?? _FakeModelRepository(),
     chatTools: const [],
   );
 }
 
 void main() {
-  testWidgets('starts at the home view and navigates to the chat screen',
-      (tester) async {
+  testWidgets('starts at the home view and navigates to the chat screen', (
+    tester,
+  ) async {
     final deps = _testDependencies();
 
     await tester.pumpWidget(AlpacaApp(deps: deps));
@@ -172,14 +227,93 @@ void main() {
     await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();
 
-    expect(find.text('No models found'), findsOneWidget);
+    expect(find.text('No chats yet'), findsOneWidget);
+  });
+
+  testWidgets('opens a stored conversation from the list', (tester) async {
+    final deps = _testDependencies(
+      chatRepository: _FakeChatRepository(
+        storedSessions: [
+          _testSession(
+            id: 's1',
+            title: 'First chat',
+            messages: [Message(role: Role.user, content: 'Hello there')],
+          ),
+        ],
+      ),
+    );
+
+    await tester.pumpWidget(AlpacaApp(deps: deps));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Chat'));
+    await tester.pumpAndSettle();
+    expect(find.text('First chat'), findsOneWidget);
+
+    await tester.tap(find.text('First chat'));
+    await tester.pumpAndSettle();
+
+    expect(_location(tester), '/chat/s1');
+    expect(find.text('First chat'), findsOneWidget); // app bar title
+    expect(find.text('Hello there'), findsOneWidget);
+  });
+
+  testWidgets('new chat from the list navigates to /chat/<id>', (tester) async {
+    final deps = _testDependencies();
+
+    await tester.pumpWidget(AlpacaApp(deps: deps));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Chat'));
+    await tester.pumpAndSettle();
+    expect(find.text('No chats yet'), findsOneWidget);
+
+    await tester.tap(find.text('New chat'));
+    await tester.pumpAndSettle();
+
+    final location = _location(tester);
+    expect(location, startsWith('/chat/'));
+    expect(location.length, greaterThan('/chat/'.length));
+    expect(find.text('Start a conversation'), findsOneWidget);
+  });
+
+  testWidgets('new chat from the conversation starts a fresh session', (
+    tester,
+  ) async {
+    final deps = _testDependencies(
+      chatRepository: _FakeChatRepository(
+        storedSessions: [
+          _testSession(
+            id: 's1',
+            title: 'First chat',
+            messages: [Message(role: Role.user, content: 'Hello there')],
+          ),
+        ],
+      ),
+    );
+
+    await tester.pumpWidget(AlpacaApp(deps: deps));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Chat'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('First chat'));
+    await tester.pumpAndSettle();
+    expect(_location(tester), '/chat/s1');
+
+    await tester.tap(find.byTooltip('New chat'));
+    await tester.pumpAndSettle();
+
+    final location = _location(tester);
+    expect(location, startsWith('/chat/'));
+    expect(location, isNot('/chat/s1'));
+    expect(find.text('New chat'), findsOneWidget); // app bar title
   });
 
   testWidgets('navigates to the models screen', (tester) async {
     final deps = _testDependencies(
-      modelRepository: _FakeModelRepository(
-        models: [_testModel('llama3')],
-      ),
+      modelRepository: _FakeModelRepository(models: [_testModel('llama3')]),
     );
 
     await tester.pumpWidget(AlpacaApp(deps: deps));
@@ -221,8 +355,9 @@ void main() {
     expect(find.text('Add server'), findsOneWidget);
   });
 
-  testWidgets('switching the active server keeps the current route',
-      (tester) async {
+  testWidgets('switching the active server keeps the current route', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     var reloads = 0;
     final deps = _testDependencies(
@@ -265,5 +400,57 @@ void main() {
       find.descendant(of: lanCard, matching: find.text('Active')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('switching the active server swaps the chat list', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    var reloads = 0;
+    final deps = _testDependencies(
+      serverRepository: _FakeServerRepository(activeId: 'local'),
+      chatRepository: _FakeChatRepository(
+        storedSessions: [_testSession(id: 's1', title: 'Local chat')],
+      ),
+    );
+
+    await tester.pumpWidget(
+      AlpacaApp(
+        deps: deps,
+        depsFactory: () async {
+          reloads++;
+          return _testDependencies(
+            serverRepository: _FakeServerRepository(activeId: 'lan'),
+            chatRepository: _FakeChatRepository(
+              models: [_chatModel('llama3.1')],
+              storedSessions: [_testSession(id: 's2', title: 'LAN chat')],
+            ),
+          );
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Chat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Local chat'), findsOneWidget);
+
+    // The app has no in-UI path from a feature screen to another, so the
+    // server switch (S10) is reached through the router directly.
+    final router = GoRouter.of(tester.element(find.byType(Scaffold)));
+    router.go('/servers');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.bolt_outlined));
+    await tester.pumpAndSettle();
+    expect(reloads, 1);
+
+    router.go('/chat');
+    await tester.pumpAndSettle();
+
+    // The list remounted with the new server's sessions; the old ones are
+    // gone.
+    expect(find.text('LAN chat'), findsOneWidget);
+    expect(find.text('Local chat'), findsNothing);
   });
 }

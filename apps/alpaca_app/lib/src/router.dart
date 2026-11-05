@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:models_presentation/models_presentation.dart';
 import 'package:simple_routes/simple_routes.dart';
 import 'package:servers_presentation/servers_presentation.dart';
+import 'package:uuid/uuid.dart';
 
 import '../routes/route_names.dart';
 import 'app_dependencies.dart';
@@ -33,12 +34,36 @@ GoRouter buildAppRouter(
         path: const ChatRoute().path,
         builder: (context, state) => ValueListenableBuilder<AppDependencies>(
           valueListenable: deps,
-          builder: (context, value, _) => ChatScreen(
+          builder: (context, value, _) => ChatSessionsScreen(
             key: ValueKey(value),
             repository: value.chatRepository,
-            tools: value.chatTools,
+            onOpenSession: (id) => ChatSessionRoute().go(
+              context,
+              data: ChatSessionRouteData(id: id),
+            ),
           ),
         ),
+      ),
+      GoRoute(
+        path: const ChatSessionRoute().path,
+        builder: (context, state) {
+          final id = ChatSessionRouteData.fromState(state).id;
+          return ValueListenableBuilder<AppDependencies>(
+            valueListenable: deps,
+            builder: (context, value, _) => ChatScreen(
+              // The id stays in the key: without it, moving between sessions
+              // reuses the element and the bloc would keep the old session.
+              key: ValueKey((value, id)),
+              repository: value.chatRepository,
+              tools: value.chatTools,
+              sessionId: id,
+              onNewChat: () => ChatSessionRoute().go(
+                context,
+                data: ChatSessionRouteData(id: const Uuid().v4()),
+              ),
+            ),
+          );
+        },
       ),
       GoRoute(
         path: const ModelsRoute().path,
