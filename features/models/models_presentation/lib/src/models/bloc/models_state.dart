@@ -76,16 +76,29 @@ class ModelsState {
   }
 }
 
-/// The pull in flight, with byte-counter samples for speed and ETA (D-2:
-/// pure state logic, no timers in the UI).
+/// The pull in flight (D-2: pure state logic, no timers in the UI).
+///
+/// Ollama multiplexes progress for every layer of a model into one stream:
+/// byte-counter events per digest, interleaved with counter-less steps
+/// (layer starts, verifying, writing) and, for sharded models, overlapping
+/// digests. Per-event deltas are therefore unreliable — a layer start wipes
+/// a naive previous-sample window and a digest switch makes the delta
+/// negative, which is what made speed and ETA flicker or disappear.
+///
+/// Instead this tracks the latest counters per digest and aggregates them:
+/// percent covers every layer the server has announced, and speed is a
+/// running average of total bytes over a window anchored at the first
+/// sample, so it stays on screen and stable for the whole pull.
 class ActivePull {
   const ActivePull({
     required this.modelName,
     required this.startedAt,
-    required this.sampledAt,
     required this.progress,
-    this.previousSampledAt,
-    this.previousCompleted,
+    this.completedByDigest = const {},
+    this.totalByDigest = const {},
+    this.sampledAt,
+    this.windowStartedAt,
+    this.windowStartedBytes,
   });
 
   /// The state before the first progress event arrives.
@@ -96,68 +109,127 @@ class ActivePull {
     return ActivePull(
       modelName: modelName,
       startedAt: startedAt,
-      sampledAt: startedAt,
       progress: const PullProgress(status: 'starting'),
     );
   }
 
+  /// Warm-up before the first speed reading is shown: windows shorter than
+  /// this produce absurd rates from just a few bytes of difference.
+  static const speedWarmup = Duration(milliseconds: 200);
+
   final String modelName;
   final DateTime startedAt;
 
-  /// When [progress] was recorded.
-  final DateTime sampledAt;
-
-  /// The latest progress event from the pull stream.
+  /// The latest raw progress event; drives the status text.
   final PullProgress progress;
 
-  /// The previous sample with byte counters, kept for speed computation.
-  final DateTime? previousSampledAt;
-  final int? previousCompleted;
+  /// Latest byte counters per digest. A layer-start event registers its
+  /// total before any bytes arrive, so the overall percent and ETA account
+  /// for upcoming layers too.
+  final Map<String, int> completedByDigest;
+  final Map<String, int> totalByDigest;
 
-  double? get fractionComplete => progress.fractionComplete;
+  /// When the latest byte-counter sample arrived.
+  final DateTime? sampledAt;
 
-  /// Records [next] as the latest sample at [now], keeping the previous byte
-  /// counter when both samples have one.
+  /// Speed-window anchor: when the window started and the aggregate byte
+  /// count at that moment.
+  final DateTime? windowStartedAt;
+  final int? windowStartedBytes;
+
+  /// Bytes downloaded across all layers seen so far.
+  int get overallCompleted =>
+      completedByDigest.values.fold(0, (sum, bytes) => sum + bytes);
+
+  /// Bytes to download across all layers announced so far.
+  int get overallTotal =>
+      totalByDigest.values.fold(0, (sum, bytes) => sum + bytes);
+
+  /// Overall fraction downloaded, 0..1; null until the first layer total is
+  /// announced (e.g. while pulling the manifest).
+  double? get fractionComplete {
+    final total = overallTotal;
+    if (total <= 0) return progress.fractionComplete;
+    return (overallCompleted / total).clamp(0.0, 1.0);
+  }
+
+  /// Records [next] as the latest progress event at [now].
+  ///
+  /// Counter events update the per-digest sample and extend the speed
+  /// window; counter-less steps only advance the status, keeping percent,
+  /// speed, and ETA on screen.
   ActivePull withProgress(PullProgress next, DateTime now) {
-    final previous = progress.completed;
-    final comparable = previous != null && next.completed != null;
+    final digest = next.digest ?? '';
+    final completedByDigest = {...this.completedByDigest};
+    final totalByDigest = {...this.totalByDigest};
+    if (next.completed case final completed?) {
+      completedByDigest[digest] = completed;
+    }
+    if (next.total case final total?) {
+      totalByDigest[digest] = total;
+    }
+
+    if (next.completed == null) {
+      return ActivePull(
+        modelName: modelName,
+        startedAt: startedAt,
+        progress: next,
+        completedByDigest: completedByDigest,
+        totalByDigest: totalByDigest,
+        sampledAt: sampledAt,
+        windowStartedAt: windowStartedAt,
+        windowStartedBytes: windowStartedBytes,
+      );
+    }
+
+    final overall =
+        completedByDigest.values.fold(0, (int sum, int bytes) => sum + bytes);
+    var windowAt = windowStartedAt;
+    var windowBytes = windowStartedBytes;
+    if (windowAt == null || windowBytes == null || overall < windowBytes) {
+      // First byte sample (or a restarted counter): seed a fresh window.
+      windowAt = now;
+      windowBytes = overall;
+    }
     return ActivePull(
       modelName: modelName,
       startedAt: startedAt,
-      sampledAt: now,
       progress: next,
-      previousSampledAt: comparable ? sampledAt : null,
-      previousCompleted: comparable ? previous : null,
+      completedByDigest: completedByDigest,
+      totalByDigest: totalByDigest,
+      sampledAt: now,
+      windowStartedAt: windowAt,
+      windowStartedBytes: windowBytes,
     );
   }
 
-  /// Download speed in bytes/second from the last two byte samples; null
-  /// until two comparable samples exist or when the counter restarted.
+  /// Download speed in bytes/second, averaged over the window since the
+  /// first sample; null during warm-up and before any byte counters arrive.
   double? get speedBytesPerSecond {
-    final previous = previousCompleted;
-    final previousAt = previousSampledAt;
-    final completed = progress.completed;
-    if (previous == null || previousAt == null || completed == null) {
+    final windowAt = windowStartedAt;
+    final windowBytes = windowStartedBytes;
+    final sampled = sampledAt;
+    if (windowAt == null || windowBytes == null || sampled == null) {
       return null;
     }
-    final elapsedMs = sampledAt.difference(previousAt).inMilliseconds;
-    if (elapsedMs <= 0) return null;
-    final bytes = completed - previous;
+    final elapsed = sampled.difference(windowAt);
+    if (elapsed < speedWarmup) return null;
+    final bytes = overallCompleted - windowBytes;
     if (bytes < 0) return null;
-    return bytes * 1000 / elapsedMs;
+    return bytes * Duration.microsecondsPerSecond / elapsed.inMicroseconds;
   }
 
-  /// Time left to download the remaining bytes; null while speed or byte
-  /// counters are unknown.
+  /// Time left to download the remaining bytes at the current average
+  /// speed; null while speed or layer totals are unknown.
   Duration? get estimatedTimeRemaining {
     final speed = speedBytesPerSecond;
-    final total = progress.total;
-    final completed = progress.completed;
-    if (speed == null || speed <= 0 || total == null || completed == null) {
-      return null;
-    }
-    final remaining = total - completed;
+    final total = overallTotal;
+    if (speed == null || speed <= 0 || total <= 0) return null;
+    final remaining = total - overallCompleted;
     if (remaining <= 0) return Duration.zero;
-    return Duration(milliseconds: (remaining / speed * 1000).round());
+    return Duration(
+      microseconds:
+          (remaining / speed * Duration.microsecondsPerSecond).round(),
+    );
   }
 }

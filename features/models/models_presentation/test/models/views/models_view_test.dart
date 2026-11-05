@@ -106,6 +106,13 @@ void main() {
     expect(find.text('50%'), findsOneWidget);
     expect(find.textContaining('downloading'), findsOneWidget);
 
+    // A counter-less step must not blink the percent back to indeterminate.
+    controller.add(const PullProgress(status: 'verifying sha256 digest'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('50%'), findsOneWidget);
+    expect(find.textContaining('verifying sha256 digest'), findsOneWidget);
+
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 

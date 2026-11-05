@@ -244,39 +244,187 @@ void main() {
       expect(pull.estimatedTimeRemaining, const Duration(seconds: 7));
     });
 
-    test('drops speed while a step has no byte counters', () {
+    test('keeps percent, speed, and ETA across counter-less steps', () {
       var pull = ActivePull.initial(modelName: 'phi3', startedAt: t0)
           .withProgress(
             const PullProgress(
               status: 'downloading',
-              total: 100,
-              completed: 50,
+              digest: 'sha256:aa',
+              total: 1000,
+              completed: 100,
             ),
             t0.add(const Duration(seconds: 1)),
           );
       pull = pull.withProgress(
-        const PullProgress(status: 'verifying'),
-        t0.add(const Duration(seconds: 2)),
+        const PullProgress(
+          status: 'downloading',
+          digest: 'sha256:aa',
+          total: 1000,
+          completed: 300,
+        ),
+        t0.add(const Duration(seconds: 3)),
+      );
+      expect(pull.speedBytesPerSecond, 100);
+
+      pull = pull.withProgress(
+        const PullProgress(status: 'verifying sha256 digest'),
+        t0.add(const Duration(seconds: 4)),
       );
 
-      expect(pull.fractionComplete, isNull);
-      expect(pull.speedBytesPerSecond, isNull);
-      expect(pull.estimatedTimeRemaining, isNull);
+      expect(pull.progress.status, 'verifying sha256 digest');
+      expect(pull.fractionComplete, 0.3); // does not blink to null
+      expect(pull.speedBytesPerSecond, 100);
+      expect(pull.estimatedTimeRemaining, const Duration(seconds: 7));
     });
 
-    test('ignores a restarted counter (new digest)', () {
+    test('aggregates interleaved digests into overall percent and speed', () {
+      var pull = ActivePull.initial(modelName: 'qwen3', startedAt: t0);
+      // Two layers downloading concurrently; events arrive interleaved.
+      pull = pull.withProgress(
+        const PullProgress(
+          status: 'pulling sha256:aa',
+          digest: 'sha256:aa',
+          total: 1000,
+          completed: 100,
+        ),
+        t0,
+      );
+      pull = pull.withProgress(
+        const PullProgress(
+          status: 'pulling sha256:bb',
+          digest: 'sha256:bb',
+          total: 500,
+          completed: 50,
+        ),
+        t0.add(const Duration(milliseconds: 100)),
+      );
+      pull = pull.withProgress(
+        const PullProgress(
+          status: 'pulling sha256:aa',
+          digest: 'sha256:aa',
+          total: 1000,
+          completed: 400,
+        ),
+        t0.add(const Duration(milliseconds: 300)),
+      );
+      pull = pull.withProgress(
+        const PullProgress(
+          status: 'pulling sha256:bb',
+          digest: 'sha256:bb',
+          total: 500,
+          completed: 250,
+        ),
+        t0.add(const Duration(milliseconds: 400)),
+      );
+
+      // 650 of 1500 bytes across both layers; a per-event delta would have
+      // gone negative on every digest switch.
+      expect(pull.overallCompleted, 650);
+      expect(pull.overallTotal, 1500);
+      expect(pull.fractionComplete, closeTo(650 / 1500, 1e-9));
+      // (650 - 100) bytes over the 400ms window anchored at the first sample.
+      expect(pull.speedBytesPerSecond, closeTo(1375, 1e-9));
+      expect(
+        pull.estimatedTimeRemaining,
+        const Duration(microseconds: 618182),
+      );
+    });
+
+    test('counts announced layer totals before their bytes arrive', () {
       var pull = ActivePull.initial(modelName: 'phi3', startedAt: t0)
           .withProgress(
             const PullProgress(
               status: 'downloading',
+              digest: 'sha256:aa',
               total: 1000,
               completed: 500,
             ),
-            t0.add(const Duration(seconds: 1)),
+            t0,
+          );
+      // A later layer announces its total with no bytes yet: the overall
+      // percent accounts for it and the speed window survives the
+      // counter-less event.
+      pull = pull
+          .withProgress(
+            const PullProgress(
+              status: 'pulling sha256:bb',
+              digest: 'sha256:bb',
+              total: 1000,
+            ),
+            t0.add(const Duration(milliseconds: 100)),
+          )
+          .withProgress(
+            const PullProgress(
+              status: 'downloading',
+              digest: 'sha256:aa',
+              total: 1000,
+              completed: 900,
+            ),
+            t0.add(const Duration(milliseconds: 400)),
+          );
+
+      expect(pull.overallTotal, 2000);
+      expect(pull.fractionComplete, closeTo(900 / 2000, 1e-9));
+      // (900 - 500) bytes over 400ms.
+      expect(pull.speedBytesPerSecond, closeTo(1000, 1e-9));
+    });
+
+    test('hides speed until the window passes the warm-up', () {
+      var pull = ActivePull.initial(modelName: 'phi3', startedAt: t0)
+          .withProgress(
+            const PullProgress(
+              status: 'downloading',
+              digest: 'sha256:aa',
+              total: 1000,
+              completed: 100,
+            ),
+            t0,
           );
       pull = pull.withProgress(
-        const PullProgress(status: 'downloading', total: 2000, completed: 10),
-        t0.add(const Duration(seconds: 2)),
+        const PullProgress(
+          status: 'downloading',
+          digest: 'sha256:aa',
+          total: 1000,
+          completed: 900,
+        ),
+        t0.add(const Duration(milliseconds: 50)),
+      );
+      expect(pull.speedBytesPerSecond, isNull); // 50ms window: too noisy
+
+      pull = pull.withProgress(
+        const PullProgress(
+          status: 'downloading',
+          digest: 'sha256:aa',
+          total: 1000,
+          completed: 950,
+        ),
+        t0.add(const Duration(milliseconds: 250)),
+      );
+      expect(pull.speedBytesPerSecond, closeTo((950 - 100) / 0.25, 1e-6));
+    });
+
+    test('reseeds the window when a counter restarts', () {
+      var pull = ActivePull.initial(modelName: 'phi3', startedAt: t0)
+          .withProgress(
+            const PullProgress(
+              status: 'downloading',
+              digest: 'sha256:aa',
+              total: 1000,
+              completed: 500,
+            ),
+            t0,
+          );
+      // Same digest reporting a lower counter (e.g. a restarted transfer):
+      // the aggregate drops below the window anchor, so speed restarts
+      // instead of going negative.
+      pull = pull.withProgress(
+        const PullProgress(
+          status: 'downloading',
+          digest: 'sha256:aa',
+          total: 1000,
+          completed: 10,
+        ),
+        t0.add(const Duration(seconds: 1)),
       );
 
       expect(pull.speedBytesPerSecond, isNull);
