@@ -1,4 +1,4 @@
-package com.ollamaclient.ollama_client
+package com.alpaca.app
 
 import io.flutter.embedding.android.FlutterActivity
 
