@@ -1,7 +1,9 @@
+import 'dart:async';
+
 import 'package:servers_domain/servers_domain.dart';
 
 /// Builds a [ServerProfile] for tests.
-ServerProfile testServer(
+ServerProfile _testServer(
   String id, {
   String? name,
   String? url,
@@ -15,14 +17,17 @@ ServerProfile testServer(
 }
 
 /// A configurable in-memory [ServerRepository] for bloc and widget tests.
+///
+/// Mirrors the S6 invariant: when the last profile is deleted, a fresh
+/// localhost profile is re-seeded and becomes active.
 class FakeServerRepository implements ServerRepository {
   FakeServerRepository({
     List<ServerProfile>? servers,
     ConnectionTest? fallbackResult,
   })  : servers = servers ??
             [
-              testServer('local', name: 'Local', url: 'http://localhost:11434'),
-              testServer(
+              _testServer('local', name: 'Local', url: 'http://localhost:11434'),
+              _testServer(
                 'lan',
                 name: 'LAN box',
                 url: 'http://192.168.1.10:11434',
@@ -50,6 +55,13 @@ class FakeServerRepository implements ServerRepository {
   Object? addError;
   Object? deleteError;
   Object? activateError;
+
+  /// When set, [testConnection] throws this error.
+  Object? testError;
+
+  /// When set, [testConnection] awaits this completer instead of
+  /// returning, so tests can observe the UI mid-test.
+  Completer<ConnectionTest>? heldTest;
 
   final List<String> testedUrls = [];
   final List<String> activatedIds = [];
@@ -88,7 +100,19 @@ class FakeServerRepository implements ServerRepository {
     if (deleteError case final error?) throw error;
     deletedIds.add(id);
     servers.removeWhere((server) => server.id == id);
-    if (servers.isNotEmpty && activeId == id) {
+    if (servers.isEmpty) {
+      // S6: deleting the last profile re-seeds the localhost default.
+      servers.add(
+        _testServer(
+          'reseeded',
+          name: 'localhost',
+          url: 'http://localhost:11434',
+        ),
+      );
+      activeId = 'reseeded';
+      return;
+    }
+    if (activeId == id) {
       activeId = servers.first.id;
     }
   }
@@ -112,7 +136,9 @@ class FakeServerRepository implements ServerRepository {
 
   @override
   Future<ConnectionTest> testConnection(String url) async {
+    if (testError case final error?) throw error;
     testedUrls.add(url);
+    if (heldTest case final held?) return held.future;
     if (testResultsByURL[url] case final result?) return result;
     return defaultTestResult;
   }

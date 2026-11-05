@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:servers_domain/servers_domain.dart';
@@ -19,7 +21,7 @@ void main() {
       MaterialApp(
         home: ServersScreen(
           repository: fake,
-          onActiveChanged: onActiveChanged,
+          onActiveChanged: onActiveChanged ?? () {},
           footer: footer,
         ),
       ),
@@ -194,5 +196,148 @@ void main() {
     await pumpServers(tester, footer: const Text('proxy footer'));
 
     expect(find.text('proxy footer'), findsOneWidget);
+  });
+
+  testWidgets('edits a server in place through the dialog', (tester) async {
+    final fake = await pumpServers(tester);
+
+    await tester.tap(find.byIcon(Icons.edit_outlined).first);
+    await tester.pumpAndSettle();
+
+    // Prefilled from the first (Local) profile.
+    expect(find.text('Edit server'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('server-name-field')))
+          .controller!
+          .text,
+      'Local',
+    );
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('server-url-field')))
+          .controller!
+          .text,
+      'http://localhost:11434',
+    );
+
+    // Inline test before saving (S7).
+    await tester.tap(find.byKey(const Key('server-test-button')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Ollama 0.40.11 · 12 ms'), findsNWidgets(3));
+
+    await tester.enterText(
+      find.byKey(const Key('server-name-field')),
+      'Local M4',
+    );
+    await tester.tap(find.byKey(const Key('server-save-button')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    // Updated in place: same profile, new name, list unchanged.
+    expect(find.text('Local M4'), findsOneWidget);
+    expect(find.text('Local'), findsNothing);
+    expect(fake.servers, hasLength(2));
+    expect(fake.servers.first.id, 'local');
+    expect(fake.servers.first.name, 'Local M4');
+  });
+
+  testWidgets('rejects an empty name without saving', (tester) async {
+    final fake = await pumpServers(tester);
+
+    await tester.tap(find.byIcon(Icons.edit_outlined).first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('server-name-field')), '   ');
+    await tester.tap(find.byKey(const Key('server-save-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter a name'), findsOneWidget);
+    expect(fake.servers.first.name, 'Local');
+  });
+
+  testWidgets('editing the active profile URL requests a dependency reload',
+      (tester) async {
+    var changed = 0;
+    await pumpServers(tester, onActiveChanged: () => changed++);
+    expect(changed, 0);
+
+    await tester.tap(find.byIcon(Icons.edit_outlined).first);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('server-url-field')),
+      'http://127.0.0.1:11434',
+    );
+    await tester.tap(find.byKey(const Key('server-save-button')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(changed, 1);
+  });
+
+  testWidgets('shows the checking state while a retest is in flight',
+      (tester) async {
+    final fake = await pumpServers(tester);
+    final held = Completer<ConnectionTest>();
+    fake.heldTest = held;
+
+    await tester.tap(find.byTooltip('Retest connection').first);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('Testing…'), findsOneWidget);
+    // The retest button is disabled on the row being tested; the other
+    // row's stays enabled.
+    final retestButtons = tester
+        .widgetList<IconButton>(find.byType(IconButton))
+        .where((button) => button.tooltip == 'Retest connection')
+        .toList();
+    expect(retestButtons, hasLength(2));
+    expect(retestButtons.first.onPressed, isNull);
+    expect(retestButtons.last.onPressed, isNotNull);
+
+    held.complete(
+      ConnectionTest.success(
+        version: '0.40.11',
+        latency: const Duration(milliseconds: 40),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ollama 0.40.11 · 40 ms'), findsOneWidget);
+    expect(find.text('Testing…'), findsNothing);
+  });
+
+  testWidgets('shows the error banner and Retry re-dispatches the load',
+      (tester) async {
+    final fake = FakeServerRepository();
+    fake.listError = StateError('prefs unavailable');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ServersScreen(
+          repository: fake,
+          onActiveChanged: () {},
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('prefs unavailable'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+
+    fake.listError = null;
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Local'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
   });
 }

@@ -66,6 +66,29 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
     ]);
   }
 
+  /// Tests the profiles in [servers] that have no recorded status yet.
+  Future<void> _testAllMissing(
+    List<ServerProfile> servers,
+    Emitter<ServersState> emit,
+  ) async {
+    final missing = [
+      for (final server in servers)
+        if (state.statuses[server.id] == null) server,
+    ];
+    if (missing.isEmpty) return;
+    emit(
+      state.copyWith(
+        statuses: {
+          ...state.statuses,
+          for (final server in missing) server.id: ConnectionStatus.checking,
+        },
+      ),
+    );
+    await Future.wait([
+      for (final server in missing) _runTest(server.id, server.url, emit),
+    ]);
+  }
+
   /// Pings [url] and records the outcome under [id].
   Future<void> _runTest(
     String id,
@@ -106,11 +129,9 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
         emit(
           state.copyWith(
             statuses: _withStatus(event.id, ConnectionStatus.checking),
-            testingId: Value(event.id),
           ),
         );
         await _runTest(event.id, server.url, emit);
-        emit(state.copyWith(testingId: const Value(null)));
         return;
       }
     }
@@ -178,17 +199,22 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
       // repository so state agrees with what was persisted.
       final servers = await listServers();
       final active = await getActiveServer();
+      final statuses = {
+        for (final entry in state.statuses.entries)
+          if (entry.key != event.id) entry.key: entry.value,
+      };
       emit(
         state.copyWith(
           deletingId: const Value(null),
           servers: servers,
           activeId: Value(active.id),
-          statuses: {
-            for (final entry in state.statuses.entries)
-              if (entry.key != event.id) entry.key: entry.value,
-          },
+          statuses: statuses,
         ),
       );
+      // A re-seeded (or otherwise fresh) profile has no status yet: test
+      // it the same way the load path does, so no row is left stuck on
+      // the checking fallback.
+      await _testAllMissing(servers, emit);
     } catch (error) {
       emit(
         state.copyWith(

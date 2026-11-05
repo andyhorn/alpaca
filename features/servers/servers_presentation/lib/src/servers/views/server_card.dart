@@ -10,7 +10,6 @@ class ServerCard extends StatelessWidget {
     required this.server,
     required this.status,
     required this.isActive,
-    required this.isTesting,
     required this.isDeleting,
     required this.onActivate,
     required this.onTest,
@@ -21,9 +20,6 @@ class ServerCard extends StatelessWidget {
   final ServerProfile server;
   final ConnectionStatus status;
   final bool isActive;
-
-  /// Whether this row's on-demand retest is in flight.
-  final bool isTesting;
 
   /// Whether this row's confirmed delete is in flight.
   final bool isDeleting;
@@ -70,7 +66,7 @@ class ServerCard extends StatelessWidget {
             IconButton(
               tooltip: 'Retest connection',
               icon: const Icon(Icons.refresh),
-              onPressed: isTesting || status.isChecking ? null : onTest,
+              onPressed: status.isChecking ? null : onTest,
             ),
             IconButton(
               tooltip: 'Edit server',

@@ -7,23 +7,23 @@ import 'servers_view.dart';
 
 /// Entry point for the servers feature: builds its bloc from [repository].
 ///
-/// When the active profile changes (activation, or a delete that forced a
-/// new active one), [onActiveChanged] fires so the app can reload its
+/// [onActiveChanged] fires whenever the active profile's (id, url) pair
+/// changes between loaded states — activation, a delete-driven switch, or a
+/// saved URL edit of the active profile — so the app can reload its
 /// dependencies in place without resetting navigation (S10).
 class ServersScreen extends StatelessWidget {
   const ServersScreen({
     super.key,
     required this.repository,
-    this.onActiveChanged,
+    required this.onActiveChanged,
     this.footer,
   });
 
   final ServerRepository repository;
 
   /// Called after the active profile changes; the app rebuilds its
-  /// dependencies. Absent when the app cannot reload (settings are then
-  /// read-only).
-  final VoidCallback? onActiveChanged;
+  /// dependencies.
+  final VoidCallback onActiveChanged;
 
   /// An optional widget rendered below the profile list (S11: the app
   /// injects the web-only proxy editor here).
@@ -31,6 +31,7 @@ class ServersScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final testServerConnection = TestServerConnection(repository);
     return BlocProvider(
       create: (context) => ServersBloc(
         listServers: ListServers(repository),
@@ -39,24 +40,29 @@ class ServersScreen extends StatelessWidget {
         deleteServer: DeleteServer(repository),
         getActiveServer: GetActiveServer(repository),
         setActiveServer: SetActiveServer(repository),
-        testServerConnection: TestServerConnection(repository),
+        testServerConnection: testServerConnection,
       )..add(const ServersLoadRequested()),
       child: BlocListener<ServersBloc, ServersState>(
-        // Fires on a transition between two known active ids (activation,
-        // or a delete-driven switch), but not on the initial load, where
-        // the previous active id is still null.
-        listenWhen: (previous, next) {
-          if (previous.activeId case final old? when old != next.activeId) {
-            return true;
-          }
-          return false;
-        },
-        listener: (context, state) => onActiveChanged?.call(),
+        listenWhen: (previous, next) =>
+            previous.activeId != null &&
+            _activeProfile(previous) != _activeProfile(next),
+        listener: (context, state) => onActiveChanged(),
         child: ServersView(
-          testConnection: TestServerConnection(repository).call,
+          testConnection: testServerConnection.call,
           footer: footer,
         ),
       ),
     );
+  }
+
+  /// The (id, url) pair of the active profile; `(activeId, null)` when the
+  /// active profile is not (yet) among [state]'s servers.
+  static (String?, String?) _activeProfile(ServersState state) {
+    for (final server in state.servers) {
+      if (server.id == state.activeId) {
+        return (server.id, server.url);
+      }
+    }
+    return (state.activeId, null);
   }
 }

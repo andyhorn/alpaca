@@ -91,8 +91,9 @@ class ServerRepositoryImpl implements ServerRepository {
     final remaining = [for (final profile in profiles) if (profile.id != id) profile];
 
     if (remaining.isEmpty) {
-      // Deleting the last profile re-seeds the localhost default (S6).
-      _seed();
+      // Deleting the last profile re-seeds the localhost default only —
+      // never the legacy key, which belongs to first-run migration (S6).
+      _reseedDefault();
       return;
     }
 
@@ -155,14 +156,35 @@ class ServerRepositoryImpl implements ServerRepository {
   /// Seeds a single profile from the legacy URL pref (S2) and persists it
   /// as the active one.
   ServerProfile _seed() {
-    final url = _validUrl(_prefs.getString(legacyServerUrlKey)) ??
-        defaultServerUrl;
-    final profile = ServerProfile(
-      id: _idGenerator(),
-      name: Uri.parse(url).host,
-      url: url,
-      addedAt: DateTime.now(),
+    final url = isValidServerUrl(
+      _prefs.getString(legacyServerUrlKey)?.trim() ?? '',
+    )
+        ? _prefs.getString(legacyServerUrlKey)!.trim()
+        : defaultServerUrl;
+    return _persistAsActive(
+      ServerProfile(
+        id: _idGenerator(),
+        name: Uri.parse(url).host,
+        url: url,
+        addedAt: DateTime.now(),
+      ),
     );
+  }
+
+  /// Re-seeds the store with the localhost default after the last profile
+  /// was deleted (S6).
+  void _reseedDefault() {
+    _persistAsActive(
+      ServerProfile(
+        id: _idGenerator(),
+        name: Uri.parse(defaultServerUrl).host,
+        url: defaultServerUrl,
+        addedAt: DateTime.now(),
+      ),
+    );
+  }
+
+  ServerProfile _persistAsActive(ServerProfile profile) {
     _persist([profile]);
     _prefs.setString(activeServerIdKey, profile.id);
     return profile;
@@ -177,7 +199,10 @@ class ServerRepositoryImpl implements ServerRepository {
         for (final item in decoded)
           ServerProfile.fromJson(item as Map<String, dynamic>),
       ];
-    } on FormatException {
+    } catch (_) {
+      // Corrupt or wrong-shaped store (not JSON, not a list, malformed
+      // elements): treat it as empty so the seed path heals it instead of
+      // letting a cast/parse error escape to the app's startup.
       return const [];
     }
   }
@@ -189,14 +214,4 @@ class ServerRepositoryImpl implements ServerRepository {
     );
   }
 
-  /// The absolute http(s) form of [candidate], or null when it is unusable
-  /// (same rules as the settings validation).
-  static String? _validUrl(String? candidate) {
-    if (candidate == null) return null;
-    final trimmed = candidate.trim();
-    final parsed = Uri.tryParse(trimmed);
-    if (parsed == null || parsed.host.isEmpty) return null;
-    if (parsed.scheme != 'http' && parsed.scheme != 'https') return null;
-    return trimmed;
-  }
 }

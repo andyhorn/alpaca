@@ -3,6 +3,8 @@ import 'package:alpaca_app/src/app_dependencies.dart';
 import 'package:chat_domain/chat_domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:models_domain/models_domain.dart' as md;
 import 'package:ollama_client/ollama_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -42,14 +44,28 @@ class _FakeChatRepository implements ChatRepository {
 }
 
 class _FakeModelRepository implements md.ModelRepository {
+  _FakeModelRepository({this.models = const []});
+
+  final List<md.OllamaModel> models;
+
   @override
-  Future<List<md.OllamaModel>> listModels() async => const [];
+  Future<List<md.OllamaModel>> listModels() async => models;
 
   @override
   Stream<md.PullProgress> pullModel(String name) => const Stream.empty();
 
   @override
   Future<void> deleteModel(String name) async {}
+}
+
+md.OllamaModel _testModel(String name) {
+  return md.OllamaModel(
+    name: name,
+    model: name,
+    modifiedAt: DateTime.utc(2026, 1, 1),
+    size: 1024,
+    digest: 'digest-$name',
+  );
 }
 
 /// A hermetic server repository for app-level tests: two profiles, instant
@@ -116,13 +132,23 @@ class _FakeServerRepository implements ServerRepository {
   }
 }
 
-AppDependencies _testDependencies({ServerRepository? serverRepository}) {
+AppDependencies _testDependencies({
+  ServerRepository? serverRepository,
+  md.ModelRepository? modelRepository,
+}) {
+  // A MockClient keeps any accidental use of the shared client out of the
+  // real network.
+  final client = OllamaClient(
+    Uri.parse('http://localhost:11434'),
+    client: MockClient(
+      (_) async => http.Response('{"version": "0.0.0"}', 200),
+    ),
+  );
   return AppDependencies(
-    serverUrl: 'http://localhost:11434',
-    ollamaClient: OllamaClient(Uri.parse('http://localhost:11434')),
+    ollamaClient: client,
     serverRepository: serverRepository ?? _FakeServerRepository(activeId: 'local'),
     chatRepository: _FakeChatRepository(),
-    modelRepository: _FakeModelRepository(),
+    modelRepository: modelRepository ?? _FakeModelRepository(),
     chatTools: const [],
   );
 }
@@ -148,7 +174,9 @@ void main() {
 
   testWidgets('navigates to the models screen', (tester) async {
     final deps = _testDependencies(
-      serverRepository: _FakeServerRepository(activeId: 'local'),
+      modelRepository: _FakeModelRepository(
+        models: [_testModel('llama3')],
+      ),
     );
 
     await tester.pumpWidget(AlpacaApp(deps: deps));
@@ -157,6 +185,7 @@ void main() {
     await tester.tap(find.text('Models'));
     await tester.pumpAndSettle();
 
+    expect(find.text('llama3'), findsOneWidget);
     expect(find.byKey(const Key('pull-name-field')), findsOneWidget);
   });
 

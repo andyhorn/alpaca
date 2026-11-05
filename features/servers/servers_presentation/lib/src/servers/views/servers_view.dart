@@ -87,7 +87,6 @@ class ServersView extends StatelessWidget {
           server: server,
           status: state.statuses[server.id] ?? ConnectionStatus.checking,
           isActive: state.isActive(server.id),
-          isTesting: state.testingId == server.id,
           isDeleting: state.deletingId == server.id,
           onActivate: () =>
               bloc.add(ServerActivateRequested(server.id)),

@@ -10,7 +10,6 @@ dependencies:
   flutter:
     sdk: flutter
   json_annotation: ^4.9.0
-  patch: ^1.0.1
 
 dev_dependencies:
   flutter_test:

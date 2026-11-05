@@ -30,7 +30,6 @@ class ServersState {
     this.servers = const [],
     this.activeId,
     this.statuses = const {},
-    this.testingId,
     this.deletingId,
     this.isSaving = false,
   });
@@ -47,11 +46,9 @@ class ServersState {
   /// The id of the active profile; null until the first load completes.
   final String? activeId;
 
-  /// Per-profile connection statuses (S8).
+  /// Per-profile connection statuses (S8); a row whose test is in flight
+  /// holds [ConnectionStatus.checking].
   final Map<String, ConnectionStatus> statuses;
-
-  /// The profile whose on-demand retest is in flight, if any.
-  final String? testingId;
 
   /// The profile whose confirmed delete is in flight, if any.
   final String? deletingId;
@@ -67,7 +64,6 @@ class ServersState {
     List<ServerProfile>? servers,
     Patch<String?> activeId = const Unchanged(),
     Map<String, ConnectionStatus>? statuses,
-    Patch<String?> testingId = const Unchanged(),
     Patch<String?> deletingId = const Unchanged(),
     bool? isSaving,
   }) {
@@ -77,7 +73,6 @@ class ServersState {
       servers: servers ?? this.servers,
       activeId: activeId.resolve(this.activeId),
       statuses: statuses ?? this.statuses,
-      testingId: testingId.resolve(this.testingId),
       deletingId: deletingId.resolve(this.deletingId),
       isSaving: isSaving ?? this.isSaving,
     );

@@ -67,18 +67,12 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
     super.dispose();
   }
 
-  /// The URL validation rules from today's settings dialog: an absolute
-  /// http(s) address with a non-empty host (S7).
+  /// The URL validation rule shared with the repository's seeding (S7):
+  /// the predicate lives in the domain, the error copy here.
   String? _validateUrl(String value) {
-    final trimmed = value.trim();
-    final parsed = Uri.tryParse(trimmed);
-    if (trimmed.isEmpty ||
-        parsed == null ||
-        parsed.host.isEmpty ||
-        (parsed.scheme != 'http' && parsed.scheme != 'https')) {
-      return 'Enter an absolute http(s) address, e.g. http://localhost:11434';
-    }
-    return null;
+    return isValidServerUrl(value)
+        ? null
+        : 'Enter an absolute http(s) address, e.g. http://localhost:11434';
   }
 
   Future<void> _test() async {

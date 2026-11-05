@@ -72,18 +72,33 @@ void main() {
       expect(bloc.state.error, contains('prefs unavailable'));
       expect(bloc.state.servers, isEmpty);
     });
+
+    test('a throwing testConnection lands in a failure status, not the '
+        'bloc error', () async {
+      repository.testError = StateError('boom');
+      await load();
+
+      final state = bloc.state;
+      expect(state.error, isNull);
+      expect(
+        state.statuses.values.map((status) => status.test?.error),
+        everyElement(contains('Bad state: boom')),
+      );
+    });
   });
 
   group('ServerTestRequested', () {
-    test('retests a single profile and clears testingId', () async {
+    test('retests a single profile', () async {
       await load();
       repository.testedUrls.clear();
 
       bloc.add(const ServerTestRequested('lan'));
-      await bloc.stream.firstWhere((state) => state.testingId == 'lan');
-      await bloc.stream.firstWhere((state) => state.testingId == null);
+      await bloc.stream.firstWhere(
+        (state) => !state.statuses['lan']!.isChecking,
+      );
 
       expect(repository.testedUrls, ['http://192.168.1.10:11434']);
+      expect(bloc.state.statuses['lan']?.test?.reachable, isTrue);
     });
 
     test('ignores unknown ids', () async {
@@ -138,6 +153,18 @@ void main() {
       expect(lan.url, 'http://10.0.0.5:11434');
       expect(lan.addedAt, DateTime.utc(2026, 11, 5)); // preserved
       expect(repository.testedUrls, ['http://10.0.0.5:11434']);
+    });
+
+    test('an edit for a vanished profile is a silent no-op', () async {
+      await load();
+
+      bloc.add(
+        const ServerSubmitted(id: 'vanished', name: 'Ghost', url: 'http://ghost:11434'),
+      );
+      await bloc.stream.firstWhere((state) => !state.isSaving);
+
+      expect(bloc.state.servers, hasLength(2));
+      expect(bloc.state.error, isNull);
     });
 
     test('records submission failures and stays reusable', () async {
@@ -201,6 +228,26 @@ void main() {
 
       expect(bloc.state.error, contains('corrupt store'));
       expect(bloc.state.servers, hasLength(2));
+    });
+
+    test('deleting the last profile tests the re-seeded default', () async {
+      // Start from a single-profile store so the delete hits the last.
+      repository.servers.removeWhere((server) => server.id == 'lan');
+      await load();
+
+      bloc.add(const ServerDeleteConfirmed('local'));
+      await bloc.stream.firstWhere(
+        (state) =>
+            state.servers.length == 1 &&
+            state.servers.first.id == 'reseeded' &&
+            state.statuses['reseeded'] != null &&
+            !state.statuses['reseeded']!.isChecking,
+      );
+
+      // The fake re-seeds 'reseeded' (S6); it got a finished status.
+      expect(bloc.state.servers.single.id, 'reseeded');
+      expect(bloc.state.statuses['reseeded']?.test?.reachable, isTrue);
+      expect(bloc.state.activeId, 'reseeded');
     });
   });
 

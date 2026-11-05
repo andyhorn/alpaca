@@ -101,6 +101,21 @@ void main() {
       expect(profiles.single.url, defaultServerUrl);
     });
 
+    test('treats well-formed wrong-shape values as empty and re-seeds',
+        () async {
+      // JSON that parses but is not a list of profiles must heal, not
+      // crash the app's startup path (getActiveServer → create).
+      for (final bad in const ['null', '{}', '[1, "x"]', '{"id": 1}']) {
+        final repository = await _createRepository(
+          values: {serverListKey: bad},
+        );
+
+        final active = await repository.getActiveServer();
+
+        expect(active.url, defaultServerUrl, reason: 'stored value "$bad"');
+      }
+    });
+
     test('never writes the legacy pref', () async {
       const legacy = 'http://10.0.0.9:11434';
       final repository = await _createRepository(
@@ -255,6 +270,20 @@ void main() {
       expect(profiles.single.url, defaultServerUrl);
       expect(profiles.single.name, 'localhost');
       expect((await repository.getActiveServer()).id, profiles.single.id);
+    });
+
+    test('delete-last re-seeds the default, not the legacy URL', () async {
+      final repository = await _createRepository(
+        values: {legacyServerUrlKey: 'http://192.168.1.10:11434'},
+      );
+      final seed = (await repository.listServers()).single;
+      expect(seed.url, 'http://192.168.1.10:11434'); // first-run migration
+
+      await repository.deleteServer(seed.id);
+
+      final profiles = await repository.listServers();
+      expect(profiles.single.url, defaultServerUrl);
+      expect(profiles.single.name, 'localhost');
     });
   });
 

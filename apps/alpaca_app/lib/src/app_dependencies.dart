@@ -12,7 +12,6 @@ import 'package:servers_domain/servers_domain.dart';
 /// settings change, via [create]).
 class AppDependencies {
   const AppDependencies({
-    required this.serverUrl,
     required this.ollamaClient,
     required this.serverRepository,
     required this.chatRepository,
@@ -20,10 +19,7 @@ class AppDependencies {
     required this.chatTools,
   });
 
-  /// The Ollama server URL (the active profile's URL).
-  final String serverUrl;
-
-  /// The shared Ollama API client.
+  /// The shared Ollama API client (targeting the active profile's URL).
   final OllamaClient ollamaClient;
 
   /// The servers feature's repository (profiles + active server).
@@ -47,7 +43,6 @@ class AppDependencies {
     final active = await serverRepository.getActiveServer();
     final client = OllamaClient(Uri.parse(active.url));
     return AppDependencies(
-      serverUrl: active.url,
       ollamaClient: client,
       serverRepository: serverRepository,
       chatRepository: ChatRepositoryImpl(
