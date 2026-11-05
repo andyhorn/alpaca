@@ -428,6 +428,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.0"
+  models_data:
+    dependency: "direct overridden"
+    description:
+      path: "features/models/models_data"
+      relative: true
+    source: path
+    version: "0.0.1"
   models_domain:
     dependency: "direct overridden"
     description:
