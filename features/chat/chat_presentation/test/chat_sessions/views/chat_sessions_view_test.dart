@@ -65,6 +65,22 @@ void main() {
     expect(find.text('mistral · 5m ago'), findsOneWidget);
   });
 
+  testWidgets('shows the fallback title for a session with an empty title', (
+    tester,
+  ) async {
+    final fake = FakeChatRepository()
+      ..storedSessions = [testSession(title: '')];
+    await pumpSessions(tester, repository: fake, onOpenSession: (_) {});
+
+    expect(
+      find.descendant(
+        of: find.byType(ChatSessionCard),
+        matching: find.text('New chat'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('shows the empty state when there are no sessions', (
     tester,
   ) async {

@@ -1,10 +1,8 @@
-import 'dart:async';
-
 import 'package:chat_domain/chat_domain.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:ollama_client/ollama_client.dart';
 import 'package:patch/patch.dart';
 
+import '../../describe_ollama_error.dart';
 import 'chat_sessions_event.dart';
 import 'chat_sessions_state.dart';
 
@@ -32,7 +30,12 @@ class ChatSessionsBloc extends Bloc<ChatSessionsEvent, ChatSessionsState> {
       final sessions = await getChatHistory();
       emit(state.copyWith(isLoading: false, sessions: sessions));
     } catch (error) {
-      emit(state.copyWith(isLoading: false, error: Value(_describe(error))));
+      emit(
+        state.copyWith(
+          isLoading: false,
+          error: Value(describeOllamaError(error)),
+        ),
+      );
     }
   }
 
@@ -57,7 +60,7 @@ class ChatSessionsBloc extends Bloc<ChatSessionsEvent, ChatSessionsState> {
       emit(
         state.copyWith(
           deletingId: const Value(null),
-          error: Value(_describe(error)),
+          error: Value(describeOllamaError(error)),
         ),
       );
     }
@@ -68,24 +71,5 @@ class ChatSessionsBloc extends Bloc<ChatSessionsEvent, ChatSessionsState> {
     Emitter<ChatSessionsState> emit,
   ) {
     emit(state.copyWith(error: const Value(null)));
-  }
-
-  /// Maps failures to what the user should do about them. Server-provided
-  /// API errors are shown as-is: they are usually actionable ("model 'x' not
-  /// found, try pulling it first").
-  static String _describe(Object error) {
-    if (error is OllamaNetworkException) {
-      return 'Could not reach the Ollama server. Check that it is running '
-          'and that the server URL in settings is correct.';
-    }
-    if (error is OllamaApiException) {
-      final detail = error.message.trim();
-      return detail.isNotEmpty ? detail : 'The server returned an error.';
-    }
-    if (error is TimeoutException) {
-      return 'The server took too long to respond.';
-    }
-    final message = error.toString().trim();
-    return message.isEmpty ? 'Something went wrong.' : message;
   }
 }

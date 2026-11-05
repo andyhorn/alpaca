@@ -29,7 +29,7 @@ class ChatSessionsView extends StatelessWidget {
                   onRetry: () => bloc.add(const ChatSessionsLoadRequested()),
                   onDismiss: () => bloc.add(const ChatSessionsErrorDismissed()),
                 ),
-              Expanded(child: _body(context, state, bloc)),
+              Expanded(child: _body(state, bloc)),
             ],
           ),
           floatingActionButton: FloatingActionButton.extended(
@@ -42,11 +42,7 @@ class ChatSessionsView extends StatelessWidget {
     );
   }
 
-  Widget _body(
-    BuildContext context,
-    ChatSessionsState state,
-    ChatSessionsBloc bloc,
-  ) {
+  Widget _body(ChatSessionsState state, ChatSessionsBloc bloc) {
     if (state.isLoading && state.sessions.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }

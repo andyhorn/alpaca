@@ -39,6 +39,7 @@ void main() {
     repository = FakeChatRepository(
       models: [testModel('llama3'), testModel('mistral')],
       storedModel: 'mistral',
+      baseUrl: 'http://localhost',
     );
     bloc = ChatBloc(
       sessionId: sessionId,
@@ -106,6 +107,7 @@ void main() {
       expect(bloc.state.selectedModel, 'mistral');
       expect(bloc.state.title, 'Hi');
       expect(bloc.state.status, ChatConversationStatus.ready);
+      expect(bloc.state.modelFallbackNote, isNull);
     });
 
     test('ignores other stored sessions when resolving its own id', () async {
@@ -148,6 +150,7 @@ void main() {
         expect(session.model, 'mistral');
         expect(session.messages, hasLength(4));
         expect(session.messages.first.content, 'Foreign question');
+        expect(session.serverUrl, 'http://other-server:11434');
       },
     );
 
@@ -384,6 +387,7 @@ void main() {
       expect(session.messages, hasLength(2));
       expect(session.messages.last.content, 'Hello there');
       expect(session.updatedAt, isNotNull);
+      expect(session.serverUrl, 'http://localhost');
     });
 
     test(
@@ -593,12 +597,36 @@ void main() {
     });
   });
 
+  test('persists the session as soon as the send starts, while the stream '
+      'is still live', () async {
+    repository
+      ..chunks = const ['Answer']
+      ..sendDelay = const Duration(milliseconds: 200);
+    await start();
+
+    bloc.add(const ChatMessageSubmitted('Hi'));
+    await bloc.stream.firstWhere(
+      (state) => state.status == ChatConversationStatus.sending,
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    // The conversation is already in storage mid-stream: leaving now (and
+    // reloading the list) must not lose it.
+    expect(repository.storedSessions, hasLength(1));
+    final session = repository.storedSessions.single;
+    expect(session.id, sessionId);
+    expect(session.title, 'Hi');
+    expect(session.messages, hasLength(1));
+    expect(session.messages.single.role, Role.user);
+    expect(session.messages.single.content, 'Hi');
+  });
+
   group('close', () {
     test('saves the partial answer when a send is in flight, then cancels '
         'the stream', () async {
-      repository
-        ..chunks = const ['Partial', ' rest']
-        ..sendDelay = const Duration(milliseconds: 200);
+      repository.chunks = const ['Partial', ' rest'];
+      final gate = Completer<void>();
+      repository.chunkGate = gate;
       await start();
 
       bloc.add(const ChatMessageSubmitted('Hi'));
@@ -608,7 +636,10 @@ void main() {
             state.messages.last.content == 'Partial',
       );
 
+      // The gate stays held until after the close, so the second chunk can
+      // never pump before the cancel is observed.
       await bloc.close();
+      gate.complete();
 
       expect(repository.sendStreamCancelled, isTrue);
       expect(repository.storedSessions, hasLength(1));

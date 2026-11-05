@@ -111,6 +111,7 @@ void main() {
     expect(find.text('Hello there'), findsOneWidget);
     expect(fake.sendCalls.single.message, 'Hi');
     expect(fake.sendCalls.single.modelName, 'llama3');
+    expect(find.byTooltip('Clear chat'), findsNothing);
   });
 
   testWidgets(

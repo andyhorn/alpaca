@@ -36,6 +36,41 @@ void main() {
     expect(relativeTime(DateTime(2026, 10, 25), now: now), 'Oct 25');
   });
 
+  test('renders exactly one minute as minutes', () {
+    expect(
+      relativeTime(now.subtract(const Duration(minutes: 1)), now: now),
+      '1m ago',
+    );
+  });
+
+  test('renders exactly one hour as hours', () {
+    expect(
+      relativeTime(now.subtract(const Duration(hours: 1)), now: now),
+      '1h ago',
+    );
+  });
+
+  test('renders exactly one day as days', () {
+    expect(
+      relativeTime(now.subtract(const Duration(days: 1)), now: now),
+      '1d ago',
+    );
+  });
+
+  test('renders the calendar date at exactly seven days', () {
+    expect(
+      relativeTime(now.subtract(const Duration(days: 7)), now: now),
+      'Oct 29',
+    );
+  });
+
+  test('renders just under seven days as days', () {
+    expect(
+      relativeTime(now.subtract(const Duration(days: 6, hours: 23)), now: now),
+      '6d ago',
+    );
+  });
+
   test('includes the year when it differs from now', () {
     expect(relativeTime(DateTime(2025, 11, 2), now: now), 'Nov 2 2025');
   });

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:chat_domain/chat_domain.dart';
+import 'package:patch/patch.dart';
 
 /// Builds an [OllamaModel] with sensible defaults for tests.
 OllamaModel testModel(String name) {
@@ -21,11 +22,16 @@ class FakeChatRepository implements ChatRepository {
     this.chunks = const ['Hello', ' there'],
     this.listError,
     this.sendError,
+    this.baseUrl,
   });
 
   List<OllamaModel> models;
   String? storedModel;
   List<String> chunks;
+
+  /// Backfills a null [ChatSession.serverUrl] on save, as the production
+  /// repository does.
+  String? baseUrl;
 
   /// Reasoning-trace deltas yielded before [chunks], as thinking-capable
   /// models stream them.
@@ -41,10 +47,13 @@ class FakeChatRepository implements ChatRepository {
   /// test can observe (or close the bloc during) an in-flight send.
   Duration? sendDelay;
 
+  /// When set, [sendMessage] pauses after each content chunk until the
+  /// completer completes, so a test can hold an in-flight send open.
+  Completer<void>? chunkGate;
+
   /// True once a [sendMessage] stream's listener cancels it mid-send.
   bool sendStreamCancelled = false;
 
-  bool clearCalled = false;
   final List<ChatMessageCall> sendCalls = [];
 
   /// In-memory session storage backing the persistence use cases.
@@ -97,7 +106,12 @@ class FakeChatRepository implements ChatRepository {
         controller.add(
           ChatUpdate(type: ChatUpdateType.response, content: chunk),
         );
-        if (sendDelay != null) await Future<void>.delayed(sendDelay!);
+        if (chunkGate case final gate?) {
+          await gate.future;
+          if (isCancelled()) return;
+        } else if (sendDelay != null) {
+          await Future<void>.delayed(sendDelay!);
+        }
       }
       if (isCancelled()) return;
       for (final delta in thinkingChunks) {
@@ -122,7 +136,7 @@ class FakeChatRepository implements ChatRepository {
   @override
   Future<List<ChatSession>> getChatHistory() async {
     if (loadSessionsError case final error?) throw error;
-    return storedSessions;
+    return List.of(storedSessions);
   }
 
   @override
@@ -136,9 +150,12 @@ class FakeChatRepository implements ChatRepository {
 
   @override
   Future<void> saveChatSession(ChatSession session) async {
+    final stored = session.serverUrl == null
+        ? session.copyWith(serverUrl: Value(baseUrl))
+        : session;
     storedSessions
-      ..removeWhere((stored) => stored.id == session.id)
-      ..add(session);
+      ..removeWhere((item) => item.id == stored.id)
+      ..add(stored);
   }
 
   @override
@@ -148,7 +165,6 @@ class FakeChatRepository implements ChatRepository {
 
   @override
   Future<void> clearChatHistory() async {
-    clearCalled = true;
     storedSessions.clear();
   }
 

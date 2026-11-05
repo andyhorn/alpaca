@@ -1,10 +1,8 @@
-import 'dart:async';
-
 import 'package:chat_domain/chat_domain.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:ollama_client/ollama_client.dart';
 import 'package:patch/patch.dart';
 
+import '../../describe_ollama_error.dart';
 import 'chat_event.dart';
 import 'chat_state.dart';
 
@@ -44,6 +42,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   final List<ChatTool> tools;
 
   DateTime _sessionCreatedAt = DateTime.now();
+  String? _serverUrl;
 
   @override
   Future<void> close() async {
@@ -75,6 +74,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       String title = 'New chat';
       if (stored case final session?) {
         _sessionCreatedAt = session.createdAt;
+        _serverUrl = session.serverUrl;
         title = session.title;
         messages = session.messages;
         model = _resolveSelection(models, session.model);
@@ -83,6 +83,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         }
       } else {
         model = _resolveSelection(models, await getSelectedModel());
+        _serverUrl = null;
       }
 
       emit(
@@ -99,7 +100,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       emit(
         state.copyWith(
           status: ChatConversationStatus.error,
-          error: Value(_describe(error)),
+          error: Value(describeOllamaError(error)),
         ),
       );
     }
@@ -153,6 +154,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       ),
     );
 
+    // The session must exist in storage the moment the send starts: leaving
+    // mid-stream would race the close-time save against the list's load.
+    await _persist();
+
     await emit.forEach<ChatUpdate>(
       sendMessage(
         SendMessageRequest(
@@ -166,7 +171,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       onData: _applyUpdate,
       onError: (error, stackTrace) => state.copyWith(
         status: ChatConversationStatus.error,
-        error: Value(_describe(error)),
+        error: Value(describeOllamaError(error)),
       ),
     );
     if (state.status == ChatConversationStatus.sending) {
@@ -194,6 +199,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           messages: messages,
           createdAt: _sessionCreatedAt,
           updatedAt: DateTime.now(),
+          serverUrl: _serverUrl,
         ),
       );
     } catch (_) {
@@ -300,7 +306,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     try {
       await selectModel(event.modelName);
     } catch (error) {
-      emit(state.copyWith(error: Value(_describe(error))));
+      emit(state.copyWith(error: Value(describeOllamaError(error))));
     }
   }
 
@@ -337,24 +343,5 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   static String _fallbackNote(String unavailable, String replacement) {
     return '"$unavailable" is no longer available on this server. '
         'Using "$replacement" instead.';
-  }
-
-  /// Maps failures to what the user should do about them. Server-provided
-  /// API errors are shown as-is: they are usually actionable ("model 'x' not
-  /// found, try pulling it first").
-  static String _describe(Object error) {
-    if (error is OllamaNetworkException) {
-      return 'Could not reach the Ollama server. Check that it is running '
-          'and that the server URL in settings is correct.';
-    }
-    if (error is OllamaApiException) {
-      final detail = error.message.trim();
-      return detail.isNotEmpty ? detail : 'The server returned an error.';
-    }
-    if (error is TimeoutException) {
-      return 'The server took too long to respond.';
-    }
-    final message = error.toString().trim();
-    return message.isEmpty ? 'Something went wrong.' : message;
   }
 }
