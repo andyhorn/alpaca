@@ -8,6 +8,8 @@ class _FakeOllamaClient extends OllamaClient {
   _FakeOllamaClient() : super(Uri.parse('http://localhost'));
 
   List<ChatMessageDto>? lastMessages;
+  List<ToolDto>? lastTools;
+  List<ChatChunkDto> chunks = [];
 
   @override
   Future<List<OllamaModelDto>> listModels() async => [];
@@ -19,11 +21,8 @@ class _FakeOllamaClient extends OllamaClient {
     List<ToolDto>? tools,
   }) async* {
     lastMessages = messages;
-    yield ChatChunkDto(
-      model: model,
-      message: ChatMessageDto(role: 'assistant', content: 'Hi'),
-      done: true,
-    );
+    lastTools = tools;
+    yield* Stream.fromIterable(chunks);
   }
 }
 
@@ -46,10 +45,18 @@ void main() {
     test('sendMessage yields a complete update', () async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
+      final client = _FakeOllamaClient()
+        ..chunks = [
+          const ChatChunkDto(
+            model: 'llama3',
+            message: ChatMessageDto(role: 'assistant', content: 'Hi'),
+            done: true,
+          ),
+        ];
       final repository = ChatRepositoryImpl(
         baseUrl: 'http://localhost',
         prefs: prefs,
-        client: _FakeOllamaClient(),
+        client: client,
       );
 
       final updates = await repository
@@ -58,6 +65,133 @@ void main() {
 
       expect(updates, hasLength(2));
       expect(updates.last.type, equals(domain.ChatUpdateType.complete));
+      expect(client.lastTools, isNull);
+    });
+
+    test('sendMessage advertises requested tools to the client', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final client = _FakeOllamaClient()
+        ..chunks = [
+          const ChatChunkDto(model: 'llama3', done: true),
+        ];
+      final repository = ChatRepositoryImpl(
+        baseUrl: 'http://localhost',
+        prefs: prefs,
+        client: client,
+      );
+
+      await repository
+          .sendMessage(
+            message: 'Hi',
+            modelName: 'llama3',
+            tools: const [
+              domain.ToolSpec(
+                name: 'web_fetch',
+                description: 'Fetches a page.',
+                parameters: {
+                  'type': 'object',
+                  'properties': {
+                    'url': {'type': 'string'},
+                  },
+                },
+              ),
+            ],
+          )
+          .toList();
+
+      final tools = client.lastTools;
+      expect(tools, hasLength(1));
+      expect(tools!.single.type, equals('function'));
+      expect(tools.single.function.name, equals('web_fetch'));
+      expect(tools.single.function.description, equals('Fetches a page.'));
+      expect(tools.single.function.parameters, isNotNull);
+    });
+
+    test('sendMessage surfaces tool-call chunks as tool updates', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final client = _FakeOllamaClient()
+        ..chunks = [
+          const ChatChunkDto(
+            model: 'llama3',
+            message: ChatMessageDto(
+              role: 'assistant',
+              toolCalls: [
+                ToolCallDto(
+                  id: 'call-1',
+                  type: 'function',
+                  function: FunctionCallDto(
+                    name: 'web_fetch',
+                    arguments: '{"url":"https://example.com"}',
+                  ),
+                ),
+              ],
+            ),
+            done: true,
+          ),
+          const ChatChunkDto(model: 'llama3', done: true),
+        ];
+      final repository = ChatRepositoryImpl(
+        baseUrl: 'http://localhost',
+        prefs: prefs,
+        client: client,
+      );
+
+      final updates = await repository
+          .sendMessage(message: 'Hi', modelName: 'llama3')
+          .toList();
+
+      expect(updates.first.type, equals(domain.ChatUpdateType.tool));
+      expect(updates.first.toolCallId, equals('call-1'));
+      expect(updates.first.toolName, equals('web_fetch'));
+      expect(updates.first.toolArguments, equals('{"url":"https://example.com"}'));
+      expect(updates.last.type, equals(domain.ChatUpdateType.complete));
+    });
+
+    test('sendMessage replays tool-call and tool-result turns', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final client = _FakeOllamaClient()
+        ..chunks = [
+          const ChatChunkDto(model: 'llama3', done: true),
+        ];
+      final repository = ChatRepositoryImpl(
+        baseUrl: 'http://localhost',
+        prefs: prefs,
+        client: client,
+      );
+
+      await repository
+          .sendMessage(
+            message: '',
+            modelName: 'llama3',
+            history: [
+              domain.Message(
+                role: domain.Role.assistant,
+                content: '',
+                toolCalls: [
+                  domain.ToolCall(
+                    id: 'call-1',
+                    name: 'web_fetch',
+                    arguments: '{"url":"https://example.com"}',
+                  ),
+                ],
+              ),
+              domain.Message(role: domain.Role.tool, content: 'page text'),
+            ],
+          )
+          .toList();
+
+      final messages = client.lastMessages!;
+      expect(messages, hasLength(2));
+      expect(messages[0].role, equals('assistant'));
+      expect(messages[0].content, isNull);
+      expect(messages[0].toolCalls, hasLength(1));
+      expect(messages[0].toolCalls!.single.id, equals('call-1'));
+      expect(messages[0].toolCalls!.single.function.name, equals('web_fetch'));
+      expect(messages[1].role, equals('tool'));
+      expect(messages[1].content, equals('page text'));
     });
 
     test('sendMessage replays history before the new message', () async {

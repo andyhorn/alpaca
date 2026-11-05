@@ -1,3 +1,4 @@
 export 'src/data_sources/data_sources.dart';
 export 'src/mappers/mappers.dart';
 export 'src/repositories/repositories.dart';
+export 'src/tools/web_fetch_tool.dart';
