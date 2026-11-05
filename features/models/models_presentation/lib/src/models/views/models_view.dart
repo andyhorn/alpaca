@@ -1,0 +1,185 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../bloc/models.dart';
+import 'delete_confirmation.dart';
+import 'model_card.dart';
+import 'model_pull_bar.dart';
+import 'pull_progress.dart';
+
+/// The models screen: pull bar, search field, active pull progress, and the
+/// filtered model list.
+class ModelsView extends StatelessWidget {
+  const ModelsView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ModelsBloc, ModelsState>(
+      builder: (context, state) {
+        final bloc = context.read<ModelsBloc>();
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Models'),
+            actions: [
+              IconButton(
+                tooltip: 'Refresh',
+                icon: const Icon(Icons.refresh),
+                onPressed: state.isLoading
+                    ? null
+                    : () => bloc.add(const ModelsLoadRequested()),
+              ),
+              const SizedBox(width: 8),
+            ],
+          ),
+          body: Column(
+            children: [
+              if (state.error case final error?)
+                _ErrorBanner(
+                  message: error,
+                  onRetry: () => bloc.add(const ModelsLoadRequested()),
+                ),
+              ModelPullBar(
+                enabled: !state.isPulling,
+                onPull: (name) => bloc.add(PullRequested(name)),
+              ),
+              if (state.activePull case final pull?)
+                PullProgressView(
+                  pull: pull,
+                  onCancel: () => bloc.add(const PullCancelled()),
+                ),
+              if (state.models.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: TextField(
+                    key: const Key('model-search-field'),
+                    onChanged: (query) => bloc.add(ModelsSearchChanged(query)),
+                    decoration: const InputDecoration(
+                      hintText: 'Search models',
+                      prefixIcon: Icon(Icons.search),
+                      isDense: true,
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+              Expanded(child: _body(context, state, bloc)),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _body(BuildContext context, ModelsState state, ModelsBloc bloc) {
+    // Keep the list visible during a refresh; only a cold load spins.
+    if (state.isLoading && state.models.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (state.models.isEmpty) {
+      return const _EmptyState(
+        icon: Icons.dns_outlined,
+        title: 'No models on this server',
+        message: 'Pull a model by name above, or check the server URL in '
+            'settings.',
+      );
+    }
+    final models = state.filteredModels;
+    if (models.isEmpty) {
+      return _EmptyState(
+        icon: Icons.search_off,
+        title: 'No matches',
+        message: 'No models match "${state.query}".',
+      );
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      itemCount: models.length,
+      itemBuilder: (context, index) {
+        final model = models[index];
+        return ModelCard(
+          model: model,
+          isDeleting: state.deletingModel == model.name,
+          onDelete: () => _confirmDelete(context, bloc, model.name),
+        );
+      },
+    );
+  }
+
+  /// Delete is confirm-first (D-5): only a confirmed dialog dispatches.
+  Future<void> _confirmDelete(
+    BuildContext context,
+    ModelsBloc bloc,
+    String modelName,
+  ) async {
+    final confirmed = await DeleteConfirmation.show(context, modelName);
+    if (confirmed) bloc.add(ModelDeleteConfirmed(modelName));
+  }
+}
+
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        child: Row(
+          children: [
+            Icon(Icons.error_outline, color: colors.onErrorContainer),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                message,
+                style: TextStyle(color: colors.onErrorContainer),
+              ),
+            ),
+            TextButton(onPressed: onRetry, child: const Text('Retry')),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 48, color: theme.colorScheme.outline),
+            const SizedBox(height: 12),
+            Text(title, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
