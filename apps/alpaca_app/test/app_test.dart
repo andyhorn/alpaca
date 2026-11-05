@@ -13,7 +13,7 @@ class _FakeChatRepository implements ChatRepository {
     required String message,
     required String modelName,
     List<Message> history = const [],
-    List<ToolCall>? toolCalls,
+    List<ToolSpec> tools = const [],
   }) {
     return const Stream.empty();
   }
@@ -44,6 +44,7 @@ void main() {
       serverUrl: 'http://localhost:11434',
       ollamaClient: OllamaClient(Uri.parse('http://localhost:11434')),
       chatRepository: _FakeChatRepository(),
+      chatTools: const [],
     );
 
     await tester.pumpWidget(AlpacaApp(deps: deps));

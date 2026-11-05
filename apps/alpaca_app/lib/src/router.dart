@@ -17,8 +17,10 @@ GoRouter buildAppRouter(AppDependencies deps) {
       ),
       GoRoute(
         path: const ChatRoute().path,
-        builder: (context, state) =>
-            ChatScreen(repository: deps.chatRepository),
+        builder: (context, state) => ChatScreen(
+          repository: deps.chatRepository,
+          tools: deps.chatTools,
+        ),
       ),
     ],
   );

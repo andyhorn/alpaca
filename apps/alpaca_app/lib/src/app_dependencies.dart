@@ -9,6 +9,7 @@ class AppDependencies {
     required this.serverUrl,
     required this.ollamaClient,
     required this.chatRepository,
+    required this.chatTools,
   });
 
   /// The Ollama server URL (from preferences, or the default).
@@ -19,6 +20,9 @@ class AppDependencies {
 
   /// The chat feature's repository, backed by [ollamaClient].
   final ChatRepository chatRepository;
+
+  /// Tools the chat feature's model may call.
+  final List<ChatTool> chatTools;
 
   /// Reads the server URL from [SharedPreferences] and builds the client and
   /// feature repositories.
@@ -34,6 +38,7 @@ class AppDependencies {
         prefs: prefs,
         client: client,
       ),
+      chatTools: [WebFetchTool()],
     );
   }
 }
