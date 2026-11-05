@@ -413,7 +413,7 @@ dev_dependencies:
 - [x] Send messages and receive streaming responses
 - [x] Web fetch tool works and results display in chat (verified end-to-end in Chrome against a live Ollama server with nemotron: thinking streamed, tool call parsed from the native wire format, result executed and displayed)
 - [x] Error states handled gracefully (banner with retry, friendly copy for network/API/timeout failures; server-provided messages shown as-is)
-- [x] Chat history cleared on demand (clearing also deletes the stored session; the conversation persists across restarts since Sprint 5)
+- [x] Chat history cleared on demand (superseded 2026-11-05 by "New chat" + delete-from-list — a cleared conversation is a deleted conversation in a session world; see `2026-11-05-feat-chat-sessions.md`)
 - [ ] Works on web, iOS, and Android platforms
 - [x] Unit tests pass
 - [x] Widget tests pass

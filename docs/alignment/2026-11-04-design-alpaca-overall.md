@@ -148,12 +148,12 @@ apps/ollama_app/    →  features/  →  shared/
 **See:** `2026-11-05-feat-server-management.md`
 
 ### Phase 4: Advanced Features
-**Status:** Future
+**Status:** In Progress (chat sessions complete 2026-11-05; server discovery, auth, custom instructions remain)
 **Description:** Enhanced functionality and persistence
 **Features:**
 - Server discovery (LAN scanning)
-- Multiple concurrent chats
-- Chat history persistence
+- Multiple concurrent chats ✅ (`2026-11-05-feat-chat-sessions.md`)
+- Chat history persistence ✅ (`2026-11-05-feat-chat-sessions.md`)
 - Authentication support
 - Custom instructions/prompts
 
@@ -373,12 +373,12 @@ User Action → Event → Bloc → Repository → Data Source → State → UI
 **See:** `2026-11-05-feat-server-management.md`
 
 ### Phase 4: Advanced Features
-**Status:** Future
+**Status:** In Progress (chat sessions complete 2026-11-05; server discovery, auth, custom instructions remain)
 **Description:** Enhanced functionality and persistence
 **Features:**
 - Server discovery (LAN scanning)
-- Multiple concurrent chats
-- Chat history persistence
+- Multiple concurrent chats ✅ (`2026-11-05-feat-chat-sessions.md`)
+- Chat history persistence ✅ (`2026-11-05-feat-chat-sessions.md`)
 - Authentication support
 - Custom instructions/prompts
 
@@ -474,12 +474,12 @@ User Action → Event → Bloc → Repository → Data Source → State → UI
 **See:** `2026-11-05-feat-server-management.md`
 
 ### Phase 4: Advanced Features
-**Status:** Future
+**Status:** In Progress (chat sessions complete 2026-11-05; server discovery, auth, custom instructions remain)
 **Description:** Enhanced functionality and persistence
 **Features:**
 - Server discovery (LAN scanning)
-- Multiple concurrent chats
-- Chat history persistence
+- Multiple concurrent chats ✅ (`2026-11-05-feat-chat-sessions.md`)
+- Chat history persistence ✅ (`2026-11-05-feat-chat-sessions.md`)
 - Authentication support
 - Custom instructions/prompts
 

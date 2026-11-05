@@ -44,7 +44,7 @@ alpaca/
 
 | Phase | Feature | Status | Docs |
 |-------|---------|--------|------|
-| 1 | Chat | Done (chat screen; multi-platform smoke deferred) | `docs/alignment/2026-11-04-feat-ollama-client-chat.md` |
+| 1 | Chat | Done (chat screen + multi-chat sessions; multi-platform smoke deferred) | `docs/alignment/2026-11-04-feat-ollama-client-chat.md` |
 | 2 | Model Management | Done (models screen; multi-platform smoke deferred) | `docs/alignment/2026-11-04-feat-model-management.md` |
 | 3 | Server Management | Done (servers screen; multi-platform smoke deferred) | `docs/alignment/2026-11-05-feat-server-management.md` |
 | 4 | Advanced Features | Future | Context in design doc |

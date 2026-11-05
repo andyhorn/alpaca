@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:models_domain/models_domain.dart' as md;
 import 'package:ollama_client/ollama_client.dart';
+import 'package:patch/patch.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:servers_domain/servers_domain.dart';
 
@@ -47,13 +48,16 @@ class _FakeChatRepository implements ChatRepository {
 
   @override
   Future<void> saveChatSession(ChatSession session) async {
+    final stored = session.serverUrl == null
+        ? session.copyWith(serverUrl: Value('http://localhost:11434'))
+        : session;
     for (var i = 0; i < storedSessions.length; i++) {
-      if (storedSessions[i].id == session.id) {
-        storedSessions[i] = session;
+      if (storedSessions[i].id == stored.id) {
+        storedSessions[i] = stored;
         return;
       }
     }
-    storedSessions.add(session);
+    storedSessions.add(stored);
   }
 
   @override

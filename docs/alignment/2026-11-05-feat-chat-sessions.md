@@ -2,7 +2,7 @@
 title: "feat: Alpaca - Chat Sessions (Multi-Chat) (Phase 4)"
 type: feat
 date: 2026-11-05
-status: planned
+status: done
 ---
 
 # Alpaca - Chat Sessions (Multi-Chat) Feature (Phase 4)
@@ -105,7 +105,9 @@ acceptance item accordingly.
   Data routes cannot use the app's `go(context, route)` helper (its
   `route.go(context)` takes no data): navigate with
   `ChatSessionRoute().go(context, data: ChatSessionRouteData(id: ...))`
-  directly.
+  directly. Feature screens do not import app routes, so the router
+  supplies this navigation as callbacks (`onOpenSession` on the list
+  screen, `onNewChat` on the conversation screen).
 - **C2 — Two blocs.** A new minimal `ChatSessionsBloc` (load + delete)
   owns the list; the existing `ChatBloc` becomes *session-scoped* and keeps
   owning one conversation at a time. One conversation is live in memory —
@@ -354,6 +356,7 @@ generated route shape verified.
 **Validation:** `cd apps/alpaca_app && flutter analyze && dart run build_runner build && flutter test`
 
 ### Phase 4: verification & docs
+**Status:** Done (automated verify green + web build compiles, 2026-11-05; interactive browser pass is the standing deferral, same as chat/models/servers)
 **Scope:** `./scripts/verify.sh`; live manual pass on web against a running
 `ollama serve` (two conversations with different models, switch between
 them, new chat, delete, server switch if a second server is available,
@@ -364,6 +367,13 @@ stays Future for discovery/auth/custom instructions); chat feature doc
 acceptance updated for the Clear→New chat supersession.
 **Files touched:** `docs/alignment/**`, `AGENTS.md`
 **Acceptance:** success-criteria block green.
+
+**Deferrals (2026-11-05):**
+- Interactive manual web pass (standing deferral, same as chat/models/servers — the automated suite plus a live-server smoke cover the flows).
+- Multi-platform smoke (web build compiles; iOS/Android runs remain the standing deferral).
+- `shared/ui_kit` extraction (delete confirmation, error banner, empty state now exist in chat ×2, models, servers) — open question #1, decided deferred.
+- Low-value review suggestions from the 2026-11-05 build review: banner consolidation, `displayTitle`/`lastActivity` getters, rendering the in-flight `deletingId`, `selectModel`/delete-failure error-branch tests, app-fake stream shape, and sort-tie order.
+- Low-value review suggestions from the 2026-11-05 build review: banner consolidation, `displayTitle`/`lastActivity` getters, rendering the in-flight `deletingId`, `selectModel`/delete-failure error-branch tests, app-fake stream shape, and sort-tie order.
 **Validation:** the `VERIFICATION COMMAND` above
 
 Suggested commits: `feat(chat_domain): per-server sessions and ordered history`
@@ -402,17 +412,17 @@ Suggested commits: `feat(chat_domain): per-server sessions and ordered history`
 ## Acceptance Criteria
 
 **Phase 4 (chat sessions) complete when:**
-- [ ] `/chat` shows the active server's conversations (title, model, relative time), most recent first, with an empty state
-- [ ] New chat (list FAB and conversation icon) opens a conversation at `/chat/:sessionId`
-- [ ] Opening a session restores its conversation **and** its model
-- [ ] Model selection is remembered per session (and updates the new-chat default)
-- [ ] A session whose model disappeared falls back to the first available model with a visible note
-- [ ] Titles are auto-derived from the first user message
-- [ ] Deleting a session from the list is confirm-first and removes it
-- [ ] Leaving a streaming conversation stops generation and keeps the partial answer
-- [ ] Switching the active server swaps the chat list (existing S10 reload)
-- [ ] `flutter analyze` + tests green for every package
-- [ ] Works on web, iOS, and Android platforms (web build compiles; multi-platform smoke remains the standing deferral)
+- [x] `/chat` shows the active server's conversations (title, model, relative time), most recent first, with an empty state
+- [x] New chat (list FAB and conversation icon) opens a conversation at `/chat/:sessionId`
+- [x] Opening a session restores its conversation **and** its model
+- [x] Model selection is remembered per session (and updates the new-chat default)
+- [x] A session whose model disappeared falls back to the first available model with a visible note
+- [x] Titles are auto-derived from the first user message
+- [x] Deleting a session from the list is confirm-first and removes it
+- [x] Leaving a streaming conversation stops generation and keeps the partial answer (pinned by a close-save bloc test; the session is also persisted as soon as a send starts, so the list can never lose an in-flight conversation)
+- [x] Switching the active server swaps the chat list (existing S10 reload)
+- [x] `flutter analyze` + tests green for every package
+- [ ] Works on web, iOS, and Android platforms (web build compiles — verified 2026-11-05; multi-platform smoke remains the standing deferral)
 
 ---
 
@@ -436,7 +446,10 @@ Suggested commits: `feat(chat_domain): per-server sessions and ordered history`
    Promote them to `shared/ui_kit` in this phase or keep deferring?
    *Recommendation: keep deferring — this phase is already large; the
    extraction is a clean standalone follow-up.*
+   *Decision (2026-11-05): deferred — extraction is a clean standalone
+   follow-up; see Phase 4 deferrals below.*
 2. **Selection updates both session and global default (C4).** Alternative:
    per-session only, with the global default set exclusively on new-chat
    creation. *Recommendation: keep C4 (matches today's global behavior,
    fewer surprises).*
+   *Decision (2026-11-05): kept C4 as shipped.*
