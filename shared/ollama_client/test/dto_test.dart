@@ -151,6 +151,23 @@ void main() {
       expect(restored.id, 'tc1');
       expect(restored.function.name, 'web_fetch');
     });
+
+    test('parses a native Ollama tool call without id or type', () {
+      // Real /api/chat shape: no id, no type, arguments as a decoded object.
+      final dto = ToolCallDto.fromJson({
+        'function': {
+          'name': 'web_fetch',
+          'arguments': {'url': 'https://en.wikipedia.org/wiki/Flutter'},
+        },
+      });
+
+      expect(dto.id, isNull);
+      expect(dto.type, isNull);
+      expect(dto.function.name, 'web_fetch');
+      expect(dto.function.arguments, {
+        'url': 'https://en.wikipedia.org/wiki/Flutter',
+      });
+    });
   });
 
   group('ChatMessageDto', () {

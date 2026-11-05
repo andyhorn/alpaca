@@ -14,26 +14,27 @@ class FunctionCallDto {
 
   final String name;
 
-  /// The call arguments as a JSON-encoded string.
-  final String arguments;
+  /// The call arguments. Ollama has sent this both as a JSON-encoded string
+  /// and as a decoded JSON object (map or list), depending on endpoint and
+  /// version — accept either.
+  final Object? arguments;
 }
 
 /// A tool call attached to a chat message.
+///
+/// Ollama's native tool calls omit [id] and [type]; the OpenAI-compatible
+/// shape fills both.
 @JsonSerializable(fieldRename: FieldRename.snake)
 class ToolCallDto {
-  const ToolCallDto({
-    required this.id,
-    required this.type,
-    required this.function,
-  });
+  const ToolCallDto({this.id, this.type, required this.function});
 
   factory ToolCallDto.fromJson(Map<String, dynamic> json) =>
       _$ToolCallDtoFromJson(json);
 
   Map<String, dynamic> toJson() => _$ToolCallDtoToJson(this);
 
-  final String id;
-  final String type;
+  final String? id;
+  final String? type;
   final FunctionCallDto function;
 }
 
@@ -43,6 +44,7 @@ class ChatMessageDto {
   const ChatMessageDto({
     required this.role,
     this.content,
+    this.thinking,
     this.toolCalls,
     this.name,
   });
@@ -57,6 +59,10 @@ class ChatMessageDto {
 
   /// The message content; absent on some assistant tool-call messages.
   final String? content;
+
+  /// The model's reasoning trace, streamed by thinking-capable models before
+  /// (or instead of) [content]. Display-only; not sent back to the server.
+  final String? thinking;
 
   final List<ToolCallDto>? toolCalls;
 

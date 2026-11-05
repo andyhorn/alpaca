@@ -7,17 +7,14 @@ part of 'chat_dto.dart';
 // **************************************************************************
 
 FunctionCallDto _$FunctionCallDtoFromJson(Map<String, dynamic> json) =>
-    FunctionCallDto(
-      name: json['name'] as String,
-      arguments: json['arguments'] as String,
-    );
+    FunctionCallDto(name: json['name'] as String, arguments: json['arguments']);
 
 Map<String, dynamic> _$FunctionCallDtoToJson(FunctionCallDto instance) =>
     <String, dynamic>{'name': instance.name, 'arguments': instance.arguments};
 
 ToolCallDto _$ToolCallDtoFromJson(Map<String, dynamic> json) => ToolCallDto(
-  id: json['id'] as String,
-  type: json['type'] as String,
+  id: json['id'] as String?,
+  type: json['type'] as String?,
   function: FunctionCallDto.fromJson(json['function'] as Map<String, dynamic>),
 );
 
@@ -32,6 +29,7 @@ ChatMessageDto _$ChatMessageDtoFromJson(Map<String, dynamic> json) =>
     ChatMessageDto(
       role: json['role'] as String,
       content: json['content'] as String?,
+      thinking: json['thinking'] as String?,
       toolCalls: (json['tool_calls'] as List<dynamic>?)
           ?.map((e) => ToolCallDto.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -42,6 +40,7 @@ Map<String, dynamic> _$ChatMessageDtoToJson(ChatMessageDto instance) =>
     <String, dynamic>{
       'role': instance.role,
       'content': instance.content,
+      'thinking': instance.thinking,
       'tool_calls': instance.toolCalls?.map((e) => e.toJson()).toList(),
       'name': instance.name,
     };
