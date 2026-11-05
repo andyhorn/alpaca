@@ -519,6 +519,73 @@ void main() {
       expect(chunks.last.done, isTrue);
     });
   });
+
+  group('request timeouts', () {
+    test('listModels fails when the server never responds', () async {
+      final client = OllamaClient(
+        baseUrl,
+        // A request that connects but never answers.
+        client: MockClient((_) => Completer<http.Response>().future),
+        requestTimeout: const Duration(milliseconds: 50),
+      );
+
+      await expectLater(
+        client.listModels(),
+        throwsA(
+          isA<OllamaNetworkException>().having(
+            (error) => error.message,
+            'message',
+            contains('did not respond within'),
+          ),
+        ),
+      );
+    });
+
+    test('chat stream fails when the server sends no first chunk', () async {
+      final mock = StreamingClient(chunks: const []); // body stays open
+      final client = OllamaClient(
+        baseUrl,
+        client: mock,
+        firstChunkTimeout: const Duration(milliseconds: 50),
+      );
+
+      await expectLater(
+        client.chat(model: 'llama3', messages: const []).toList(),
+        throwsA(
+          isA<OllamaNetworkException>().having(
+            (error) => error.message,
+            'message',
+            contains('did not respond within'),
+          ),
+        ),
+      );
+      expect(mock.closeCount, greaterThanOrEqualTo(0));
+    });
+
+    test('chat streams normally when the first chunk arrives in time',
+        () async {
+      final mock = StreamingClient(chunks: [
+        jsonEncode({
+          'model': 'llama3',
+          'message': {'role': 'assistant', 'content': 'Hi'},
+          'done': true,
+        }),
+      ]);
+      final client = OllamaClient(
+        baseUrl,
+        client: mock,
+        firstChunkTimeout: const Duration(milliseconds: 50),
+      );
+
+      mock.pump();
+      final chunks = await client
+          .chat(model: 'llama3', messages: const [])
+          .toList();
+
+      expect(chunks, hasLength(1));
+      expect(chunks.single.message?.content, 'Hi');
+    });
+  });
 }
 
 /// Flushes pending microtasks and event-loop turns.

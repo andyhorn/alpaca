@@ -13,11 +13,32 @@ import '../errors/errors.dart';
 /// Supply [client] to override the underlying [http.Client] (used in tests);
 /// otherwise a default client is created.
 class OllamaClient {
-  OllamaClient(this.baseUrl, {http.Client? client})
-      : _client = client ?? http.Client();
+  OllamaClient(
+    this.baseUrl, {
+    http.Client? client,
+    this.requestTimeout = defaultRequestTimeout,
+    this.firstChunkTimeout = defaultFirstChunkTimeout,
+  }) : _client = client ?? http.Client();
+
+  /// How long one-shot requests wait for a response before giving up.
+  static const Duration defaultRequestTimeout = Duration(seconds: 15);
+
+  /// How long streaming requests wait for their first chunk before giving
+  /// up. Generously longer than [defaultRequestTimeout] because Ollama sends
+  /// nothing until a cold model finishes loading into memory.
+  static const Duration defaultFirstChunkTimeout = Duration(minutes: 2);
 
   /// The origin of the Ollama server.
   final Uri baseUrl;
+
+  /// Per-request deadline for one-shot calls ([listModels], [deleteModel]).
+  /// A timed-out request surfaces as [OllamaNetworkException].
+  final Duration requestTimeout;
+
+  /// Deadline for streaming calls to produce their first chunk ([chat],
+  /// [generate], [pullModel]). Once the first chunk arrives the deadline no
+  /// longer applies, so streams with slow chunks are unaffected.
+  final Duration firstChunkTimeout;
 
   final http.Client _client;
 
@@ -55,16 +76,19 @@ class OllamaClient {
   /// connection.
   Stream<PullProgressDto> pullModel(String model) {
     final request = PullRequestDto(model: model);
-    return _streamNdjson(
-      '/api/pull',
-      jsonEncode(request.toJson()),
-      (json) {
-        final progress = PullProgressDto.fromJson(json);
-        if (progress.error case final error?) {
-          throw OllamaApiException(error);
-        }
-        return progress;
-      },
+    return _firstEventTimeout(
+      _streamNdjson(
+        '/api/pull',
+        jsonEncode(request.toJson()),
+        (json) {
+          final progress = PullProgressDto.fromJson(json);
+          if (progress.error case final error?) {
+            throw OllamaApiException(error);
+          }
+          return progress;
+        },
+      ),
+      firstChunkTimeout,
     );
   }
 
@@ -81,10 +105,13 @@ class OllamaClient {
       messages: messages,
       tools: tools,
     );
-    return _streamNdjson(
-      '/api/chat',
-      jsonEncode(request.toJson()),
-      ChatChunkDto.fromJson,
+    return _firstEventTimeout(
+      _streamNdjson(
+        '/api/chat',
+        jsonEncode(request.toJson()),
+        ChatChunkDto.fromJson,
+      ),
+      firstChunkTimeout,
     );
   }
 
@@ -101,10 +128,13 @@ class OllamaClient {
       prompt: prompt,
       images: images,
     );
-    return _streamNdjson(
-      '/api/generate',
-      jsonEncode(request.toJson()),
-      GenerateChunkDto.fromJson,
+    return _firstEventTimeout(
+      _streamNdjson(
+        '/api/generate',
+        jsonEncode(request.toJson()),
+        GenerateChunkDto.fromJson,
+      ),
+      firstChunkTimeout,
     );
   }
 
@@ -120,7 +150,9 @@ class OllamaClient {
   /// [OllamaNetworkException].
   Future<http.Response> _guard(Future<http.Response> Function() send) async {
     try {
-      return await send();
+      return await send().timeout(requestTimeout);
+    } on TimeoutException catch (error) {
+      throw _timeoutException(error);
     } on OllamaException {
       rethrow;
     } catch (error) {
@@ -129,6 +161,63 @@ class OllamaClient {
         cause: error,
       );
     }
+  }
+
+  OllamaNetworkException _timeoutException([Object? cause]) {
+    return OllamaNetworkException(
+      'Ollama server at $baseUrl did not respond within '
+      '${requestTimeout.inSeconds}s.',
+      cause: cause,
+    );
+  }
+
+  /// Times out a stream that produces no first event within [timeout].
+  ///
+  /// Once the first event arrives the deadline no longer applies, so streams
+  /// with slow chunks are unaffected. Timing out cancels the underlying
+  /// subscription, aborting the HTTP request.
+  Stream<T> _firstEventTimeout<T>(Stream<T> source, Duration timeout) {
+    late StreamController<T> controller;
+    Timer? timer;
+    StreamSubscription<T>? subscription;
+
+    controller = StreamController<T>(
+      sync: true,
+      onListen: () {
+        timer = Timer(timeout, () {
+          timer = null;
+          unawaited(subscription?.cancel());
+          controller
+            ..addError(_timeoutException())
+            ..close();
+        });
+        subscription = source.listen(
+          (event) {
+            timer?.cancel();
+            timer = null;
+            controller.add(event);
+          },
+          onError: (Object error) {
+            timer?.cancel();
+            timer = null;
+            controller.addError(error);
+          },
+          onDone: () {
+            timer?.cancel();
+            timer = null;
+            unawaited(controller.close());
+          },
+        );
+      },
+      onPause: () => subscription?.pause(),
+      onResume: () => subscription?.resume(),
+      onCancel: () {
+        timer?.cancel();
+        timer = null;
+        return subscription?.cancel();
+      },
+    );
+    return controller.stream;
   }
 
   void _ensureSuccess(http.Response response) {
