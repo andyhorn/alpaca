@@ -134,7 +134,7 @@ Run `flutter analyze && flutter test` per package at each step (zero-tolerance o
 | Model calls a tool that isn't registered | Loop responds with `ToolResult.error("unknown tool")` so the model self-corrects |
 | Invalid JSON in `FunctionCallDto.arguments` | Decode step maps to `ToolResult.error`, one round consumed |
 | Runaway loop | Hard 3-round bound (D5), tested |
-| CORS on web: `web_fetch` from the browser can only reach CORS-permitting endpoints | Accept for Sprint 3; document the caveat — LAN/mobile builds unaffected |
+| CORS on web: `web_fetch` from the browser can only reach CORS-permitting endpoints | `WebFetchTool` accepts a proxy template; web builds route through the relay stored under the `web_fetch_proxy` preference (set it in Server settings; `scripts/cors_proxy.dart` ships for local development). Native builds are unaffected. |
 | Stream cancellation mid-round | Cancelling the loop subscription must cancel the in-flight repository stream; assert in a domain test |
 | Deleting `ollama_api.dart` breaks something unreferenced in tests | Grep first, then rely on `flutter analyze` across the workspace |
 
