@@ -125,26 +125,27 @@ apps/ollama_app/    →  features/  →  shared/
 ## Phases
 
 ### Phase 1: Chat Feature ✅
-**Status:** Planned
+**Status:** Complete
 **Description:** Core chat interface for interacting with Ollama models
 **Features:** Chat screen, streaming responses, model selection, web tools
 **See:** `2026-11-04-feat-ollama-client-chat.md`
 
 ### Phase 2: Model Management ✅
-**Status:** Planned
+**Status:** Complete
 **Description:** Manage models on Ollama servers
 **Features:** Download, delete, list models
 **See:** `2026-11-04-feat-model-management.md`
 
-### Phase 3: Server Management
-**Status:** Future
+### Phase 3: Server Management ✅
+**Status:** Complete
 **Description:** Manage multiple Ollama server connections
 **Features:** 
 - Server configuration screen
 - Multiple server profiles
 - Server connection status
 - Quick server switching
-- Server discovery (LAN scanning - optional)
+- Server discovery (LAN scanning) — deferred to Phase 4
+**See:** `2026-11-05-feat-server-management.md`
 
 ### Phase 4: Advanced Features
 **Status:** Future
@@ -349,26 +350,27 @@ User Action → Event → Bloc → Repository → Data Source → State → UI
 ## Phases
 
 ### Phase 1: Chat Feature ✅
-**Status:** Planned
+**Status:** Complete
 **Description:** Core chat interface for interacting with Ollama models
 **Features:** Chat screen, streaming responses, model selection, web tools
 **See:** `2026-11-04-feat-ollama-client-chat.md`
 
 ### Phase 2: Model Management ✅
-**Status:** Planned
+**Status:** Complete
 **Description:** Manage models on Ollama servers
 **Features:** Download, delete, list models
 **See:** `2026-11-04-feat-model-management.md`
 
-### Phase 3: Server Management
-**Status:** Future
+### Phase 3: Server Management ✅
+**Status:** Complete
 **Description:** Manage multiple Ollama server connections
 **Features:** 
 - Server configuration screen
 - Multiple server profiles
 - Server connection status
 - Quick server switching
-- Server discovery (LAN scanning - optional)
+- Server discovery (LAN scanning) — deferred to Phase 4
+**See:** `2026-11-05-feat-server-management.md`
 
 ### Phase 4: Advanced Features
 **Status:** Future
@@ -449,26 +451,27 @@ User Action → Event → Bloc → Repository → Data Source → State → UI
 ## Phases
 
 ### Phase 1: Chat Feature ✅
-**Status:** Planned
+**Status:** Complete
 **Description:** Core chat interface for interacting with Ollama models
 **Features:** Chat screen, streaming responses, model selection, web tools
 **See:** `2026-11-04-feat-ollama-client-chat.md`
 
 ### Phase 2: Model Management ✅
-**Status:** Planned
+**Status:** Complete
 **Description:** Manage models on Ollama servers
 **Features:** Download, delete, list models
 **See:** `2026-11-04-feat-model-management.md`
 
-### Phase 3: Server Management
-**Status:** Future
+### Phase 3: Server Management ✅
+**Status:** Complete
 **Description:** Manage multiple Ollama server connections
 **Features:** 
 - Server configuration screen
 - Multiple server profiles
 - Server connection status
 - Quick server switching
-- Server discovery (LAN scanning - optional)
+- Server discovery (LAN scanning) — deferred to Phase 4
+**See:** `2026-11-05-feat-server-management.md`
 
 ### Phase 4: Advanced Features
 **Status:** Future

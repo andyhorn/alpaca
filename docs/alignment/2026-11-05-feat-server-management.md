@@ -2,7 +2,7 @@
 title: "feat: Alpaca - Server Management Feature (Phase 3)"
 type: feat
 date: 2026-11-05
-status: planned
+status: done
 ---
 
 # Alpaca - Server Management Feature (Phase 3)
@@ -324,6 +324,7 @@ Implementation notes:
 **Validation:** `cd apps/alpaca_app && flutter analyze && dart run build_runner build && flutter test`
 
 ### Phase 5: verification & docs
+**Status:** Done (automated verify green; live smoke run headless on 2026-11-05 against Ollama 0.40.11 — `getVersion` answered live and a closed port surfaced a readable `OllamaNetworkException`; `flutter build web` compiles; interactive browser pass and multi-platform smoke deferred, same as chat/models)
 **Scope:** `./scripts/verify.sh`; live manual pass (`ollama serve` —
 seeded migration, add a second profile pointing at a closed port, test both,
 switch active, confirm chat/models retarget); design-doc phase statuses
@@ -359,15 +360,15 @@ Suggested commits: `feat(ollama_client): add getVersion for connection checks`
 ## Acceptance Criteria
 
 **Phase 3 complete when:**
-- [ ] Multiple server profiles: add, edit, delete (confirm-first)
-- [ ] Exactly one active server; quick switch retargets chat + models
-- [ ] Connection test shows Ollama version + latency, or a readable error
-- [ ] Status indicator per profile on screen load, manual retest per row
-- [ ] Legacy `ollama_server_url` migrates once; localhost default always exists
-- [ ] Switching preserves the current route (no reset to Home)
-- [ ] Web-fetch proxy setting still editable (web builds)
-- [ ] `flutter analyze` + tests green for every package incl. servers_*
-- (Multi-platform smoke remains the standing deferral, same as chat/models)
+- [x] Multiple server profiles: add, edit, delete (confirm-first)
+- [x] Exactly one active server; quick switch retargets chat + models
+- [x] Connection test shows Ollama version + latency, or a readable error
+- [x] Status indicator per profile on screen load, manual retest per row
+- [x] Legacy `ollama_server_url` migrates once; localhost default always exists
+- [x] Switching preserves the current route (no reset to Home)
+- [x] Web-fetch proxy setting still editable (web builds)
+- [x] `flutter analyze` + tests green for every package incl. servers_*
+- [ ] Works on web, iOS, and Android platforms (web build compiles; multi-platform smoke remains the standing deferral, same as chat/models)
 
 ---
 

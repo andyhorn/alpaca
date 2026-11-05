@@ -2,7 +2,7 @@
 title: "feat: Alpaca - Chat Feature Implementation (Phase 1)"
 type: feat
 date: 2026-11-04
-status: in-progress
+status: done
 ---
 
 # Alpaca - Chat Feature Implementation (Phase 1)
