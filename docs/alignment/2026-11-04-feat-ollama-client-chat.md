@@ -2,6 +2,7 @@
 title: "feat: Alpaca - Chat Feature Implementation (Phase 1)"
 type: feat
 date: 2026-11-04
+status: in-progress
 ---
 
 # Alpaca - Chat Feature Implementation (Phase 1)
@@ -102,12 +103,19 @@ features/chat/chat_domain/
 ```dart
 abstract interface class ChatRepository {
   Future<List<OllamaModel>> listModels();
-  Stream<ChatUpdate> sendMessage(String message, String modelName);
+  /// [history] carries the earlier turns so the model keeps context.
+  Stream<ChatUpdate> sendMessage({
+    required String message,
+    required String modelName,
+    List<Message> history = const [],
+    List<ToolCall>? toolCalls,
+  });
   Future<List<ChatSession>> getChatHistory();
   Future<void> saveChatSession(ChatSession session);
   Future<void> deleteChatSession(String sessionId);
   Future<void> clearChatHistory();
   Future<void> selectModel(String modelName);
+  Future<String?> getSelectedModel();
 }
 ```
 
@@ -165,39 +173,40 @@ features/chat/chat_presentation/
 │       │   │   └── chat_state.dart
 │       │   └── views/
 │       │       ├── views.dart     # Barrel
+│       │       ├── chat_screen.dart   # DI: builds the bloc from the repository
 │       │       ├── chat_view.dart
-│       │       ├── chat_screen.dart
 │       │       ├── chat_input.dart
 │       │       └── message_bubble.dart
 │       ├── model_selection/
-│       │   ├── bloc/
-│       │   │   └── model_selection_bloc.dart
 │       │   └── views/
 │       │       └── model_selector.dart
-│       ├── tools/
-│       │   ├── tools.dart         # Barrel
-│       │   ├── web_fetch/
-│       │   │   ├── web_fetch_bloc.dart
-│       │   │   └── web_fetch_widget.dart
-│       │   └── tool_executor.dart
-│       └── chat_presentation_module.dart  # DI module
+│       └── tools/                 # Sprint 3
+│           ├── web_fetch/
+│           │   ├── web_fetch_bloc.dart
+│           │   └── web_fetch_widget.dart
+│           └── tool_executor.dart
 └── pubspec.yaml
 ```
 
 **Bloc State:**
 ```dart
-sealed class ChatState {}
+enum ChatConversationStatus { starting, ready, sending, error }
 
-class ChatInitial extends ChatState {}
-class ChatLoading extends ChatState {}
-class ChatLoaded extends ChatState {
-  final ChatSession session;
+class ChatState {
+  final ChatConversationStatus status;
+  final List<OllamaModel> models;
+  final String? selectedModel;
   final List<Message> messages;
-}
-class ChatError extends ChatState {
-  final String message;
+  final String? error;
+
+  bool get isStarting;
+  bool get isSending;
+  bool get hasModels;
+  bool get canSend;
 }
 ```
+
+Events: `ChatStarted`, `ChatMessageSubmitted`, `ChatModelSelected`, `ChatCleared`, `ChatErrorDismissed`. The streamed response is folded into the last assistant message with `emit.forEach`, so no per-chunk events are needed.
 
 **Web Tool Integration:**
 ```dart
@@ -315,15 +324,15 @@ dev_dependencies:
 
 ### Sprint 2: Chat Screen
 5. **chat_presentation**
-   - ✅ ChatBloc with state management
-   - ⏳ ChatScreen with message list UI
-   - ⏳ ChatInput widget
-   - ⏳ MessageBubble component
+   - ✅ ChatBloc with state management (models, selection, streaming, errors)
+   - ✅ ChatScreen with message list UI
+   - ✅ ChatInput widget
+   - ✅ MessageBubble component
 
 6. **Navigation**
    - ✅ Route blueprint files using simple_routes annotations
-   - ⏳ Code generation with `dart run build_runner build`
-   - ⏳ Dependency injection setup
+   - ✅ Code generation with `dart run build_runner build`
+   - ✅ Dependency injection setup (`ChatScreen` builds the bloc from `ChatRepository`; app composition root supplies the repository)
 
 ### Sprint 3: Tools Integration
 7. **Web Tool**
@@ -334,19 +343,43 @@ dev_dependencies:
 
 ### Sprint 4: Polish
 8. **Model Selection**
-   - ⏳ List models from server
-   - ⏳ Select model per chat
+   - ✅ List models from server
+   - ✅ Select model per chat (app bar dropdown, choice persisted)
    - ⏳ Display model info
 
 9. **Error Handling**
-   - ⏳ Network error states
+   - ✅ Network error states (banner with dismiss + retry)
    - ⏳ Timeout handling
-   - ⏳ User-friendly error messages
+   - ⏳ User-friendly error messages (raw exception text is shown for now)
 
 10. **Testing**
-    - ⏳ Unit tests for domain models
-    - ⏳ Integration tests for repository
-    - ⏳ Widget tests for presentation
+    - ✅ Unit tests for domain models
+    - ✅ Integration tests for repository
+    - ✅ Widget tests for presentation (bloc + screen)
+
+---
+
+## Sprint 2 Changes (2026-11-04)
+
+**Domain**
+- `ChatRepository.sendMessage` gained `List<Message> history`. Without it every turn reached Ollama with no context, so replies ignored the conversation so far.
+- Added the `GetSelectedModel` use case so the bloc can restore the last model choice on startup.
+
+**Data**
+- `ChatRepositoryImpl.sendMessage` replays `history` as `ChatMessageDto`s before the new user message, in order, preserving each `Role`.
+
+**Presentation**
+- New package `features/chat/chat_presentation` (dependencies: `flutter_bloc`, `chat_domain`, `patch`, `uuid`). It has no dependency on `chat_data`; the repository arrives through `ChatScreen`.
+- `ChatBloc` handles model loading/selection, streaming via `emit.forEach` (stream errors become `ChatConversationStatus.error` while keeping partial content), clearing, and error dismissal.
+- `ChatScreen` is the feature's composition root: it builds the four use cases from the injected `ChatRepository` and dispatches `ChatStarted`.
+- Views: `ChatView` (app bar model dropdown + clear action, error banner, empty states, reversed message list so streaming follows the newest message), `ChatInput` (send on button or keyboard action), `MessageBubble` (role-labelled, user right / assistant left, inline progress while empty).
+- App wiring: `AppDependencies` now owns a `ChatRepository` built over the shared `OllamaClient`; the router renders `ChatScreen` at `chat`; the placeholder `chat_stub_view.dart` is removed.
+
+**Deliberately deferred**
+- Conversation persistence: `LocalStorage` stores a single session under one key and `saveChatSession` overwrites it, so the bloc keeps the session in memory and does not call `saveChatSession`. Fixing storage is a separate task.
+- Tool calls/`tools` UI (Sprint 3), request timeouts, and model detail display.
+
+**Tests:** 18 new tests in `chat_presentation` (bloc + widget), 2 added in `chat_domain`, 1 in `chat_data`.
 
 ---
 
@@ -354,16 +387,16 @@ dev_dependencies:
 
 **Phase 1 Complete when:**
 - [ ] App connects to Ollama server on LAN
-- [ ] List available models from server
-- [ ] User can select a model for chat
-- [ ] Send messages and receive streaming responses
+- [x] List available models from server
+- [x] User can select a model for chat
+- [x] Send messages and receive streaming responses
 - [ ] Web fetch tool works and results display in chat
-- [ ] Error states handled gracefully
-- [ ] Chat history cleared on demand
+- [ ] Error states handled gracefully (network failures are shown and retryable; timeouts and message wording are still raw)
+- [x] Chat history cleared on demand (in-memory conversation; persisted sessions are not yet written)
 - [ ] Works on web, iOS, and Android platforms
-- [ ] Unit tests pass
-- [ ] Widget tests pass
-- [ ] Integration tests pass
+- [x] Unit tests pass
+- [x] Widget tests pass
+- [x] Integration tests pass (repository behaviour over a fake HTTP client)
 
 ---
 
