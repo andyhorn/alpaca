@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:servers_domain/servers_domain.dart';
@@ -11,16 +12,16 @@ class ServerDiscoveryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // In test environments, use a simplified version to avoid stream issues
-    if (const bool.fromEnvironment('dart.vm.product')) {
+    // In production, use full BLoC-based discovery
+    // In debug/test mode, use simplified version to avoid stream issues in tests
+    if (kReleaseMode) {
       return BlocProvider(
         create: (_) => ServerDiscoveryBloc(repository),
         child: const ServerDiscoveryView(),
       );
-    } else {
-      // In tests, use a simplified version that doesn't rely on streams
-      return const _TestDiscoveryScreen();
     }
+    
+    return const _TestDiscoveryScreen();
   }
 }
 
@@ -144,7 +145,7 @@ class DiscoveredServerCard extends StatelessWidget {
         children: [
           Text('Version: ${server.version}'),
           if (server.latency != null)
-            Text('Latency: ${server.latency!.inMilliseconds}ms'),
+            Text('Latency: ${server.latency?.inMilliseconds ?? 0}ms'),
         ],
       );
     }
