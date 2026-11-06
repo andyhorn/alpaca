@@ -48,12 +48,4 @@ class ServerProfile {
       prompts: prompts ?? this.prompts,
     );
   }
-
-  /// Gets the effective system prompt for a specific model on this server.
-  ///
-  /// Returns the per-model prompt if configured, otherwise the global prompt,
-  /// or null if no prompt is configured.
-  String? getSystemPromptForModel(String modelName) {
-    return prompts.getPromptForModel(modelName);
-  }
 }

@@ -18,6 +18,6 @@ class GetSystemPromptForModel {
   Future<String?> call(String serverId, String modelName) async {
     final servers = await repository.listServers();
     final profile = servers.firstWhere((server) => server.id == serverId);
-    return profile.getSystemPromptForModel(modelName);
+    return profile.prompts.getPromptForModel(modelName);
   }
 }

@@ -8,8 +8,13 @@ import 'system_prompt_settings_state.dart';
 /// Manages system prompt configuration for a server.
 class SystemPromptSettingsBloc
     extends Bloc<SystemPromptSettingsEvent, SystemPromptSettingsState> {
+  /// The server whose prompts are edited.
   final String serverId;
+
+  /// Reads the saved prompts.
   final GetSystemPromptConfiguration getConfiguration;
+
+  /// Persists the edited prompts.
   final UpdateSystemPromptConfiguration updateConfiguration;
 
   SystemPromptSettingsBloc({
@@ -110,16 +115,17 @@ class SystemPromptSettingsBloc
       return;
     }
 
+    final saved = state.configuration;
     emit(state.copyWith(isSaving: true, error: const Clear()));
 
     try {
-      await updateConfiguration(serverId, state.configuration);
+      await updateConfiguration(serverId, saved);
 
       emit(
         state.copyWith(
           isSaving: false,
-          hasChanges: false,
-          originalConfiguration: state.configuration,
+          hasChanges: state.configuration != saved,
+          originalConfiguration: saved,
         ),
       );
     } catch (error) {

@@ -12,6 +12,7 @@ class SystemPromptSettingsLoaded extends SystemPromptSettingsEvent {
 class GlobalPromptChanged extends SystemPromptSettingsEvent {
   const GlobalPromptChanged(this.prompt);
 
+  /// The new prompt text; trimmed by the bloc, and a blank value clears it.
   final String prompt;
 }
 
@@ -19,7 +20,10 @@ class GlobalPromptChanged extends SystemPromptSettingsEvent {
 class ModelPromptChanged extends SystemPromptSettingsEvent {
   const ModelPromptChanged(this.modelName, this.prompt);
 
+  /// The model the prompt applies to.
   final String modelName;
+
+  /// The new prompt text; trimmed by the bloc, and a blank value removes it.
   final String prompt;
 }
 

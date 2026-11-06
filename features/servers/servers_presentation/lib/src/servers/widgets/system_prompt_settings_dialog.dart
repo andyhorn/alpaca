@@ -30,7 +30,10 @@ class SystemPromptSettingsDialog extends StatelessWidget {
     required this.serverId,
   });
 
+  /// Source of the saved prompts and where edits are persisted.
   final ServerRepository repository;
+
+  /// The server whose global prompt is edited.
   final String serverId;
 
   @override
@@ -153,6 +156,7 @@ class _SystemPromptSettingsBody extends StatelessWidget {
             TextField(
               controller: controller,
               onChanged: onChanged,
+              enabled: !state.isSaving,
               maxLines: 6,
               maxLength: SystemPromptConfiguration.maxPromptLength,
               decoration: const InputDecoration(

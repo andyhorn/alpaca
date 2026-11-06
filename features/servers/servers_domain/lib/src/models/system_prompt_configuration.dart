@@ -1,3 +1,4 @@
+import 'package:characters/characters.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:patch/patch.dart';
 
@@ -41,7 +42,8 @@ class SystemPromptConfiguration {
     );
   }
 
-  /// Maximum allowed length for any prompt (characters).
+  /// Maximum allowed length for any prompt, in user-perceived characters
+  /// (grapheme clusters), the unit Flutter's `TextField.maxLength` counts.
   ///
   /// This limit matches common LLM context limits and prevents excessively
   /// long prompts from consuming too much context.
@@ -51,8 +53,11 @@ class SystemPromptConfiguration {
   ///
   /// Returns true if all prompts (global and per-model) are valid.
   bool get isValid =>
-      (globalPrompt == null || globalPrompt!.length <= maxPromptLength) &&
-      modelPrompts.values.every((prompt) => prompt.length <= maxPromptLength);
+      (globalPrompt == null || _fits(globalPrompt!)) &&
+      modelPrompts.values.every(_fits);
+
+  static bool _fits(String prompt) =>
+      prompt.characters.length <= maxPromptLength;
 
   /// Gets the effective system prompt for a specific model.
   ///
@@ -84,9 +89,9 @@ class SystemPromptConfiguration {
 
   @override
   int get hashCode => Object.hash(
-        globalPrompt,
-        Object.hashAllUnordered(
-          modelPrompts.entries.map((e) => Object.hash(e.key, e.value)),
-        ),
-      );
+    globalPrompt,
+    Object.hashAllUnordered(
+      modelPrompts.entries.map((e) => Object.hash(e.key, e.value)),
+    ),
+  );
 }

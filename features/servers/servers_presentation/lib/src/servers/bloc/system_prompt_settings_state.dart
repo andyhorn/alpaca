@@ -31,6 +31,10 @@ class SystemPromptSettingsState extends Equatable {
   /// Whether there are unsaved changes.
   final bool hasChanges;
 
+  /// Returns a copy with the given fields replaced.
+  ///
+  /// [error] is a [Patch] because it is nullable: pass `Value(message)` to
+  /// set it and `Clear()` to remove it; leaving it out keeps the current value.
   SystemPromptSettingsState copyWith({
     bool? isLoading,
     bool? isSaving,

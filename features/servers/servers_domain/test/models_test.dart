@@ -93,6 +93,20 @@ void main() {
     });
   });
 
+  group('SystemPromptConfiguration.isValid', () {
+    test('counts user-perceived characters, not UTF-16 code units', () {
+      final fits = '😀' * SystemPromptConfiguration.maxPromptLength;
+      final tooLong = '😀' * (SystemPromptConfiguration.maxPromptLength + 1);
+
+      expect(SystemPromptConfiguration(globalPrompt: fits).isValid, isTrue);
+      expect(SystemPromptConfiguration(globalPrompt: tooLong).isValid, isFalse);
+      expect(
+        SystemPromptConfiguration(modelPrompts: {'llama3': tooLong}).isValid,
+        isFalse,
+      );
+    });
+  });
+
   group('SystemPromptConfiguration.copyWith', () {
     const config = SystemPromptConfiguration(
       globalPrompt: 'Be brief.',
