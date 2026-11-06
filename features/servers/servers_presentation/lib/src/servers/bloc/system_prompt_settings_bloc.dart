@@ -61,8 +61,9 @@ class SystemPromptSettingsBloc extends Bloc<
     GlobalPromptChanged event,
     Emitter<SystemPromptSettingsState> emit,
   ) {
+    final prompt = event.prompt.trim();
     final newConfig = state.configuration.copyWith(
-      globalPrompt: Value(event.prompt.isEmpty ? null : event.prompt),
+      globalPrompt: Value(prompt.isEmpty ? null : prompt),
     );
     emit(state.copyWith(
       configuration: newConfig,
@@ -75,11 +76,12 @@ class SystemPromptSettingsBloc extends Bloc<
     ModelPromptChanged event,
     Emitter<SystemPromptSettingsState> emit,
   ) {
+    final prompt = event.prompt.trim();
     final newModelPrompts = Map<String, String>.from(state.configuration.modelPrompts);
-    if (event.prompt.isEmpty) {
+    if (prompt.isEmpty) {
       newModelPrompts.remove(event.modelName);
     } else {
-      newModelPrompts[event.modelName] = event.prompt;
+      newModelPrompts[event.modelName] = prompt;
     }
 
     final newConfig = state.configuration.copyWith(

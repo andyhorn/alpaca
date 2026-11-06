@@ -69,6 +69,38 @@ void main() {
 
       expect(state.configuration.modelPrompts, isEmpty);
     });
+
+    test('trims the global prompt', () async {
+      await load();
+
+      bloc.add(const GlobalPromptChanged('  Be brief.\n'));
+      final state = await bloc.stream.firstWhere((state) => state.hasChanges);
+
+      expect(state.configuration.globalPrompt, equals('Be brief.'));
+    });
+
+    test('treats a whitespace-only global prompt as cleared', () async {
+      await load();
+      bloc.add(const GlobalPromptChanged('Be brief.'));
+      await bloc.stream.firstWhere((state) => state.hasChanges);
+
+      bloc.add(const GlobalPromptChanged('   \n '));
+      final state = await bloc.stream.firstWhere((state) => !state.hasChanges);
+
+      expect(state.configuration.globalPrompt, isNull);
+    });
+
+    test('trims a model prompt and removes a whitespace-only one', () async {
+      await load();
+
+      bloc.add(const ModelPromptChanged('llama3', '  Be formal. '));
+      final trimmed = await bloc.stream.firstWhere((state) => state.hasChanges);
+      expect(trimmed.configuration.modelPrompts, equals({'llama3': 'Be formal.'}));
+
+      bloc.add(const ModelPromptChanged('llama3', ' \t '));
+      final removed = await bloc.stream.firstWhere((state) => !state.hasChanges);
+      expect(removed.configuration.modelPrompts, isEmpty);
+    });
   });
 
   group('SystemPromptSettingsSaved', () {

@@ -111,6 +111,39 @@ void main() {
     });
   });
 
+  group('SystemPromptConfiguration.getPromptForModel', () {
+    test('prefers a non-blank per-model prompt', () {
+      const config = SystemPromptConfiguration(
+        globalPrompt: 'Global',
+        modelPrompts: {'llama3': 'Model'},
+      );
+
+      expect(config.getPromptForModel('llama3'), equals('Model'));
+      expect(config.getPromptForModel('qwen3'), equals('Global'));
+    });
+
+    test('falls back to the global prompt for a blank model prompt', () {
+      const config = SystemPromptConfiguration(
+        globalPrompt: 'Global',
+        modelPrompts: {'a': '', 'b': '   \n'},
+      );
+
+      expect(config.getPromptForModel('a'), equals('Global'));
+      expect(config.getPromptForModel('b'), equals('Global'));
+    });
+
+    test('returns null when the global prompt is null or blank', () {
+      const blankModel = SystemPromptConfiguration(
+        globalPrompt: '  ',
+        modelPrompts: {'a': ' '},
+      );
+
+      expect(const SystemPromptConfiguration().getPromptForModel('a'), isNull);
+      expect(blankModel.getPromptForModel('a'), isNull);
+      expect(blankModel.getPromptForModel('b'), isNull);
+    });
+  });
+
   group('ServerProfile.copyWith', () {
     test('keeps prompts when only the name changes', () {
       final profile = ServerProfile(

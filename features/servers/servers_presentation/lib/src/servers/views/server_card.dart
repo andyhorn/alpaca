@@ -15,6 +15,7 @@ class ServerCard extends StatelessWidget {
     required this.onTest,
     required this.onEdit,
     required this.onDelete,
+    this.onPrompts,
   });
 
   final ServerProfile server;
@@ -28,6 +29,9 @@ class ServerCard extends StatelessWidget {
   final VoidCallback onTest;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+
+  /// Opens the system prompt settings; the action is hidden when null.
+  final VoidCallback? onPrompts;
 
   @override
   Widget build(BuildContext context) {
@@ -68,6 +72,12 @@ class ServerCard extends StatelessWidget {
               icon: const Icon(Icons.refresh),
               onPressed: status.isChecking ? null : onTest,
             ),
+            if (onPrompts case final onPrompts?)
+              IconButton(
+                tooltip: 'System prompt',
+                icon: const Icon(Icons.chat_outlined),
+                onPressed: onPrompts,
+              ),
             IconButton(
               tooltip: 'Edit server',
               icon: const Icon(Icons.edit_outlined),
