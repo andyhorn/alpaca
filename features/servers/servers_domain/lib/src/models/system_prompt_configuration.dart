@@ -57,18 +57,20 @@ class SystemPromptConfiguration {
   /// Gets the effective system prompt for a specific model.
   ///
   /// Resolution order:
-  /// 1. Per-model prompt (if configured)
-  /// 2. Global prompt (if configured)
+  /// 1. Per-model prompt (if configured and not blank)
+  /// 2. Global prompt (if configured and not blank)
   /// 3. null (no prompt configured)
   ///
-  /// Returns null if no prompt is configured for the model or globally.
+  /// A blank (empty or whitespace-only) prompt counts as unset, so a blank
+  /// per-model entry never shadows the global prompt.
   String? getPromptForModel(String modelName) {
-    // Per-model takes precedence
-    if (modelPrompts.containsKey(modelName)) {
-      return modelPrompts[modelName];
+    final modelPrompt = modelPrompts[modelName];
+    if (modelPrompt != null && modelPrompt.trim().isNotEmpty) {
+      return modelPrompt;
     }
-    // Fall back to global
-    return globalPrompt;
+    final global = globalPrompt;
+    if (global != null && global.trim().isNotEmpty) return global;
+    return null;
   }
 
   @override
