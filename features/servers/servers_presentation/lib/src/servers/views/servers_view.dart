@@ -16,6 +16,7 @@ class ServersView extends StatelessWidget {
     required this.testConnection,
     required this.repository,
     this.footer,
+    this.onOpenPrompts,
   });
 
   /// Pings the Ollama server at [url]; powers the edit dialog's inline
@@ -26,6 +27,11 @@ class ServersView extends StatelessWidget {
   final ServerRepository repository;
 
   final Widget? footer;
+
+  /// Opens the system prompt settings for a server id; null hides the
+  /// action. The profile list is reloaded after the returned future
+  /// completes.
+  final Future<void> Function(String serverId)? onOpenPrompts;
 
   @override
   Widget build(BuildContext context) {
@@ -99,6 +105,9 @@ class ServersView extends StatelessWidget {
           onTest: () => bloc.add(ServerTestRequested(server.id)),
           onEdit: () => _showEditDialog(context, server: server),
           onDelete: () => _confirmDelete(context, bloc, server),
+          onPrompts: onOpenPrompts == null
+              ? null
+              : () => _openPrompts(bloc, server.id),
         );
       },
     );
@@ -118,6 +127,11 @@ class ServersView extends StatelessWidget {
             .add(ServerSubmitted(id: server?.id, name: name, url: url));
       },
     );
+  }
+
+  Future<void> _openPrompts(ServersBloc bloc, String serverId) async {
+    await onOpenPrompts!(serverId);
+    if (!bloc.isClosed) bloc.add(const ServersLoadRequested());
   }
 
   Future<void> _confirmDelete(

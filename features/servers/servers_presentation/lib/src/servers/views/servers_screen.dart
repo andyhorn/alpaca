@@ -17,6 +17,7 @@ class ServersScreen extends StatelessWidget {
     required this.repository,
     required this.onActiveChanged,
     this.footer,
+    this.onOpenPrompts,
   });
 
   final ServerRepository repository;
@@ -28,6 +29,11 @@ class ServersScreen extends StatelessWidget {
   /// An optional widget rendered below the profile list (S11: the app
   /// injects the web-only proxy editor here).
   final Widget? footer;
+
+  /// Opens the system prompt settings for a server id. When null, cards
+  /// hide the action. The servers list is reloaded once the future
+  /// completes.
+  final Future<void> Function(String serverId)? onOpenPrompts;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +57,7 @@ class ServersScreen extends StatelessWidget {
           testConnection: testServerConnection.call,
           repository: repository,
           footer: footer,
+          onOpenPrompts: onOpenPrompts,
         ),
       ),
     );

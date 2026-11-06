@@ -32,8 +32,9 @@ void main() {
     return fake;
   }
 
-  testWidgets('lists profiles with the active marker and status lines',
-      (tester) async {
+  testWidgets('lists profiles with the active marker and status lines', (
+    tester,
+  ) async {
     await pumpServers(tester);
 
     expect(find.text('Local'), findsOneWidget);
@@ -48,8 +49,9 @@ void main() {
     expect(find.text('Add server'), findsOneWidget);
   });
 
-  testWidgets('shows the client message for an unreachable server',
-      (tester) async {
+  testWidgets('shows the client message for an unreachable server', (
+    tester,
+  ) async {
     final fake = FakeServerRepository();
     fake.testResultsByURL['http://192.168.1.10:11434'] = ConnectionTest.failure(
       'Failed to reach Ollama server at http://192.168.1.10:11434',
@@ -76,8 +78,9 @@ void main() {
     expect(fake.testedUrls, ['http://localhost:11434']);
   });
 
-  testWidgets('adds a server through the dialog, with an inline test',
-      (tester) async {
+  testWidgets('adds a server through the dialog, with an inline test', (
+    tester,
+  ) async {
     final fake = await pumpServers(tester);
 
     await tester.tap(find.text('Add server'));
@@ -123,7 +126,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Enter an absolute http(s) address, e.g. http://localhost:11434'),
+      find.text(
+        'Enter an absolute http(s) address, e.g. http://localhost:11434',
+      ),
       findsOneWidget,
     );
     // The dialog is still open and nothing was saved.
@@ -131,8 +136,9 @@ void main() {
     expect(fake.servers, hasLength(2));
   });
 
-  testWidgets('deletes a server through the confirmation dialog',
-      (tester) async {
+  testWidgets('deletes a server through the confirmation dialog', (
+    tester,
+  ) async {
     final fake = await pumpServers(tester);
 
     await tester.tap(find.byIcon(Icons.delete_outline).last);
@@ -154,9 +160,7 @@ void main() {
     expect(fake.deletedIds, ['lan']);
   });
 
-  testWidgets('activates a server and fires onActiveChanged', (
-    tester,
-  ) async {
+  testWidgets('activates a server and fires onActiveChanged', (tester) async {
     var changed = 0;
     await pumpServers(tester, onActiveChanged: () => changed++);
 
@@ -180,10 +184,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(
-        of: lanCard,
-        matching: find.byIcon(Icons.check_circle),
-      ),
+      find.descendant(of: lanCard, matching: find.byIcon(Icons.check_circle)),
       findsOneWidget,
     );
     expect(
@@ -258,8 +259,9 @@ void main() {
     expect(fake.servers.first.name, 'Local');
   });
 
-  testWidgets('editing the active profile URL requests a dependency reload',
-      (tester) async {
+  testWidgets('editing the active profile URL requests a dependency reload', (
+    tester,
+  ) async {
     var changed = 0;
     await pumpServers(tester, onActiveChanged: () => changed++);
     expect(changed, 0);
@@ -278,8 +280,9 @@ void main() {
     expect(changed, 1);
   });
 
-  testWidgets('shows the checking state while a retest is in flight',
-      (tester) async {
+  testWidgets('shows the checking state while a retest is in flight', (
+    tester,
+  ) async {
     final fake = await pumpServers(tester);
     final held = Completer<ConnectionTest>();
     fake.heldTest = held;
@@ -311,17 +314,15 @@ void main() {
     expect(find.text('Testing…'), findsNothing);
   });
 
-  testWidgets('shows the error banner and Retry re-dispatches the load',
-      (tester) async {
+  testWidgets('shows the error banner and Retry re-dispatches the load', (
+    tester,
+  ) async {
     final fake = FakeServerRepository();
     fake.listError = StateError('prefs unavailable');
 
     await tester.pumpWidget(
       MaterialApp(
-        home: ServersScreen(
-          repository: fake,
-          onActiveChanged: () {},
-        ),
+        home: ServersScreen(repository: fake, onActiveChanged: () {}),
       ),
     );
     await tester.pump();
@@ -339,5 +340,87 @@ void main() {
 
     expect(find.text('Local'), findsOneWidget);
     expect(find.text('Retry'), findsNothing);
+  });
+
+  group('system prompt action', () {
+    testWidgets('is hidden when onOpenPrompts is not provided', (tester) async {
+      await pumpServers(tester);
+
+      expect(find.byTooltip('System prompt'), findsNothing);
+    });
+
+    testWidgets('reloads the servers after onOpenPrompts completes', (
+      tester,
+    ) async {
+      final fake = FakeServerRepository();
+      final opened = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ServersScreen(
+            repository: fake,
+            onActiveChanged: () {},
+            onOpenPrompts: (serverId) async {
+              opened.add(serverId);
+              fake.servers[0] = fake.servers[0].copyWith(name: 'Reloaded');
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Local'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('System prompt').first);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(opened, equals(['local']));
+      expect(find.text('Reloaded'), findsOneWidget);
+      expect(find.text('Local'), findsNothing);
+    });
+  });
+
+  group('ServerCard', () {
+    Future<void> pumpCard(WidgetTester tester, {VoidCallback? onPrompts}) {
+      return tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ServerCard(
+              server: ServerProfile(
+                id: 'a',
+                name: 'Box',
+                url: 'http://box:11434',
+                addedAt: DateTime.utc(2026, 11, 5),
+              ),
+              status: ConnectionStatus.checking,
+              isActive: false,
+              isDeleting: false,
+              onActivate: () {},
+              onTest: () {},
+              onEdit: () {},
+              onDelete: () {},
+              onPrompts: onPrompts,
+            ),
+          ),
+        ),
+      );
+    }
+
+    testWidgets('shows no prompts action without onPrompts', (tester) async {
+      await pumpCard(tester);
+
+      expect(find.byTooltip('System prompt'), findsNothing);
+    });
+
+    testWidgets('shows the prompts action and fires onPrompts', (tester) async {
+      var fired = 0;
+      await pumpCard(tester, onPrompts: () => fired++);
+
+      await tester.tap(find.byTooltip('System prompt'));
+
+      expect(fired, equals(1));
+    });
   });
 }
