@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:patch/patch.dart';
 import 'package:servers_domain/servers_domain.dart';
+import 'package:utils/utils.dart';
 
 import 'servers_event.dart';
 import 'servers_state.dart';
@@ -54,15 +55,19 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
       );
       await _testAll(emit);
     } catch (error) {
-      emit(state.copyWith(isLoading: false, error: Value(_describe(error))));
+      emit(
+        state.copyWith(
+          isLoading: false,
+          error: Value(describeBackendError(error)),
+        ),
+      );
     }
   }
 
   /// Runs a connection test for every profile concurrently (S8).
   Future<void> _testAll(Emitter<ServersState> emit) async {
     await Future.wait([
-      for (final server in state.servers)
-        _runTest(server.id, server.url, emit),
+      for (final server in state.servers) _runTest(server.id, server.url, emit),
     ]);
   }
 
@@ -97,7 +102,9 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
   ) async {
     try {
       final result = await testServerConnection(url);
-      emit(state.copyWith(statuses: _withStatus(id, ConnectionStatus.of(result))));
+      emit(
+        state.copyWith(statuses: _withStatus(id, ConnectionStatus.of(result))),
+      );
     } catch (error) {
       // The repository maps connection failures into [ConnectionTest];
       // anything that reaches here is unexpected and still must land in a
@@ -106,7 +113,9 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
         state.copyWith(
           statuses: _withStatus(
             id,
-            ConnectionStatus.of(ConnectionTest.failure(_describe(error))),
+            ConnectionStatus.of(
+              ConnectionTest.failure(describeBackendError(error)),
+            ),
           ),
         ),
       );
@@ -146,10 +155,14 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
     try {
       final id = event.id;
       if (id case final idToEdit?) {
-        final index = state.servers.indexWhere((server) => server.id == idToEdit);
+        final index = state.servers.indexWhere(
+          (server) => server.id == idToEdit,
+        );
         if (index >= 0) {
-          final updated =
-              state.servers[index].copyWith(name: event.name, url: event.url);
+          final updated = state.servers[index].copyWith(
+            name: event.name,
+            url: event.url,
+          );
           await updateServer(updated);
           emit(
             state.copyWith(
@@ -164,8 +177,7 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
           await _runTest(idToEdit, event.url, emit);
         }
       } else {
-        final created =
-            await addServer(name: event.name, url: event.url);
+        final created = await addServer(name: event.name, url: event.url);
         emit(
           state.copyWith(
             servers: [...state.servers, created],
@@ -178,7 +190,7 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
       emit(
         state.copyWith(
           isSaving: false,
-          error: Value(_describe(error)),
+          error: Value(describeBackendError(error)),
         ),
       );
       return;
@@ -219,7 +231,7 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
       emit(
         state.copyWith(
           deletingId: const Value(null),
-          error: Value(_describe(error)),
+          error: Value(describeBackendError(error)),
         ),
       );
     }
@@ -233,19 +245,9 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
     if (!state.servers.any((server) => server.id == event.id)) return;
     try {
       await setActiveServer(event.id);
-      emit(
-        state.copyWith(activeId: Value(event.id), error: const Value(null)),
-      );
+      emit(state.copyWith(activeId: Value(event.id), error: const Value(null)));
     } catch (error) {
-      emit(state.copyWith(error: Value(_describe(error))));
+      emit(state.copyWith(error: Value(describeBackendError(error))));
     }
-  }
-
-  /// Failure copy for profile operations. Connection-test failures never
-  /// reach the bloc: the repository maps them into [ConnectionTest] and the
-  /// UI shows that message as-is (S9).
-  static String _describe(Object error) {
-    final message = error.toString().trim();
-    return message.isEmpty ? 'Something went wrong. Try again.' : message;
   }
 }

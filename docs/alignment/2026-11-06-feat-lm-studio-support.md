@@ -90,7 +90,7 @@ Everything here was observed live unless marked otherwise. The docs do not cover
 
 ## Bugs This Work Fixes Along the Way
 
-- `getVersion` on a server that answers 200 without a version throws `TypeError` (reproduced by running the current client against the real server; output in the planning findings). `testConnection` catches only `OllamaException`, so it escapes.
+- `getVersion` on a server that answers 200 without a version throws `TypeError` (reproduced by running the current client against the real server: `_TypeError: type 'Null' is not a subtype of type 'String' in type cast`). `testConnection` catches only `OllamaException`, so it escapes.
 - `selected_model` is one key shared by all servers (`chat_repository_impl.dart`).
 
 ---

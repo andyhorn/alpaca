@@ -48,17 +48,17 @@ class ModelDetails {
 class OllamaModel {
   final String name;
   final String model;
-  final DateTime modifiedAt;
+  final DateTime? modifiedAt;
   final int size;
-  final String digest;
+  final String? digest;
   final ModelDetails? details;
 
   const OllamaModel({
     required this.name,
     required this.model,
-    required this.modifiedAt,
+    this.modifiedAt,
     required this.size,
-    required this.digest,
+    this.digest,
     this.details,
   });
 
@@ -69,17 +69,17 @@ class OllamaModel {
   OllamaModel copyWith({
     String? name,
     String? model,
-    DateTime? modifiedAt,
+    Patch<DateTime?> modifiedAt = const Unchanged(),
     int? size,
-    String? digest,
+    Patch<String?> digest = const Unchanged(),
     Patch<ModelDetails?> details = const Unchanged(),
   }) {
     return OllamaModel(
       name: name ?? this.name,
       model: model ?? this.model,
-      modifiedAt: modifiedAt ?? this.modifiedAt,
+      modifiedAt: modifiedAt.resolve(this.modifiedAt),
       size: size ?? this.size,
-      digest: digest ?? this.digest,
+      digest: digest.resolve(this.digest),
       details: details.resolve(this.details),
     );
   }

@@ -65,8 +65,32 @@ class OllamaClient {
   Future<OllamaVersionDto> getVersion() async {
     final response = await _guard(() => _client.get(_uri('/api/version')));
     _ensureSuccess(response);
-    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-    return OllamaVersionDto.fromJson(decoded);
+    return _parseVersion(response.body);
+  }
+
+  /// Other servers can answer `/api/version` with 200 and no version: LM
+  /// Studio sends `{"error":...}` there.
+  OllamaVersionDto _parseVersion(String body) {
+    final decoded = _tryDecode(body);
+    if (decoded
+        case {'version': final String version} &&
+            final Map<String, dynamic> json
+        when version.isNotEmpty) {
+      return OllamaVersionDto.fromJson(json);
+    }
+    throw const OllamaApiException(
+      'The server did not answer like Ollama. It may be a different kind of '
+      'server, such as LM Studio.',
+      statusCode: 200,
+    );
+  }
+
+  Object? _tryDecode(String body) {
+    try {
+      return jsonDecode(body);
+    } on FormatException {
+      return null;
+    }
   }
 
   /// Deletes a model from the server (`DELETE /api/delete`).
@@ -92,17 +116,13 @@ class OllamaClient {
   Stream<PullProgressDto> pullModel(String model) {
     final request = PullRequestDto(model: model);
     return _firstEventTimeout(
-      _streamNdjson(
-        '/api/pull',
-        jsonEncode(request.toJson()),
-        (json) {
-          final progress = PullProgressDto.fromJson(json);
-          if (progress.error case final error?) {
-            throw OllamaApiException(error);
-          }
-          return progress;
-        },
-      ),
+      _streamNdjson('/api/pull', jsonEncode(request.toJson()), (json) {
+        final progress = PullProgressDto.fromJson(json);
+        if (progress.error case final error?) {
+          throw OllamaApiException(error);
+        }
+        return progress;
+      }),
       firstChunkTimeout,
     );
   }
@@ -307,13 +327,10 @@ class OllamaClient {
     void Function([Object? error]) finish,
     bool Function() isDone,
   ) async {
-    final request = http.AbortableRequest(
-      'POST',
-      _uri(path),
-      abortTrigger: abortTrigger,
-    )
-      ..headers.addAll(_jsonHeaders)
-      ..body = body;
+    final request =
+        http.AbortableRequest('POST', _uri(path), abortTrigger: abortTrigger)
+          ..headers.addAll(_jsonHeaders)
+          ..body = body;
 
     http.StreamedResponse streamedResponse;
     try {

@@ -15,7 +15,7 @@ class ServerEditDialog extends StatefulWidget {
   /// The profile being edited; null when adding a new one.
   final ServerProfile? profile;
 
-  /// Pings the Ollama server at [url] for the inline test.
+  /// Pings the server at [url] for the inline test.
   final Future<ConnectionTest> Function(String url) onTest;
 
   /// Called with the validated name/URL when the user saves.
@@ -120,6 +120,7 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final result = _lastResult;
+    final backendType = widget.profile?.backendType ?? .ollama;
     return AlertDialog(
       title: Text(widget.profile == null ? 'Add server' : 'Edit server'),
       content: SingleChildScrollView(
@@ -143,8 +144,8 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
               key: const Key('server-url-field'),
               controller: _urlController,
               decoration: InputDecoration(
-                labelText: 'Ollama server URL',
-                hintText: 'http://localhost:11434',
+                labelText: 'Server URL',
+                hintText: backendType.defaultUrl,
                 errorText: _urlError,
               ),
               keyboardType: TextInputType.url,
@@ -180,7 +181,7 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      'Ollama ${test.version} · '
+                      '${backendType.label} ${test.version} · '
                       '${test.latency?.inMilliseconds ?? 0} ms',
                     ),
                   ],

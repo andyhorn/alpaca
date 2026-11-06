@@ -44,6 +44,59 @@ void main() {
       expect(restored.size, equals(5678));
     });
 
+    test('copyWith leaves modifiedAt and digest unchanged by default', () {
+      final model = OllamaModel(
+        name: 'llama3',
+        model: 'llama3:latest',
+        modifiedAt: DateTime.utc(2026, 3, 4),
+        size: 1234,
+        digest: 'abc',
+      );
+
+      final updated = model.copyWith(size: 9999);
+
+      expect(updated.modifiedAt, equals(model.modifiedAt));
+      expect(updated.digest, equals('abc'));
+    });
+
+    test('copyWith can replace and clear modifiedAt and digest', () {
+      final model = OllamaModel(
+        name: 'llama3',
+        model: 'llama3:latest',
+        modifiedAt: DateTime.utc(2026, 3, 4),
+        size: 1234,
+        digest: 'abc',
+      );
+      final replacement = DateTime.utc(2026, 3, 5);
+
+      final replaced = model.copyWith(
+        modifiedAt: Value(replacement),
+        digest: const Value('def'),
+      );
+      final cleared = model.copyWith(
+        modifiedAt: const Clear(),
+        digest: const Clear(),
+      );
+
+      expect(replaced.modifiedAt, equals(replacement));
+      expect(replaced.digest, equals('def'));
+      expect(cleared.modifiedAt, isNull);
+      expect(cleared.digest, isNull);
+    });
+
+    test('round-trips a model with no date or digest', () {
+      const model = OllamaModel(
+        name: 'qwen',
+        model: 'qwen',
+        size: 1234,
+      );
+
+      final restored = OllamaModel.fromJson(model.toJson());
+
+      expect(restored.modifiedAt, isNull);
+      expect(restored.digest, isNull);
+    });
+
     test('copyWith updates non-nullable fields', () {
       final model = OllamaModel(
         name: 'llama3',

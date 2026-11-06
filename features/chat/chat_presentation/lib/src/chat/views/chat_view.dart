@@ -76,8 +76,7 @@ class ChatView extends StatelessWidget {
       return const _EmptyState(
         icon: Icons.dns_outlined,
         title: 'No models found',
-        message:
-            'Start an Ollama server and add a model, then retry to load them.',
+        message: 'Start your server and add a model, then retry to load them.',
       );
     }
     if (state.messages.isEmpty) {

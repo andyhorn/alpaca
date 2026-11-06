@@ -19,7 +19,7 @@ class ServersView extends StatelessWidget {
     this.onOpenPrompts,
   });
 
-  /// Pings the Ollama server at [url]; powers the edit dialog's inline
+  /// Pings the server at [url]; powers the edit dialog's inline
   /// test.
   final Future<ConnectionTest> Function(String url) testConnection;
   
@@ -87,7 +87,7 @@ class ServersView extends StatelessWidget {
       return const _EmptyState(
         icon: Icons.dns_outlined,
         title: 'No servers yet',
-        message: 'Add an Ollama server to get started.',
+        message: 'Add a server to get started.',
       );
     }
     return ListView.builder(

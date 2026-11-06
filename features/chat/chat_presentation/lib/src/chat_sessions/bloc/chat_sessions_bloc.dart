@@ -1,8 +1,8 @@
 import 'package:chat_domain/chat_domain.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:patch/patch.dart';
+import 'package:utils/utils.dart';
 
-import '../../describe_ollama_error.dart';
 import 'chat_sessions_event.dart';
 import 'chat_sessions_state.dart';
 
@@ -33,7 +33,7 @@ class ChatSessionsBloc extends Bloc<ChatSessionsEvent, ChatSessionsState> {
       emit(
         state.copyWith(
           isLoading: false,
-          error: Value(describeOllamaError(error)),
+          error: Value(describeBackendError(error)),
         ),
       );
     }
@@ -60,7 +60,7 @@ class ChatSessionsBloc extends Bloc<ChatSessionsEvent, ChatSessionsState> {
       emit(
         state.copyWith(
           deletingId: const Value(null),
-          error: Value(describeOllamaError(error)),
+          error: Value(describeBackendError(error)),
         ),
       );
     }

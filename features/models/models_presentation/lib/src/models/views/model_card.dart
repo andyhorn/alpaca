@@ -71,12 +71,15 @@ class ModelCard extends StatelessWidget {
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
-  /// "4.0 GB · updated 2026-11-01".
+  /// "4.0 GB · updated 2026-11-01", or "4.0 GB" with no date.
   String get _metaLine {
-    final modified = model.modifiedAt.toLocal();
-    final month = modified.month.toString().padLeft(2, '0');
-    final day = modified.day.toString().padLeft(2, '0');
-    final date = '${modified.year}-$month-$day';
-    return '${formatByteSize(model.size)} · updated $date';
+    final size = formatByteSize(model.size);
+    if (model.modifiedAt?.toLocal() case final modified?) {
+      final month = modified.month.toString().padLeft(2, '0');
+      final day = modified.day.toString().padLeft(2, '0');
+      final date = '${modified.year}-$month-$day';
+      return '$size · updated $date';
+    }
+    return size;
   }
 }

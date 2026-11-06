@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:models_domain/models_domain.dart';
-import 'package:ollama_client/ollama_client.dart';
 import 'package:patch/patch.dart';
+import 'package:utils/utils.dart';
 
 import 'models_event.dart';
 import 'models_state.dart';
@@ -46,15 +46,15 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
       emit(state.copyWith(isLoading: false, models: models));
     } catch (error) {
       emit(
-        state.copyWith(isLoading: false, error: Value(_describe(error))),
+        state.copyWith(
+          isLoading: false,
+          error: Value(describeBackendError(error)),
+        ),
       );
     }
   }
 
-  void _onSearchChanged(
-    ModelsSearchChanged event,
-    Emitter<ModelsState> emit,
-  ) {
+  void _onSearchChanged(ModelsSearchChanged event, Emitter<ModelsState> emit) {
     emit(state.copyWith(query: event.query));
   }
 
@@ -94,7 +94,7 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
         emit(
           state.copyWith(
             activePull: const Value(null),
-            error: Value(_describe(error)),
+            error: Value(describeBackendError(error)),
           ),
         );
       },
@@ -148,7 +148,7 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
       emit(
         state.copyWith(
           deletingModel: const Value(null),
-          error: Value(_describe(error)),
+          error: Value(describeBackendError(error)),
         ),
       );
     }
@@ -158,24 +158,5 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
   Future<void> close() {
     _pullSubscription?.cancel();
     return super.close();
-  }
-
-  /// Maps failures to what the user should do about them. Server-provided
-  /// API errors are shown as-is: they are usually actionable ("model 'x' not
-  /// found, try pulling it first").
-  static String _describe(Object error) {
-    if (error is OllamaNetworkException) {
-      return 'Could not reach the Ollama server. Check that it is running '
-          'and that the server URL in settings is correct.';
-    }
-    if (error is OllamaApiException) {
-      final detail = error.message.trim();
-      return detail.isNotEmpty ? detail : 'The server returned an error.';
-    }
-    if (error is TimeoutException) {
-      return 'The server took too long to respond.';
-    }
-    final message = error.toString().trim();
-    return message.isEmpty ? 'Something went wrong.' : message;
   }
 }

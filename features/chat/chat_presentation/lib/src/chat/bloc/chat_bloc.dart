@@ -1,8 +1,8 @@
 import 'package:chat_domain/chat_domain.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:patch/patch.dart';
+import 'package:utils/utils.dart';
 
-import '../../describe_ollama_error.dart';
 import 'chat_event.dart';
 import 'chat_state.dart';
 
@@ -105,7 +105,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       emit(
         state.copyWith(
           status: ChatConversationStatus.error,
-          error: Value(describeOllamaError(error)),
+          error: Value(describeBackendError(error)),
         ),
       );
     }
@@ -179,7 +179,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       onData: _applyUpdate,
       onError: (error, stackTrace) => state.copyWith(
         status: ChatConversationStatus.error,
-        error: Value(describeOllamaError(error)),
+        error: Value(describeBackendError(error)),
       ),
     );
     if (state.status == ChatConversationStatus.sending) {
@@ -324,7 +324,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     try {
       await selectModel(event.modelName);
     } catch (error) {
-      emit(state.copyWith(error: Value(describeOllamaError(error))));
+      emit(state.copyWith(error: Value(describeBackendError(error))));
     }
   }
 

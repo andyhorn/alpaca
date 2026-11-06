@@ -15,6 +15,8 @@ dependencies:
   equatable: ^2.0.5
   servers_domain:
     path: ../servers_domain
+  utils:
+    path: ../../../shared/utils
 
 dev_dependencies:
   flutter_test:

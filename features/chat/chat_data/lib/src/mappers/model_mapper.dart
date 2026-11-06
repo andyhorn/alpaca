@@ -22,24 +22,4 @@ class ModelMapper {
       ),
     );
   }
-
-  api.OllamaModelDto toApiModel(domain.OllamaModel model) {
-    return api.OllamaModelDto(
-      name: model.name,
-      model: model.model,
-      modifiedAt: model.modifiedAt,
-      size: model.size,
-      digest: model.digest,
-      details: model.details.map(
-        (details) => api.ModelDetailsDto(
-          parentModel: details.parentModel,
-          format: details.format,
-          family: details.family,
-          families: details.families,
-          parameterSize: details.parameterSize,
-          quantizationLevel: details.quantizationLevel,
-        ),
-      ),
-    );
-  }
 }

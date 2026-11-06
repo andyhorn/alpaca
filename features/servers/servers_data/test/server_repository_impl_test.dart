@@ -406,6 +406,19 @@ void main() {
       expect(result.latency, isNull);
     });
 
+    test('reports a 200 without a version as a readable failure', () async {
+      final repository = await _createRepository(
+        httpClient: MockClient(
+          (_) async => http.Response('{"error":"Unexpected endpoint"}', 200),
+        ),
+      );
+
+      final result = await repository.testConnection('http://localhost:1234');
+
+      expect(result.reachable, isFalse);
+      expect(result.error, contains('did not answer like Ollama'));
+    });
+
     test('reports API errors with the server message', () async {
       final repository = await _createRepository(
         httpClient: MockClient(

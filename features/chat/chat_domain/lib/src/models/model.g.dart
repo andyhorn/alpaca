@@ -30,9 +30,11 @@ Map<String, dynamic> _$ModelDetailsToJson(ModelDetails instance) =>
 OllamaModel _$OllamaModelFromJson(Map<String, dynamic> json) => OllamaModel(
   name: json['name'] as String,
   model: json['model'] as String,
-  modifiedAt: DateTime.parse(json['modifiedAt'] as String),
+  modifiedAt: json['modifiedAt'] == null
+      ? null
+      : DateTime.parse(json['modifiedAt'] as String),
   size: (json['size'] as num).toInt(),
-  digest: json['digest'] as String,
+  digest: json['digest'] as String?,
   details: json['details'] == null
       ? null
       : ModelDetails.fromJson(json['details'] as Map<String, dynamic>),
@@ -42,7 +44,7 @@ Map<String, dynamic> _$OllamaModelToJson(OllamaModel instance) =>
     <String, dynamic>{
       'name': instance.name,
       'model': instance.model,
-      'modifiedAt': instance.modifiedAt.toIso8601String(),
+      'modifiedAt': instance.modifiedAt?.toIso8601String(),
       'size': instance.size,
       'digest': instance.digest,
       'details': instance.details?.toJson(),

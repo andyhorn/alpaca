@@ -35,7 +35,7 @@ class HomeView extends StatelessWidget {
           ),
           _FeatureTile(
             title: 'Servers',
-            subtitle: 'Manage Ollama connections',
+            subtitle: 'Manage server connections',
             onTap: () => go(context, const ServersRoute()),
           ),
         ],

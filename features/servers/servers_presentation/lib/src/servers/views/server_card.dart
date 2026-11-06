@@ -61,7 +61,7 @@ class ServerCard extends StatelessWidget {
           children: [
             Text(server.url, style: urlStyle, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 4),
-            _StatusLine(status: status),
+            _StatusLine(status: status, backendLabel: server.backendType.label),
           ],
         ),
         trailing: Row(
@@ -131,9 +131,10 @@ class _ActiveChip extends StatelessWidget {
 /// "Ollama 0.40.11 · 23 ms" on success, the client's own message on failure,
 /// and a spinner while checking (S9: no third copy of the error text).
 class _StatusLine extends StatelessWidget {
-  const _StatusLine({required this.status});
+  const _StatusLine({required this.status, required this.backendLabel});
 
   final ConnectionStatus status;
+  final String backendLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -169,7 +170,10 @@ class _StatusLine extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Expanded(
-            child: Text('Ollama ${test.version} · $latency ms', style: style),
+            child: Text(
+              '$backendLabel ${test.version} · $latency ms',
+              style: style,
+            ),
           ),
         ],
       );

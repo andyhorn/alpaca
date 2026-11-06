@@ -31,6 +31,26 @@ void main() {
     return fake;
   }
 
+  testWidgets('leaves out the updated date when a model has none', (
+    tester,
+  ) async {
+    await pumpModels(
+      tester,
+      repository: FakeModelRepository(
+        models: [
+          const OllamaModel(
+            name: 'qwen',
+            model: 'qwen',
+            size: 4 * 1024 * 1024 * 1024,
+          ),
+        ],
+      ),
+    );
+
+    expect(find.text('4.0 GB'), findsOneWidget);
+    expect(find.textContaining('updated'), findsNothing);
+  });
+
   testWidgets('lists models with their details', (tester) async {
     await pumpModels(tester);
 
