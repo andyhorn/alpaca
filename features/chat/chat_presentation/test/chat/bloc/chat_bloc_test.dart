@@ -689,4 +689,62 @@ void main() {
       expect(bloc.state.status, ChatConversationStatus.ready);
     });
   });
+
+  group('system prompt', () {
+    ChatBloc blocWith(Future<String?> Function(String modelName)? resolver) {
+      final created = ChatBloc(
+        sessionId: sessionId,
+        listModels: ListModels(repository),
+        sendMessage: SendMessage(repository),
+        selectModel: SelectModel(repository),
+        getSelectedModel: GetSelectedModel(repository),
+        saveSession: SaveChatSession(repository),
+        getChatSession: GetChatSession(repository),
+        resolveSystemPrompt: resolver,
+      );
+      addTearDown(created.close);
+      return created;
+    }
+
+    Future<void> sendHi(ChatBloc target) async {
+      target.add(const ChatStarted());
+      await target.stream.firstWhere(
+        (state) => state.status == ChatConversationStatus.ready,
+      );
+      target.add(const ChatMessageSubmitted('Hi'));
+      await target.stream.firstWhere(
+        (state) => state.messages.length == 2 && !state.isSending,
+      );
+    }
+
+    test('passes the resolver result for the selected model', () async {
+      final requestedModels = <String>[];
+      final target = blocWith((modelName) async {
+        requestedModels.add(modelName);
+        return 'Be brief.';
+      });
+
+      await sendHi(target);
+
+      expect(requestedModels, ['mistral']);
+      expect(repository.sendCalls.single.systemPrompt, 'Be brief.');
+    });
+
+    test('sends no prompt when no resolver is given', () async {
+      await sendHi(blocWith(null));
+
+      expect(repository.sendCalls.single.systemPrompt, isNull);
+    });
+
+    test('still sends without a prompt when the resolver throws', () async {
+      final target = blocWith((modelName) async => throw StateError('boom'));
+
+      await sendHi(target);
+
+      expect(repository.sendCalls, hasLength(1));
+      expect(repository.sendCalls.single.systemPrompt, isNull);
+      expect(target.state.status, ChatConversationStatus.ready);
+      expect(target.state.messages.last.content, 'Hello there');
+    });
+  });
 }

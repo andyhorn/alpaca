@@ -14,6 +14,7 @@ class ChatScreen extends StatelessWidget {
     this.tools = const [],
     this.sessionId,
     this.onNewChat,
+    this.resolveSystemPrompt,
   });
 
   final ChatRepository repository;
@@ -26,6 +27,9 @@ class ChatScreen extends StatelessWidget {
 
   /// Opens a fresh conversation; when null the new-chat action is hidden.
   final VoidCallback? onNewChat;
+
+  /// Resolves the system prompt for a model name; null sends none.
+  final Future<String?> Function(String modelName)? resolveSystemPrompt;
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +44,7 @@ class ChatScreen extends StatelessWidget {
         saveSession: SaveChatSession(repository),
         getChatSession: GetChatSession(repository),
         tools: tools,
+        resolveSystemPrompt: resolveSystemPrompt,
       )..add(const ChatStarted()),
       child: ChatView(onNewChat: onNewChat),
     );

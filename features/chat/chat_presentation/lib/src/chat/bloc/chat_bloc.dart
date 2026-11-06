@@ -18,6 +18,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     required this.saveSession,
     required this.getChatSession,
     this.tools = const [],
+    this.resolveSystemPrompt,
   }) : super(const ChatState()) {
     on<ChatStarted>(_onStarted);
     on<ChatMessageSubmitted>(_onSubmitted);
@@ -40,6 +41,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   /// Tools the model may call during a message turn; empty disables the tool
   /// loop.
   final List<ChatTool> tools;
+
+  /// Resolves the system prompt for a model name; a null or throwing
+  /// resolver sends the message without one.
+  final Future<String?> Function(String modelName)? resolveSystemPrompt;
 
   DateTime _sessionCreatedAt = DateTime.now();
   String? _serverUrl;
@@ -158,6 +163,8 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     // mid-stream would race the close-time save against the list's load.
     await _persist();
 
+    final systemPrompt = await _resolveSystemPrompt(model);
+
     await emit.forEach<ChatUpdate>(
       sendMessage(
         SendMessageRequest(
@@ -166,6 +173,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           modelName: model,
           history: history,
           tools: tools,
+          systemPrompt: systemPrompt,
         ),
       ),
       onData: _applyUpdate,
@@ -178,6 +186,16 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       emit(state.copyWith(status: ChatConversationStatus.ready));
     }
     await _persist();
+  }
+
+  Future<String?> _resolveSystemPrompt(String model) async {
+    final resolve = resolveSystemPrompt;
+    if (resolve == null) return null;
+    try {
+      return await resolve(model);
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Saves the current transcript, dropping empty assistant placeholders.

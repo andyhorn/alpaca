@@ -75,6 +75,7 @@ class FakeChatRepository implements ChatRepository {
     required String modelName,
     List<Message> history = const [],
     List<ToolSpec> tools = const [],
+    String? systemPrompt,
   }) {
     sendCalls.add(
       ChatMessageCall(
@@ -82,6 +83,7 @@ class FakeChatRepository implements ChatRepository {
         modelName: modelName,
         history: history,
         tools: tools,
+        systemPrompt: systemPrompt,
       ),
     );
     var cancelled = false;
@@ -184,10 +186,12 @@ class ChatMessageCall {
     required this.modelName,
     required this.history,
     required this.tools,
+    this.systemPrompt,
   });
 
   final String message;
   final String modelName;
   final List<Message> history;
   final List<ToolSpec> tools;
+  final String? systemPrompt;
 }
