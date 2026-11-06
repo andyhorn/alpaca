@@ -360,6 +360,53 @@ void main() {
       );
     });
 
+    group('system prompt', () {
+      Future<List<ChatMessageDto>?> sentMessages(String? systemPrompt) async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final client = _FakeOllamaClient();
+        final repository = ChatRepositoryImpl(
+          baseUrl: 'http://localhost',
+          prefs: prefs,
+          client: client,
+        );
+
+        await repository
+            .sendMessage(
+              message: 'Hi',
+              modelName: 'llama3',
+              history: [
+                domain.Message(role: domain.Role.user, content: 'Earlier'),
+              ],
+              systemPrompt: systemPrompt,
+            )
+            .toList();
+        return client.lastMessages;
+      }
+
+      test('is sent as the leading system message', () async {
+        final messages = await sentMessages('Be brief.');
+
+        expect(
+          messages?.map((message) => message.role),
+          equals(['system', 'user', 'user']),
+        );
+        expect(messages?.first.content, equals('Be brief.'));
+      });
+
+      for (final prompt in <String?>[null, '', '   ']) {
+        test('adds no system message for ${prompt == null ? 'null' : "'$prompt'"}',
+            () async {
+          final messages = await sentMessages(prompt);
+
+          expect(
+            messages?.map((message) => message.role),
+            equals(['user', 'user']),
+          );
+        });
+      }
+    });
+
     test('getChatHistory returns empty list', () async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();

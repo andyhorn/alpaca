@@ -100,11 +100,14 @@ class ChatRepositoryImpl implements domain.ChatRepository {
     required String modelName,
     List<domain.Message> history = const [],
     List<domain.ToolSpec> tools = const [],
+    String? systemPrompt,
   }) async* {
     // Replay the earlier turns so the model keeps the conversation context;
     // tool-call and tool-result turns keep their payloads so Ollama can match
     // results to the calls it issued.
     final messages = [
+      if (systemPrompt case final prompt? when prompt.trim().isNotEmpty)
+        ChatMessageDto(role: 'system', content: prompt),
       for (final turn in history) _messageDto(turn),
       // An empty message continues a turn whose tool results are already in
       // the replayed history, so no extra user turn is appended.
