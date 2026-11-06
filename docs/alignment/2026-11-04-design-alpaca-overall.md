@@ -148,14 +148,14 @@ apps/ollama_app/    →  features/  →  shared/
 **See:** `2026-11-05-feat-server-management.md`
 
 ### Phase 4: Advanced Features
-**Status:** In Progress (chat sessions, server discovery complete; auth, custom prompts remain)
+**Status:** In Progress (chat sessions, server discovery, custom prompts implemented; auth remains; custom prompts manual web check pending)
 **Description:** Enhanced functionality and persistence
 **Features:**
 - Server discovery (LAN scanning) ✅ (`2026-11-06-feat-server-discovery.md`)
 - Multiple concurrent chats ✅ (`2026-11-05-feat-chat-sessions.md`)
 - Chat history persistence ✅ (`2026-11-05-feat-chat-sessions.md`)
 - Authentication support
-- Custom instructions/prompts (`2026-11-07-feat-custom-prompts.md`)
+- Custom instructions/prompts ✅ global prompt per server (`2026-11-07-feat-custom-prompts.md`; manual web check pending, per-model prompt UI deferred)
 
 ### Phase 5: Analytics
 **Status:** Future
@@ -373,14 +373,14 @@ User Action → Event → Bloc → Repository → Data Source → State → UI
 **See:** `2026-11-05-feat-server-management.md`
 
 ### Phase 4: Advanced Features
-**Status:** In Progress (chat sessions, server discovery complete; auth, custom prompts remain)
+**Status:** In Progress (chat sessions, server discovery, custom prompts implemented; auth remains; custom prompts manual web check pending)
 **Description:** Enhanced functionality and persistence
 **Features:**
 - Server discovery (LAN scanning) ✅ (`2026-11-06-feat-server-discovery.md`)
 - Multiple concurrent chats ✅ (`2026-11-05-feat-chat-sessions.md`)
 - Chat history persistence ✅ (`2026-11-05-feat-chat-sessions.md`)
 - Authentication support
-- Custom instructions/prompts (`2026-11-07-feat-custom-prompts.md`)
+- Custom instructions/prompts ✅ global prompt per server (`2026-11-07-feat-custom-prompts.md`; manual web check pending, per-model prompt UI deferred)
 
 ### Phase 5: Analytics
 **Status:** Future
@@ -474,14 +474,14 @@ User Action → Event → Bloc → Repository → Data Source → State → UI
 **See:** `2026-11-05-feat-server-management.md`
 
 ### Phase 4: Advanced Features
-**Status:** In Progress (chat sessions, server discovery complete; auth, custom prompts remain)
+**Status:** In Progress (chat sessions, server discovery, custom prompts implemented; auth remains; custom prompts manual web check pending)
 **Description:** Enhanced functionality and persistence
 **Features:**
 - Server discovery (LAN scanning) ✅ (`2026-11-06-feat-server-discovery.md`)
 - Multiple concurrent chats ✅ (`2026-11-05-feat-chat-sessions.md`)
 - Chat history persistence ✅ (`2026-11-05-feat-chat-sessions.md`)
 - Authentication support
-- Custom instructions/prompts (`2026-11-07-feat-custom-prompts.md`)
+- Custom instructions/prompts ✅ global prompt per server (`2026-11-07-feat-custom-prompts.md`; manual web check pending, per-model prompt UI deferred)
 
 ### Phase 5: Analytics
 **Status:** Future

@@ -47,7 +47,7 @@ alpaca/
 | 1 | Chat | Done (chat screen + multi-chat sessions; multi-platform smoke deferred) | `docs/alignment/2026-11-04-feat-ollama-client-chat.md` |
 | 2 | Model Management | Done (models screen; multi-platform smoke deferred) | `docs/alignment/2026-11-04-feat-model-management.md` |
 | 3 | Server Management | Done (servers screen; multi-platform smoke deferred) | `docs/alignment/2026-11-05-feat-server-management.md` |
-| 4 | Advanced Features | In Progress (chat sessions, server discovery done; auth, custom prompts remain) | `docs/alignment/2026-11-05-feat-chat-sessions.md`, `docs/alignment/2026-11-06-feat-server-discovery.md`, `docs/alignment/2026-11-07-feat-custom-prompts.md` |
+| 4 | Advanced Features | In Progress (chat sessions, server discovery, custom system prompts implemented; auth remains; system prompt manual web check pending) | `docs/alignment/2026-11-05-feat-chat-sessions.md`, `docs/alignment/2026-11-06-feat-server-discovery.md`, `docs/alignment/2026-11-07-feat-custom-prompts.md` |
 | 5 | Analytics | Future | Context in design doc |
 
 ## Key Conventions
@@ -79,6 +79,7 @@ alpaca/
 - **All Ollama API calls go through `shared/ollama_client`** - features must not write raw HTTP to Ollama endpoints. `OllamaClient` exposes `listModels`, `getVersion`, `pullModel` (NDJSON stream), `deleteModel`, `chat` (NDJSON stream), `generate` (NDJSON stream).
 - Stream errors surface as `OllamaException` subtypes: `OllamaApiException` (server error, may carry `statusCode`) and `OllamaNetworkException` (transport failure).
 - Cancelling a pull/chat/generate stream closes the underlying HTTP response.
+- **System prompts:** `/api/chat` has no top-level `system` field (`/api/generate` does). A prompt is sent as a leading `ChatMessageDto(role: 'system', ...)` in `messages`, added in `ChatRepositoryImpl.sendMessage`. A blank prompt adds no message. Prompts live on `ServerProfile.prompts`; chat resolves the active server's prompt on every send through a callback wired in `apps/alpaca_app`, so `chat_domain` never depends on `servers_domain`.
 
 ## Shared Utilities
 
@@ -107,17 +108,17 @@ The `shared/utils` package contains reusable utility functions and extensions:
   ```
 
 ### copyWith Functions
-- **Use the `patch` package** for `copyWith` methods to handle nullable fields
+- **Use the `patch` package only for nullable fields**, where `copyWith` must tell "set to null" from "not provided". Non-nullable fields use plain optional parameters (`field ?? this.field`).
 - Install: `dart pub add patch`
-- Pattern:
+- Pattern (`Patch` params default to `const Unchanged()`; pass `Value(x)` to set and `const Clear()` to null a field):
   ```dart
   MyType copyWith({
-    Patch<String>? field1,
-    Patch<int>? field2,
+    String? name,
+    Patch<String?> note = const Unchanged(),
   }) {
     return MyType(
-      field1: field1?.resolve(this.field1),
-      field2: field2?.resolve(this.field2),
+      name: name ?? this.name,
+      note: note.resolve(this.note),
     );
   }
   ```

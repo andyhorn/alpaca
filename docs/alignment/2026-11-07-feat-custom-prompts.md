@@ -2,7 +2,7 @@
 title: "feat: Alpaca - Custom System Prompts (Phase 4)"
 type: feat
 date: 2026-11-07
-status: revised
+status: implemented-pending-manual-check
 ---
 
 # Alpaca - Custom System Prompts Feature (Phase 4)
@@ -79,12 +79,12 @@ Ollama's `/api/chat` has no top-level `system` parameter; a system prompt is a m
 
 - **C1 — Per-model prompts override global.** When a model has a specific system prompt configured, it takes precedence over the global (server-wide) prompt. This allows fine-grained control while maintaining sensible defaults.
 - **C2 — Empty prompt = no system message.** When no prompt is configured (global or per-model), or the resolved prompt is blank, no `role: "system"` message is added to the request. A per-model prompt that is set but blank is treated as unset, so the global prompt applies.
-- **C3 — Prompts stored with server profiles.** Per-model prompts are stored as part of server configuration, since models are server-specific. A `ServerProfile` gains a `Map<String, String> modelPrompts` mapping model names to their system prompts.
+- **C3 — Prompts stored with server profiles.** Per-model prompts are stored as part of server configuration, since models are server-specific. A `ServerProfile` gains a `SystemPromptConfiguration prompts` holding the global prompt and a `Map<String, String> modelPrompts` keyed by model name.
 - **C4 — Global prompt is server-scoped.** The global system prompt is also server-scoped (stored in `ServerProfile`), allowing different servers to have different default behaviors.
 - **C5 — No `ollama_client` change.** The system prompt travels as the first `ChatMessageDto(role: 'system', ...)` in `messages`. `ChatRequestDto` and `OllamaClient.chat` stay as they are. Persisted chat history does not store the system message, so editing a prompt affects the next send of an existing chat.
-- **C6 — Resolution outside chat_domain.** `chat_domain` must not depend on `servers_domain`. `ServerProfile.getSystemPromptForModel` (servers_domain) does the resolution. `apps/alpaca_app` wires a `Future<String?> Function(String modelName)` callback into the chat feature (decided 2026-11-05). `chat_domain` only sees the resulting string.
+- **C6 — Resolution outside chat_domain.** `chat_domain` must not depend on `servers_domain`. `SystemPromptConfiguration.getPromptForModel` (servers_domain), reached through `GetSystemPromptForModel`, does the resolution. `apps/alpaca_app` wires a `Future<String?> Function(String modelName)` callback into the chat feature (decided 2026-11-05). `chat_domain` only sees the resulting string.
 - **C7 — Settings screen in servers feature.** Add system prompt configuration to the existing servers feature rather than creating a new feature package, since prompts are server/model-scoped.
-- **C8 — Character limit enforcement.** Enforce a reasonable limit (4096 characters) matching common LLM context limits, validated at the UI and domain layers.
+- **C8 — Character limit enforcement.** Enforce a reasonable limit (4096 characters, counted as grapheme clusters like Flutter's `TextField.maxLength`) matching common LLM context limits, validated at the UI and domain layers.
 
 ---
 
@@ -135,15 +135,16 @@ class SystemPromptConfiguration {
       (globalPrompt == null || globalPrompt!.length <= maxPromptLength) &&
       modelPrompts.values.every((prompt) => prompt.length <= maxPromptLength);
   
-  /// Gets the effective system prompt for a specific model
-  /// Returns null if no prompt is configured (global or per-model)
+  /// Per-model prompt, then global prompt, then null. A blank
+  /// (empty or whitespace-only) prompt counts as unset.
   String? getPromptForModel(String modelName) {
-    // Per-model takes precedence
-    if (modelPrompts.containsKey(modelName)) {
-      return modelPrompts[modelName];
+    final modelPrompt = modelPrompts[modelName];
+    if (modelPrompt != null && modelPrompt.trim().isNotEmpty) {
+      return modelPrompt;
     }
-    // Fall back to global
-    return globalPrompt;
+    final global = globalPrompt;
+    if (global != null && global.trim().isNotEmpty) return global;
+    return null;
   }
 }
 ```
@@ -186,11 +187,6 @@ class ServerProfile {
       addedAt: addedAt ?? this.addedAt,
       prompts: prompts ?? this.prompts,
     );
-  }
-  
-  /// Gets the effective system prompt for a specific model on this server
-  String? getSystemPromptForModel(String modelName) {
-    return prompts.getPromptForModel(modelName);
   }
 }
 ```
@@ -252,16 +248,7 @@ The `ServerRepositoryImpl` already handles CRUD for server profiles. The changes
 
 2. **Migration**: No migration needed. Existing server profiles will have `prompts` default to `SystemPromptConfiguration()` with empty values.
 
-3. **Validation**: Add validation in `updateServer` to ensure prompts are valid:
-```dart
-@override
-Future<void> updateServer(ServerProfile profile) async {
-  if (!profile.prompts.isValid) {
-    throw ArgumentError('System prompts exceed maximum length');
-  }
-  // ... existing update logic ...
-}
-```
+3. **Validation**: deferred (see Not in Scope). The 4096-character limit is enforced by the settings bloc (`isValid` before save), not by `updateServer`.
 
 ### servers_presentation (extension)
 
@@ -337,6 +324,11 @@ Regenerate codegen:
 ### Done
 - **Domain** (`310a11c`): `SystemPromptConfiguration`, `ServerProfile.prompts`, prompt use cases, `ListServerModelNames`.
 - **Bloc** (`e7911a9`): `SystemPromptSettingsBloc` with tests.
+- **Chunk A** (`6a9b2fe`, `dcbcf02`, `03cd35e`): chat injection.
+- **Chunk B** (`215c4d3`, `147f5b7`): blank handling and the settings dialog.
+- **Chunk C** (`138b547`): app wiring.
+- **Review rework** (`a364358`): the dialog no longer depends on the model list; `SystemPromptSettingsState.error` is a `Patch`; persistence tests added.
+- Grade-loop: passed on round 2 (balanced, 94/100, no blocking items).
 
 ### Chunk A: Chat injection
 **Files:** `chat_domain`, `chat_data`, `chat_presentation`.
@@ -376,13 +368,13 @@ Chunks A and B touch different packages and are independent. Wiring depends on b
 ## Acceptance Criteria
 
 **Custom System Prompts (minimal) complete when:**
-- [ ] A non-blank resolved prompt is sent as a leading `role: "system"` message on every `/api/chat` call, including each tool-loop round
-- [ ] A blank, null or unresolvable prompt adds no system message and does not break the chat
-- [ ] A global prompt can be set from the server card and persists across restarts
-- [ ] A blank per-model prompt does not shadow the global prompt
-- [ ] A later server rename does not overwrite saved prompts
-- [ ] `./scripts/verify.sh` exits 0
-- [ ] One manual web pass done
+- [x] A non-blank resolved prompt is sent as a leading `role: "system"` message on every `/api/chat` call, including each tool-loop round
+- [x] A blank, null or unresolvable prompt adds no system message and does not break the chat
+- [x] A global prompt can be set from the server card and persists (covered by a repository round-trip test; the restart check is part of the manual pass)
+- [x] A blank per-model prompt does not shadow the global prompt
+- [x] A later server rename does not overwrite saved prompts
+- [x] `./scripts/verify.sh` exits 0
+- [ ] One manual web pass done (pending: set a global prompt, send a message, restart, confirm it persists)
 
 ---
 
