@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 
 import '../routes/route_names.dart';
 import 'app_dependencies.dart';
+import 'system_prompt_resolver.dart';
 import 'views/home_view.dart';
 import 'views/web_proxy_editor.dart';
 
@@ -57,6 +58,9 @@ GoRouter buildAppRouter(
               repository: value.chatRepository,
               tools: value.chatTools,
               sessionId: id,
+              resolveSystemPrompt: systemPromptResolverFor(
+                value.serverRepository,
+              ),
               onNewChat: () => ChatSessionRoute().go(
                 context,
                 data: ChatSessionRouteData(id: const Uuid().v4()),
@@ -83,6 +87,11 @@ GoRouter buildAppRouter(
             key: ValueKey(value),
             repository: value.serverRepository,
             onActiveChanged: onDependenciesChanged,
+            onOpenPrompts: (serverId) => showSystemPromptSettingsDialog(
+              context,
+              repository: value.serverRepository,
+              serverId: serverId,
+            ),
             // S11: the web-fetch proxy setting rides along in a footer
             // slot, web only.
             footer: kIsWeb

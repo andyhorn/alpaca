@@ -487,4 +487,22 @@ void main() {
     expect(find.text('LAN chat'), findsOneWidget);
     expect(find.text('Local chat'), findsNothing);
   });
+
+  testWidgets('the servers screen opens the system prompt dialog', (
+    tester,
+  ) async {
+    final deps = _testDependencies();
+
+    await tester.pumpWidget(AlpacaApp(deps: deps));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Servers'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('System prompt').first);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('System prompt'), findsOneWidget);
+  });
 }
