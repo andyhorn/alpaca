@@ -1,0 +1,17 @@
+data: {"id":"chatcmpl-4z1fm6h3eohcvvv7t4yhul","object":"chat.completion.chunk","created":1794005345,"model":"qwen/qwen3.5-9b","system_fingerprint":"qwen/qwen3.5-9b","choices":[{"index":0,"delta":{"role":"assistant","reasoning_content":"Thinking"},"logprobs":null,"finish_reason":null}]}
+
+data: {"id":"chatcmpl-4z1fm6h3eohcvvv7t4yhul","object":"chat.completion.chunk","created":1794005345,"model":"qwen/qwen3.5-9b","system_fingerprint":"qwen/qwen3.5-9b","choices":[{"index":0,"delta":{"reasoning_content":" Process"},"logprobs":null,"finish_reason":null}]}
+
+data: {"id":"chatcmpl-4z1fm6h3eohcvvv7t4yhul","object":"chat.completion.chunk","created":1794005345,"model":"qwen/qwen3.5-9b","system_fingerprint":"qwen/qwen3.5-9b","choices":[{"index":0,"delta":{"content":"\n\n"},"logprobs":null,"finish_reason":null}]}
+
+data: {"id":"chatcmpl-4z1fm6h3eohcvvv7t4yhul","object":"chat.completion.chunk","created":1794005345,"model":"qwen/qwen3.5-9b","system_fingerprint":"qwen/qwen3.5-9b","choices":[{"index":0,"delta":{"content":"hello"},"logprobs":null,"finish_reason":null}]}
+
+data: {"id":"chatcmpl-4z1fm6h3eohcvvv7t4yhul","object":"chat.completion.chunk","created":1794005345,"model":"qwen/qwen3.5-9b","system_fingerprint":"qwen/qwen3.5-9b","choices":[{"index":0,"delta":{"content":" there"},"logprobs":null,"finish_reason":null}]}
+
+data: {"id":"chatcmpl-4z1fm6h3eohcvvv7t4yhul","object":"chat.completion.chunk","created":1794005345,"model":"qwen/qwen3.5-9b","system_fingerprint":"qwen/qwen3.5-9b","choices":[{"index":0,"delta":{"content":""},"logprobs":null,"finish_reason":null}]}
+
+data: {"id":"chatcmpl-4z1fm6h3eohcvvv7t4yhul","object":"chat.completion.chunk","created":1794005345,"model":"qwen/qwen3.5-9b","system_fingerprint":"qwen/qwen3.5-9b","choices":[{"index":0,"delta":{},"logprobs":null,"finish_reason":"stop"}]}
+
+data: {"id":"chatcmpl-4z1fm6h3eohcvvv7t4yhul","object":"chat.completion.chunk","created":1794005345,"model":"qwen/qwen3.5-9b","system_fingerprint":"qwen/qwen3.5-9b","choices":[],"usage":{"prompt_tokens":16,"completion_tokens":338,"total_tokens":354,"completion_tokens_details":{"reasoning_tokens":333}}}
+
+data: [DONE]
