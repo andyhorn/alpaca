@@ -47,7 +47,7 @@ alpaca/
 | 1 | Chat | Done (chat screen + multi-chat sessions; multi-platform smoke deferred) | `docs/alignment/2026-11-04-feat-ollama-client-chat.md` |
 | 2 | Model Management | Done (models screen; multi-platform smoke deferred) | `docs/alignment/2026-11-04-feat-model-management.md` |
 | 3 | Server Management | Done (servers screen; multi-platform smoke deferred) | `docs/alignment/2026-11-05-feat-server-management.md` |
-| 4 | Advanced Features | In Progress (chat sessions, server discovery, custom system prompts implemented; auth remains; system prompt manual web check pending) | `docs/alignment/2026-11-05-feat-chat-sessions.md`, `docs/alignment/2026-11-06-feat-server-discovery.md`, `docs/alignment/2026-11-07-feat-custom-prompts.md` |
+| 4 | Advanced Features | In Progress (chat sessions, server discovery, custom system prompts implemented; auth remains; system prompt manual web check pending) | `docs/alignment/2026-11-05-feat-chat-sessions.md`, `docs/alignment/2026-11-06-feat-server-discovery.md`, `docs/alignment/2026-11-07-feat-custom-prompts.md`, `docs/alignment/2026-11-06-feat-model-context.md` (draft) |
 | 5 | Analytics | Future | Context in design doc |
 
 ## Key Conventions

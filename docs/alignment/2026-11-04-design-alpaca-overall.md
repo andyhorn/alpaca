@@ -155,6 +155,7 @@ apps/ollama_app/    →  features/  →  shared/
 - Multiple concurrent chats ✅ (`2026-11-05-feat-chat-sessions.md`)
 - Chat history persistence ✅ (`2026-11-05-feat-chat-sessions.md`)
 - Authentication support
+- Model context window setting (draft: `2026-11-06-feat-model-context.md`)
 - Custom instructions/prompts ✅ global prompt per server (`2026-11-07-feat-custom-prompts.md`; manual web check pending, per-model prompt UI deferred)
 
 ### Phase 5: Analytics
@@ -380,6 +381,7 @@ User Action → Event → Bloc → Repository → Data Source → State → UI
 - Multiple concurrent chats ✅ (`2026-11-05-feat-chat-sessions.md`)
 - Chat history persistence ✅ (`2026-11-05-feat-chat-sessions.md`)
 - Authentication support
+- Model context window setting (draft: `2026-11-06-feat-model-context.md`)
 - Custom instructions/prompts ✅ global prompt per server (`2026-11-07-feat-custom-prompts.md`; manual web check pending, per-model prompt UI deferred)
 
 ### Phase 5: Analytics
@@ -481,6 +483,7 @@ User Action → Event → Bloc → Repository → Data Source → State → UI
 - Multiple concurrent chats ✅ (`2026-11-05-feat-chat-sessions.md`)
 - Chat history persistence ✅ (`2026-11-05-feat-chat-sessions.md`)
 - Authentication support
+- Model context window setting (draft: `2026-11-06-feat-model-context.md`)
 - Custom instructions/prompts ✅ global prompt per server (`2026-11-07-feat-custom-prompts.md`; manual web check pending, per-model prompt UI deferred)
 
 ### Phase 5: Analytics
