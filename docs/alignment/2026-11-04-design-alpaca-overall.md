@@ -148,14 +148,14 @@ apps/ollama_app/    →  features/  →  shared/
 **See:** `2026-11-05-feat-server-management.md`
 
 ### Phase 4: Advanced Features
-**Status:** In Progress (chat sessions complete 2026-11-05; server discovery, auth, custom instructions remain)
+**Status:** In Progress (chat sessions, server discovery complete; auth, custom prompts remain)
 **Description:** Enhanced functionality and persistence
 **Features:**
-- Server discovery (LAN scanning)
+- Server discovery (LAN scanning) ✅ (`2026-11-06-feat-server-discovery.md`)
 - Multiple concurrent chats ✅ (`2026-11-05-feat-chat-sessions.md`)
 - Chat history persistence ✅ (`2026-11-05-feat-chat-sessions.md`)
 - Authentication support
-- Custom instructions/prompts
+- Custom instructions/prompts (`2026-11-07-feat-custom-prompts.md`)
 
 ### Phase 5: Analytics
 **Status:** Future
@@ -373,14 +373,14 @@ User Action → Event → Bloc → Repository → Data Source → State → UI
 **See:** `2026-11-05-feat-server-management.md`
 
 ### Phase 4: Advanced Features
-**Status:** In Progress (chat sessions complete 2026-11-05; server discovery, auth, custom instructions remain)
+**Status:** In Progress (chat sessions, server discovery complete; auth, custom prompts remain)
 **Description:** Enhanced functionality and persistence
 **Features:**
-- Server discovery (LAN scanning)
+- Server discovery (LAN scanning) ✅ (`2026-11-06-feat-server-discovery.md`)
 - Multiple concurrent chats ✅ (`2026-11-05-feat-chat-sessions.md`)
 - Chat history persistence ✅ (`2026-11-05-feat-chat-sessions.md`)
 - Authentication support
-- Custom instructions/prompts
+- Custom instructions/prompts (`2026-11-07-feat-custom-prompts.md`)
 
 ### Phase 5: Analytics
 **Status:** Future
@@ -474,14 +474,14 @@ User Action → Event → Bloc → Repository → Data Source → State → UI
 **See:** `2026-11-05-feat-server-management.md`
 
 ### Phase 4: Advanced Features
-**Status:** In Progress (chat sessions complete 2026-11-05; server discovery, auth, custom instructions remain)
+**Status:** In Progress (chat sessions, server discovery complete; auth, custom prompts remain)
 **Description:** Enhanced functionality and persistence
 **Features:**
-- Server discovery (LAN scanning)
+- Server discovery (LAN scanning) ✅ (`2026-11-06-feat-server-discovery.md`)
 - Multiple concurrent chats ✅ (`2026-11-05-feat-chat-sessions.md`)
 - Chat history persistence ✅ (`2026-11-05-feat-chat-sessions.md`)
 - Authentication support
-- Custom instructions/prompts
+- Custom instructions/prompts (`2026-11-07-feat-custom-prompts.md`)
 
 ### Phase 5: Analytics
 **Status:** Future
