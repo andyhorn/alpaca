@@ -134,6 +134,18 @@ class FakeServerRepository implements ServerRepository {
     }
   }
 
+  /// The names [listModelNames] returns.
+  List<String> modelNames = const [];
+
+  /// When set, [listModelNames] throws this error.
+  Object? modelNamesError;
+
+  @override
+  Future<List<String>> listModelNames(String serverId) async {
+    if (modelNamesError case final error?) throw error;
+    return modelNames;
+  }
+
   @override
   Future<ConnectionTest> testConnection(String url) async {
     if (testError case final error?) throw error;

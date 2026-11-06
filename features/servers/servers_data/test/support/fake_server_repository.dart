@@ -71,6 +71,9 @@ class FakeServerRepository implements ServerRepository {
   }
 
   @override
+  Future<List<String>> listModelNames(String serverId) async => const [];
+
+  @override
   Future<ConnectionTest> testConnection(String url) async {
     // Simulate a successful connection
     return ConnectionTest.success(

@@ -303,6 +303,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.0.0"
+  patch:
+    dependency: transitive
+    description:
+      name: patch
+      sha256: c563a4e7d4434af48f8eb610fd70a7a3042e1facbf9b7e4b41dcc4e43702d75a
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.1"
   path:
     dependency: transitive
     description:

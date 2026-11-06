@@ -16,8 +16,7 @@ abstract interface class ServerRepository {
     required String url,
   });
 
-  /// Replaces the profile's [domain.ServerProfile.name] and
-  /// [domain.ServerProfile.url]; the id and added timestamp are preserved.
+  /// Replaces the stored profile that has the same [domain.ServerProfile.id].
   Future<void> updateServer(domain.ServerProfile profile);
 
   /// Deletes the profile with [id]. See the class docs for the
@@ -29,6 +28,11 @@ abstract interface class ServerRepository {
 
   /// Activates the profile with [id].
   Future<void> setActiveServer(String id);
+
+  /// Lists the names of the models installed on the server with [serverId].
+  ///
+  /// Throws if the profile is unknown or the server cannot be reached.
+  Future<List<String>> listModelNames(String serverId);
 
   /// Pings the Ollama server at [url] (`GET /api/version`) and reports the
   /// outcome.

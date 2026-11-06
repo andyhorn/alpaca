@@ -133,6 +133,15 @@ class ServerRepositoryImpl implements ServerRepository {
   }
 
   @override
+  Future<List<String>> listModelNames(String serverId) async {
+    final profile = (await listServers()).firstWhere(
+      (server) => server.id == serverId,
+    );
+    final models = await _clientFactory(Uri.parse(profile.url)).listModels();
+    return [for (final model in models) model.name];
+  }
+
+  @override
   Future<ConnectionTest> testConnection(String url) async {
     final stopwatch = Stopwatch()..start();
     try {

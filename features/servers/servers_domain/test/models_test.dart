@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:patch/patch.dart';
 import 'package:servers_domain/servers_domain.dart';
 
 void main() {
@@ -55,7 +56,10 @@ void main() {
         addedAt: DateTime.utc(2026, 11, 5),
       );
 
-      final updated = profile.copyWith(name: 'Local (M4)', url: 'http://10.0.0.5:11434');
+      final updated = profile.copyWith(
+        name: 'Local (M4)',
+        url: 'http://10.0.0.5:11434',
+      );
 
       expect(updated.name, equals('Local (M4)'));
       expect(updated.url, equals('http://10.0.0.5:11434'));
@@ -86,6 +90,40 @@ void main() {
       expect(test.error, contains('Failed to reach'));
       expect(test.version, isNull);
       expect(test.latency, isNull);
+    });
+  });
+
+  group('SystemPromptConfiguration.copyWith', () {
+    const config = SystemPromptConfiguration(
+      globalPrompt: 'Be brief.',
+      modelPrompts: {'llama3': 'Be formal.'},
+    );
+
+    test('keeps every field when no argument is passed', () {
+      expect(config.copyWith(), equals(config));
+    });
+
+    test('clears the global prompt only when asked', () {
+      final cleared = config.copyWith(globalPrompt: const Clear());
+
+      expect(cleared.globalPrompt, isNull);
+      expect(cleared.modelPrompts, equals(config.modelPrompts));
+    });
+  });
+
+  group('ServerProfile.copyWith', () {
+    test('keeps prompts when only the name changes', () {
+      final profile = ServerProfile(
+        id: 'a',
+        name: 'Local',
+        url: 'http://localhost:11434',
+        addedAt: DateTime.utc(2026, 11, 5),
+        prompts: const SystemPromptConfiguration(globalPrompt: 'Be brief.'),
+      );
+
+      final updated = profile.copyWith(name: 'Renamed');
+
+      expect(updated.prompts.globalPrompt, equals('Be brief.'));
     });
   });
 }

@@ -185,6 +185,9 @@ class _FakeServerRepository implements ServerRepository {
   Future<void> setActiveServer(String id) async {}
 
   @override
+  Future<List<String>> listModelNames(String serverId) async => const [];
+
+  @override
   Future<ConnectionTest> testConnection(String url) async {
     return ConnectionTest.success(
       version: '0.40.11',
