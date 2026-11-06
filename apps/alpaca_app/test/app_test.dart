@@ -31,6 +31,7 @@ class _FakeChatRepository implements ChatRepository {
     required String modelName,
     List<Message> history = const [],
     List<ToolSpec> tools = const [],
+    String? systemPrompt,
   }) {
     return const Stream.empty();
   }

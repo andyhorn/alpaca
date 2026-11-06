@@ -12,6 +12,7 @@ class _ScriptedRepository implements ChatRepository {
     required String modelName,
     List<Message> history = const [],
     List<ToolSpec> tools = const [],
+    String? systemPrompt,
   }) async* {
     calls.add(
       _Call(
@@ -19,6 +20,7 @@ class _ScriptedRepository implements ChatRepository {
         modelName: modelName,
         history: List.of(history),
         tools: List.of(tools),
+        systemPrompt: systemPrompt,
       ),
     );
     final turn = calls.length - 1;
@@ -58,12 +60,14 @@ class _Call {
     required this.modelName,
     required this.history,
     required this.tools,
+    this.systemPrompt,
   });
 
   final String message;
   final String modelName;
   final List<Message> history;
   final List<ToolSpec> tools;
+  final String? systemPrompt;
 }
 
 /// A [ChatTool] that records its arguments and returns a fixed outcome.
@@ -118,16 +122,32 @@ void main() {
     tool = _RecordingTool();
   });
 
-  SendMessageRequest request({List<ChatTool> tools = const []}) {
+  SendMessageRequest request({
+    List<ChatTool> tools = const [],
+    String? systemPrompt,
+  }) {
     return SendMessageRequest(
       sessionId: 's1',
       message: 'Hi',
       modelName: 'llama3',
       tools: tools,
+      systemPrompt: systemPrompt,
     );
   }
 
   group('SendMessage without tools', () {
+    test('forwards the system prompt', () async {
+      repository.scriptedTurns.add([
+        const ChatUpdate(type: ChatUpdateType.complete),
+      ]);
+
+      await SendMessage(repository)
+          .call(request(systemPrompt: 'Be brief.'))
+          .toList();
+
+      expect(repository.calls.single.systemPrompt, 'Be brief.');
+    });
+
     test('is a single repository round-trip with no tools advertised', () async {
       repository.scriptedTurns.add([
         const ChatUpdate(type: ChatUpdateType.response, content: 'Hey'),
@@ -147,6 +167,26 @@ void main() {
   });
 
   group('SendMessage tool loop', () {
+    test('forwards the system prompt on every round', () async {
+      repository.scriptedTurns.addAll([
+        [_toolCallUpdate('web_fetch', '{"url":"https://example.com"}')],
+        [
+          const ChatUpdate(type: ChatUpdateType.response, content: 'Done'),
+          const ChatUpdate(type: ChatUpdateType.complete),
+        ],
+      ]);
+
+      await SendMessage(repository)
+          .call(request(tools: [tool], systemPrompt: 'Be brief.'))
+          .toList();
+
+      expect(repository.calls, hasLength(2));
+      expect(
+        repository.calls.map((call) => call.systemPrompt),
+        everyElement('Be brief.'),
+      );
+    });
+
     test('executes the tool and feeds the result back for a final answer',
         () async {
       repository.scriptedTurns.addAll([

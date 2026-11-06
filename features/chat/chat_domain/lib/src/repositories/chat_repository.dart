@@ -49,12 +49,14 @@ abstract interface class ChatRepository {
   /// context. An empty [message] sends no user turn (used to continue a turn
   /// whose tool results are already in [history]). [tools] are advertised to
   /// the Ollama tools API; the repository states them but does not execute
-  /// them — the [SendMessage] use case owns the tool loop.
+  /// them — the [SendMessage] use case owns the tool loop. A non-blank
+  /// [systemPrompt] is sent as the leading system message of the request.
   Stream<domain.ChatUpdate> sendMessage({
     required String message,
     required String modelName,
     List<domain.Message> history = const [],
     List<domain.ToolSpec> tools = const [],
+    String? systemPrompt,
   });
 
   /// The active sessions for this repository's server URL, most recent

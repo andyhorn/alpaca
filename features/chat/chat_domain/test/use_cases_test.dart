@@ -23,6 +23,7 @@ class _FakeChatRepository implements ChatRepository {
     required String modelName,
     List<Message> history = const [],
     List<ToolSpec> tools = const [],
+    String? systemPrompt,
   }) async* {
     sendMessageCalls.add(
       _SendMessageCall(

@@ -12,12 +12,17 @@ class SendMessageRequest {
   final List<Message> history;
   final List<ChatTool> tools;
 
+  /// The system prompt sent with every repository call of the turn; null or
+  /// blank sends none.
+  final String? systemPrompt;
+
   const SendMessageRequest({
     required this.sessionId,
     required this.message,
     required this.modelName,
     this.history = const [],
     this.tools = const [],
+    this.systemPrompt,
   });
 }
 
@@ -44,6 +49,7 @@ class SendMessage {
         message: request.message,
         modelName: request.modelName,
         history: request.history,
+        systemPrompt: request.systemPrompt,
       );
       return;
     }
@@ -60,6 +66,7 @@ class SendMessage {
         modelName: request.modelName,
         history: history,
         tools: registry.specs,
+        systemPrompt: request.systemPrompt,
       )) {
         if (update.isError) {
           yield update;
