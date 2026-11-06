@@ -9,12 +9,11 @@ void main() {
   late SystemPromptSettingsBloc bloc;
 
   setUp(() {
-    repository = FakeServerRepository()..modelNames = ['llama3', 'qwen3'];
+    repository = FakeServerRepository();
     bloc = SystemPromptSettingsBloc(
       serverId: 'local',
       getConfiguration: GetSystemPromptConfiguration(repository),
       updateConfiguration: UpdateSystemPromptConfiguration(repository),
-      listModelNames: ListServerModelNames(repository),
     );
     addTearDown(bloc.close);
   });
@@ -25,22 +24,19 @@ void main() {
   }
 
   group('SystemPromptSettingsLoaded', () {
-    test('loads the saved prompts and the server model names', () async {
+    test('loads the saved prompts', () async {
       final state = await load();
 
-      expect(state.availableModels, equals(['llama3', 'qwen3']));
       expect(state.configuration, equals(const SystemPromptConfiguration()));
       expect(state.error, isNull);
     });
 
-    test('keeps the prompts and reports an error when models fail', () async {
-      repository.modelNamesError = Exception('unreachable');
+    test('reports an error when the prompts cannot be loaded', () async {
+      repository.listError = Exception('storage unavailable');
 
       final state = await load();
 
-      expect(state.availableModels, isEmpty);
-      expect(state.error, contains('Failed to load models'));
-      expect(state.originalConfiguration, equals(state.configuration));
+      expect(state.error, contains('Failed to load system prompt settings'));
     });
   });
 

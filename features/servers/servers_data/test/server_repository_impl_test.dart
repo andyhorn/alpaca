@@ -130,6 +130,47 @@ void main() {
     });
   });
 
+  group('system prompts', () {
+    test('survive rebuilding the repository from the same storage', () async {
+      final repository = await _createRepository();
+      final seed = (await repository.listServers()).single;
+      const prompts = SystemPromptConfiguration(
+        globalPrompt: 'Be brief.',
+        modelPrompts: {'llama3': 'Be formal.'},
+      );
+      await repository.updateServer(seed.copyWith(prompts: prompts));
+
+      final prefs = await SharedPreferences.getInstance();
+      SharedPreferences.setMockInitialValues({
+        for (final key in prefs.getKeys()) key: prefs.get(key)!,
+      });
+      final restarted = ServerRepositoryImpl(
+        await SharedPreferences.getInstance(),
+      );
+
+      final profiles = await restarted.listServers();
+      expect(profiles.single.prompts, equals(prompts));
+    });
+
+    test('default to empty for profiles stored without prompts', () async {
+      final legacy = jsonEncode([
+        {
+          'id': 'old',
+          'name': 'Old',
+          'url': 'http://localhost:11434',
+          'addedAt': '2026-11-01T00:00:00.000Z',
+        },
+      ]);
+      final repository = await _createRepository(
+        values: {serverListKey: legacy, activeServerIdKey: 'old'},
+      );
+
+      final profiles = await repository.listServers();
+
+      expect(profiles.single.prompts, equals(const SystemPromptConfiguration()));
+    });
+  });
+
   group('CRUD', () {
     test('addServer persists the profile and keeps ordering', () async {
       final repository = await _createRepository();

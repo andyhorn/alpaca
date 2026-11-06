@@ -287,14 +287,13 @@ class SystemPromptSettingsBloc
     required this.serverId,
     required this.getConfiguration,      // GetSystemPromptConfiguration
     required this.updateConfiguration,   // UpdateSystemPromptConfiguration
-    required this.listModelNames,        // ListServerModelNames
   });
 }
 ```
 
 - **Events:** `SystemPromptSettingsLoaded`, `GlobalPromptChanged(prompt)`, `ModelPromptChanged(modelName, prompt)`, `SystemPromptSettingsSaved`. An empty prompt clears the global prompt or removes the model entry.
-- **State:** `isLoading`, `isSaving`, `error`, `configuration`, `originalConfiguration`, `availableModels`, `hasChanges`. `hasChanges` compares `configuration` to `originalConfiguration`, which relies on `SystemPromptConfiguration` having value equality.
-- **Load:** the saved configuration loads first. If the model list then fails, `error` is set ("Failed to load models: ...") and `availableModels` stays empty; the saved prompts remain editable.
+- **State:** `isLoading`, `isSaving`, `error` (a `Patch<String?>` in `copyWith`, the one nullable field), `configuration`, `originalConfiguration`, `hasChanges`. `hasChanges` compares `configuration` to `originalConfiguration`, which relies on `SystemPromptConfiguration` having value equality.
+- **Load:** loads the saved configuration. A failed load sets `error` and the dialog shows no field, so nothing can be saved over a configuration that did not load. The bloc does not fetch the model list: the global-only dialog has no use for it and a down server would block editing. `ServerRepository.listModelNames` and `ListServerModelNames` stay in the domain and data layers for the deferred per-model UI, which will add the model list back to the bloc.
 - **Blank handling:** `GlobalPromptChanged` and `ModelPromptChanged` trim; a blank result clears the value. `SystemPromptConfiguration.getPromptForModel` treats a blank per-model entry as absent and falls back to the global prompt.
 - **Save:** blocked with an error when `configuration.isValid` is false (4096-character limit); otherwise persists through `updateConfiguration`.
 

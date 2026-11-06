@@ -12,13 +12,12 @@ class GetSystemPromptForModel {
   /// [serverId], or null if no prompt is configured.
   ///
   /// Resolution order:
-  /// 1. Per-model prompt (if configured for [modelName])
-  /// 2. Global prompt (if configured)
+  /// 1. Per-model prompt (if set and not blank)
+  /// 2. Global prompt (if set and not blank)
   /// 3. null (no prompt configured)
   Future<String?> call(String serverId, String modelName) async {
-    final profile = await repository.listServers().then(
-      (servers) => servers.firstWhere((s) => s.id == serverId),
-    );
+    final servers = await repository.listServers();
+    final profile = servers.firstWhere((server) => server.id == serverId);
     return profile.getSystemPromptForModel(modelName);
   }
 }

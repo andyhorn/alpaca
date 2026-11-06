@@ -40,7 +40,6 @@ class SystemPromptSettingsDialog extends StatelessWidget {
         serverId: serverId,
         getConfiguration: GetSystemPromptConfiguration(repository),
         updateConfiguration: UpdateSystemPromptConfiguration(repository),
-        listModelNames: ListServerModelNames(repository),
       )..add(const SystemPromptSettingsLoaded()),
       child: const _SystemPromptSettingsFrame(),
     );

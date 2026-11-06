@@ -6,18 +6,16 @@ import 'system_prompt_settings_event.dart';
 import 'system_prompt_settings_state.dart';
 
 /// Manages system prompt configuration for a server.
-class SystemPromptSettingsBloc extends Bloc<
-    SystemPromptSettingsEvent, SystemPromptSettingsState> {
+class SystemPromptSettingsBloc
+    extends Bloc<SystemPromptSettingsEvent, SystemPromptSettingsState> {
   final String serverId;
   final GetSystemPromptConfiguration getConfiguration;
   final UpdateSystemPromptConfiguration updateConfiguration;
-  final ListServerModelNames listModelNames;
 
   SystemPromptSettingsBloc({
     required this.serverId,
     required this.getConfiguration,
     required this.updateConfiguration,
-    required this.listModelNames,
   }) : super(const SystemPromptSettingsState()) {
     on<SystemPromptSettingsLoaded>(_onLoaded);
     on<GlobalPromptChanged>(_onGlobalPromptChanged);
@@ -29,31 +27,25 @@ class SystemPromptSettingsBloc extends Bloc<
     SystemPromptSettingsLoaded event,
     Emitter<SystemPromptSettingsState> emit,
   ) async {
-    emit(state.copyWith(isLoading: true, error: null));
+    emit(state.copyWith(isLoading: true, error: const Clear()));
 
     try {
       final configuration = await getConfiguration(serverId);
-
-      emit(state.copyWith(
-        configuration: configuration,
-        originalConfiguration: configuration,
-        hasChanges: false,
-      ));
-
-      try {
-        final models = await listModelNames(serverId);
-        emit(state.copyWith(isLoading: false, availableModels: models));
-      } catch (error) {
-        emit(state.copyWith(
+      emit(
+        state.copyWith(
           isLoading: false,
-          error: 'Failed to load models: $error',
-        ));
-      }
+          configuration: configuration,
+          originalConfiguration: configuration,
+          hasChanges: false,
+        ),
+      );
     } catch (error) {
-      emit(state.copyWith(
-        isLoading: false,
-        error: 'Failed to load system prompt settings: ${error.toString()}',
-      ));
+      emit(
+        state.copyWith(
+          isLoading: false,
+          error: Value('Failed to load system prompt settings: $error'),
+        ),
+      );
     }
   }
 
@@ -65,11 +57,13 @@ class SystemPromptSettingsBloc extends Bloc<
     final newConfig = state.configuration.copyWith(
       globalPrompt: Value(prompt.isEmpty ? null : prompt),
     );
-    emit(state.copyWith(
-      configuration: newConfig,
-      hasChanges: newConfig != state.originalConfiguration,
-      error: null,
-    ));
+    emit(
+      state.copyWith(
+        configuration: newConfig,
+        hasChanges: newConfig != state.originalConfiguration,
+        error: const Clear(),
+      ),
+    );
   }
 
   void _onModelPromptChanged(
@@ -77,7 +71,9 @@ class SystemPromptSettingsBloc extends Bloc<
     Emitter<SystemPromptSettingsState> emit,
   ) {
     final prompt = event.prompt.trim();
-    final newModelPrompts = Map<String, String>.from(state.configuration.modelPrompts);
+    final newModelPrompts = Map<String, String>.from(
+      state.configuration.modelPrompts,
+    );
     if (prompt.isEmpty) {
       newModelPrompts.remove(event.modelName);
     } else {
@@ -87,11 +83,13 @@ class SystemPromptSettingsBloc extends Bloc<
     final newConfig = state.configuration.copyWith(
       modelPrompts: newModelPrompts,
     );
-    emit(state.copyWith(
-      configuration: newConfig,
-      hasChanges: newConfig != state.originalConfiguration,
-      error: null,
-    ));
+    emit(
+      state.copyWith(
+        configuration: newConfig,
+        hasChanges: newConfig != state.originalConfiguration,
+        error: const Clear(),
+      ),
+    );
   }
 
   Future<void> _onSaved(
@@ -100,29 +98,37 @@ class SystemPromptSettingsBloc extends Bloc<
   ) async {
     if (!state.hasChanges) return;
 
-    // Validate before saving
     if (!state.configuration.isValid) {
-      emit(state.copyWith(
-        error: 'Prompt exceeds maximum length of ${SystemPromptConfiguration.maxPromptLength} characters',
-      ));
+      emit(
+        state.copyWith(
+          error: Value(
+            'Prompt exceeds maximum length of '
+            '${SystemPromptConfiguration.maxPromptLength} characters',
+          ),
+        ),
+      );
       return;
     }
 
-    emit(state.copyWith(isSaving: true, error: null));
+    emit(state.copyWith(isSaving: true, error: const Clear()));
 
     try {
       await updateConfiguration(serverId, state.configuration);
 
-      emit(state.copyWith(
-        isSaving: false,
-        hasChanges: false,
-        originalConfiguration: state.configuration,
-      ));
+      emit(
+        state.copyWith(
+          isSaving: false,
+          hasChanges: false,
+          originalConfiguration: state.configuration,
+        ),
+      );
     } catch (error) {
-      emit(state.copyWith(
-        isSaving: false,
-        error: 'Failed to save system prompt settings: ${error.toString()}',
-      ));
+      emit(
+        state.copyWith(
+          isSaving: false,
+          error: Value('Failed to save system prompt settings: $error'),
+        ),
+      );
     }
   }
 }

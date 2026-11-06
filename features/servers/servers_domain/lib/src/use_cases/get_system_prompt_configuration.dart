@@ -11,9 +11,8 @@ class GetSystemPromptConfiguration {
 
   /// Returns the system prompt configuration for the server with [serverId].
   Future<SystemPromptConfiguration> call(String serverId) async {
-    final profile = await repository.listServers().then(
-      (servers) => servers.firstWhere((s) => s.id == serverId),
-    );
+    final servers = await repository.listServers();
+    final profile = servers.firstWhere((server) => server.id == serverId);
     return profile.prompts;
   }
 }

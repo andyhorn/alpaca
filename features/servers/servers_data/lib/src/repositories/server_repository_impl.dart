@@ -22,7 +22,8 @@ const String legacyServerUrlKey = 'ollama_server_url';
 /// The default Ollama server URL, used when no legacy value is available.
 const String defaultServerUrl = 'http://localhost:11434';
 
-/// A factory for the transient [OllamaClient] used by [ServerRepositoryImpl.testConnection].
+/// A factory for the transient [OllamaClient] used by
+/// [ServerRepositoryImpl.testConnection] and [ServerRepositoryImpl.listModelNames].
 typedef OllamaClientFactory = OllamaClient Function(Uri baseUrl);
 
 /// A [ServerRepository] persisted in [SharedPreferences].

@@ -17,9 +17,8 @@ class UpdateSystemPromptConfiguration {
     String serverId,
     SystemPromptConfiguration prompts,
   ) async {
-    final profile = await repository.listServers().then(
-      (servers) => servers.firstWhere((s) => s.id == serverId),
-    );
+    final servers = await repository.listServers();
+    final profile = servers.firstWhere((server) => server.id == serverId);
     final updated = profile.copyWith(prompts: prompts);
     await repository.updateServer(updated);
     return updated;

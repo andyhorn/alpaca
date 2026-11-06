@@ -17,8 +17,8 @@ class SystemPromptConfiguration {
 
   /// Per-model system prompts, keyed by model name.
   ///
-  /// When a model has an entry in this map, its prompt takes precedence
-  /// over [globalPrompt].
+  /// A non-blank entry takes precedence over [globalPrompt]; a blank entry
+  /// is ignored.
   final Map<String, String> modelPrompts;
 
   const SystemPromptConfiguration({

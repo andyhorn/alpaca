@@ -53,6 +53,17 @@ void main() {
     expect(saveButton(tester).onPressed, isNull);
   });
 
+  testWidgets('stays editable when the server cannot list its models', (
+    tester,
+  ) async {
+    final repository = repositoryWithPrompt('Be brief.')
+      ..modelNamesError = Exception('unreachable');
+    await pumpDialog(tester, repository);
+
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('Be brief.'), findsOneWidget);
+  });
+
   testWidgets('enables Save on change, persists it and closes', (tester) async {
     final repository = repositoryWithPrompt('Be brief.');
     await pumpDialog(tester, repository);

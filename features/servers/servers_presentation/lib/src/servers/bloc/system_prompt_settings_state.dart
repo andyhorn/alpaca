@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:patch/patch.dart';
 import 'package:servers_domain/servers_domain.dart';
 
 /// State for [SystemPromptSettingsBloc].
@@ -9,7 +10,6 @@ class SystemPromptSettingsState extends Equatable {
     this.error,
     this.configuration = const SystemPromptConfiguration(),
     this.originalConfiguration = const SystemPromptConfiguration(),
-    this.availableModels = const [],
     this.hasChanges = false,
   });
 
@@ -28,40 +28,35 @@ class SystemPromptSettingsState extends Equatable {
   /// The original system prompt configuration (for detecting changes).
   final SystemPromptConfiguration originalConfiguration;
 
-  /// List of available models on the server.
-  final List<String> availableModels;
-
   /// Whether there are unsaved changes.
   final bool hasChanges;
 
   SystemPromptSettingsState copyWith({
     bool? isLoading,
     bool? isSaving,
-    String? error,
+    Patch<String?> error = const Unchanged(),
     SystemPromptConfiguration? configuration,
     SystemPromptConfiguration? originalConfiguration,
-    List<String>? availableModels,
     bool? hasChanges,
   }) {
     return SystemPromptSettingsState(
       isLoading: isLoading ?? this.isLoading,
       isSaving: isSaving ?? this.isSaving,
-      error: error,
+      error: error.resolve(this.error),
       configuration: configuration ?? this.configuration,
-      originalConfiguration: originalConfiguration ?? this.originalConfiguration,
-      availableModels: availableModels ?? this.availableModels,
+      originalConfiguration:
+          originalConfiguration ?? this.originalConfiguration,
       hasChanges: hasChanges ?? this.hasChanges,
     );
   }
 
   @override
   List<Object?> get props => [
-        isLoading,
-        isSaving,
-        error,
-        configuration,
-        originalConfiguration,
-        availableModels,
-        hasChanges,
-      ];
+    isLoading,
+    isSaving,
+    error,
+    configuration,
+    originalConfiguration,
+    hasChanges,
+  ];
 }
