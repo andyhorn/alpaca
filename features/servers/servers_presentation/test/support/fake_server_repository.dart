@@ -142,4 +142,32 @@ class FakeServerRepository implements ServerRepository {
     if (testResultsByURL[url] case final result?) return result;
     return defaultTestResult;
   }
+
+  @override
+  Stream<DiscoveredServer> discoverServers() async* {
+    // For tests, yield immediately to avoid timing issues
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    yield DiscoveredServer(
+      host: 'test.local',
+      ip: '192.168.1.100',
+      discoveredAt: DateTime.now(),
+      isOllama: true,
+      version: '0.40.11',
+      latency: const Duration(milliseconds: 50),
+    );
+  }
+
+  @override
+  Future<ConnectionTest> testServerReachability(String host) async {
+    // Simulate testing a host
+    final isOllama = host.contains('ollama');
+    if (isOllama) {
+      return ConnectionTest.success(
+        version: '0.40.11',
+        latency: const Duration(milliseconds: 100),
+      );
+    } else {
+      return ConnectionTest.failure('Not an Ollama server');
+    }
+  }
 }

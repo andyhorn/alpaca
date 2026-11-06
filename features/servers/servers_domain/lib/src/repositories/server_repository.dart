@@ -33,4 +33,11 @@ abstract interface class ServerRepository {
   /// Pings the Ollama server at [url] (`GET /api/version`) and reports the
   /// outcome.
   Future<domain.ConnectionTest> testConnection(String url);
+
+  /// Discovers Ollama servers on the local network
+  /// Emits discovered servers as they are found and verified
+  Stream<domain.DiscoveredServer> discoverServers();
+
+  /// Tests if a host responds to Ollama's version endpoint
+  Future<domain.ConnectionTest> testServerReachability(String host);
 }

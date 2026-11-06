@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:ollama_client/ollama_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:servers_domain/servers_domain.dart';
 import 'package:uuid/uuid.dart';
+import 'package:servers_data/servers_data.dart';
 
 /// The [SharedPreferences] key for the saved server profiles (JSON array).
 const String serverListKey = 'ollama_servers';
@@ -35,8 +37,10 @@ class ServerRepositoryImpl implements ServerRepository {
     this._prefs, {
     OllamaClientFactory? clientFactory,
     String Function()? idGenerator,
+    NetworkDiscoveryService? discoveryService,
   })  : _clientFactory = clientFactory ?? _defaultClientFactory,
-        _idGenerator = idGenerator ?? const Uuid().v4;
+        _idGenerator = idGenerator ?? const Uuid().v4,
+        _discoveryService = discoveryService ?? NetworkDiscoveryService();
 
   /// How long a connection test waits for the server to answer.
   static const Duration connectionTestTimeout = Duration(seconds: 5);
@@ -53,6 +57,7 @@ class ServerRepositoryImpl implements ServerRepository {
   final SharedPreferences _prefs;
   final OllamaClientFactory _clientFactory;
   final String Function() _idGenerator;
+  final NetworkDiscoveryService _discoveryService;
 
   @override
   Future<List<ServerProfile>> listServers() async {
@@ -140,6 +145,38 @@ class ServerRepositoryImpl implements ServerRepository {
     } on OllamaException catch (error) {
       // The client already phrases transport, timeout, and API failures in
       // user-readable terms (S9).
+      return ConnectionTest.failure(error.message);
+    }
+  }
+
+  @override
+  Stream<DiscoveredServer> discoverServers() async* {
+    try {
+      final subnet = await _discoveryService.getCurrentSubnet();
+      await for (final discovered in _discoveryService.scanNetwork(subnet)) {
+        yield discovered;
+      }
+    } catch (error) {
+      yield DiscoveredServer(
+        host: 'error',
+        discoveredAt: DateTime.now(),
+        error: error.toString(),
+      );
+    }
+  }
+
+  @override
+  Future<ConnectionTest> testServerReachability(String host) async {
+    final stopwatch = Stopwatch()..start();
+    try {
+      final client = _clientFactory(Uri.parse('http://$host:11434'));
+      final version = await client.getVersion();
+      stopwatch.stop();
+      return ConnectionTest.success(
+        version: version.version,
+        latency: stopwatch.elapsed,
+      );
+    } on OllamaException catch (error) {
       return ConnectionTest.failure(error.message);
     }
   }

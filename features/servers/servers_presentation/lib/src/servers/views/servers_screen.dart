@@ -49,6 +49,7 @@ class ServersScreen extends StatelessWidget {
         listener: (context, state) => onActiveChanged(),
         child: ServersView(
           testConnection: testServerConnection.call,
+          repository: repository,
           footer: footer,
         ),
       ),

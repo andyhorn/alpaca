@@ -6,6 +6,7 @@ import '../bloc/servers.dart';
 import 'server_card.dart';
 import 'server_delete_confirmation.dart';
 import 'server_edit_dialog.dart';
+import '../widgets/server_discovery_screen.dart';
 
 /// The servers screen: the profile list with per-row status and actions,
 /// plus the add/edit dialogs and the optional footer slot (S11).
@@ -13,12 +14,16 @@ class ServersView extends StatelessWidget {
   const ServersView({
     super.key,
     required this.testConnection,
+    required this.repository,
     this.footer,
   });
 
   /// Pings the Ollama server at [url]; powers the edit dialog's inline
   /// test.
   final Future<ConnectionTest> Function(String url) testConnection;
+  
+  /// Repository for server operations
+  final ServerRepository repository;
 
   final Widget? footer;
 
@@ -54,6 +59,7 @@ class ServersView extends StatelessWidget {
                   message: error,
                   onRetry: () => bloc.add(const ServersLoadRequested()),
                 ),
+              _DiscoverySection(repository: repository),
               Expanded(child: _body(context, state, bloc)),
               if (footer case final widget?) widget,
             ],
@@ -188,6 +194,39 @@ class _EmptyState extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Section for discovering servers on the local network
+class _DiscoverySection extends StatelessWidget {
+  final ServerRepository repository;
+
+  const _DiscoverySection({required this.repository});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: Theme.of(context).dividerColor,
+            width: 1,
+          ),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Discover Servers',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          ServerDiscoveryScreen(repository: repository),
+        ],
       ),
     );
   }

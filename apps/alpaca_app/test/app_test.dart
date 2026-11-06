@@ -191,6 +191,32 @@ class _FakeServerRepository implements ServerRepository {
       latency: const Duration(milliseconds: 9),
     );
   }
+
+  @override
+  Stream<DiscoveredServer> discoverServers() {
+    return Stream.fromIterable([
+      DiscoveredServer(
+        host: '192.168.1.100',
+        discoveredAt: DateTime.now(),
+        version: '0.40.11',
+        latency: const Duration(milliseconds: 50),
+      ),
+    ]);
+  }
+
+  @override
+  Future<ConnectionTest> testServerReachability(String host) async {
+    // Simulate testing a host
+    final isOllama = host.contains('ollama');
+    if (isOllama) {
+      return ConnectionTest.success(
+        version: '0.40.11',
+        latency: const Duration(milliseconds: 100),
+      );
+    } else {
+      return ConnectionTest.failure('Not an Ollama server');
+    }
+  }
 }
 
 AppDependencies _testDependencies({

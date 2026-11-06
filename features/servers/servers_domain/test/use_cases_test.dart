@@ -22,6 +22,7 @@ class _FakeServerRepository implements ServerRepository {
     version: '0.40.11',
     latency: const Duration(milliseconds: 5),
   );
+  Stream<DiscoveredServer>? discoveryStream;
 
   @override
   Future<List<ServerProfile>> listServers() async => List.of(profiles);
@@ -72,6 +73,33 @@ class _FakeServerRepository implements ServerRepository {
   Future<ConnectionTest> testConnection(String url) async {
     testedUrl = url;
     return nextTestResult;
+  }
+
+  @override
+  Stream<DiscoveredServer> discoverServers() {
+    discoveryStream = Stream.fromIterable([
+      DiscoveredServer(
+        host: '192.168.1.100',
+        discoveredAt: DateTime.now(),
+        version: '0.40.11',
+        latency: const Duration(milliseconds: 50),
+      ),
+    ]);
+    return discoveryStream!;
+  }
+
+  @override
+  Future<ConnectionTest> testServerReachability(String host) async {
+    // Simulate testing a host
+    final isOllama = host.contains('ollama');
+    if (isOllama) {
+      return ConnectionTest.success(
+        version: '0.40.11',
+        latency: const Duration(milliseconds: 100),
+      );
+    } else {
+      return ConnectionTest.failure('Not an Ollama server');
+    }
   }
 }
 
