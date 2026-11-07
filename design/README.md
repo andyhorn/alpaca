@@ -34,4 +34,8 @@ None yet (D8: record each deviation from the Penpot structure here, with its rea
 
 - Spinner: Penpot's ring is a dashed-ellipse artefact; the build draws a clean 270 degree arc (dashed ellipse, 75 percent dash).
 - Banner (Info): the message wraps one word earlier than the Penpot baseline.
-- Banner: the Retry action is an inline frame until `Button` exists (group 2); then it becomes a `Button` (Tertiary) instance and the audit's instance count reaches 5.
+- Banner: Retry is a `Button` (Tertiary) instance with a BOOLEAN `Show retry`; the Info variant has no Retry node (matching the dump, which counts 5 instances), so hiding is only exercised on Error.
+- Button Disabled uses node opacity 0.38 (not a token).
+- Model selector: the set's variants are spaced tighter than Penpot's stray gap.
+- Field Error helper text wraps `e.g. http://` / `localhost:11434` where Penpot broke before `http` (renderer line breaking).
+- FAB has a variant property `Label` and a TEXT property also called `Label`; consider renaming the text one.

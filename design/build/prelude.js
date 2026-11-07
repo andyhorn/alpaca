@@ -45,6 +45,8 @@
  *   boolProp(component, node, propName, defaultValue) -> property key  (node.visible)
  *   iconInstance({parent, icon, size, fill, name}) -> instance of Icon/<icon>, resized to size,
  *     vector fill rebound to the token `fill` when given
+ *   variantInstance(setName, variantName, parent, name) -> instance of one variant of a set
+ *     ('Type=Tertiary, State=Default'), appended to parent when given
  */
 
 const FIGTREE = 'Figtree';
@@ -401,6 +403,17 @@ function iconInstance({ parent, icon, size: px, fill, name }) {
       bindFill(vec, fill);
     }
   }
+  return instance;
+}
+
+function variantInstance(setName, variantName, parent, name) {
+  const set = find(setName);
+  if (!set) throw new Error(`component set ${setName} not found`);
+  const variant = set.children.find((c) => c.name === variantName);
+  if (!variant) throw new Error(`variant ${variantName} not found in ${setName}`);
+  const instance = variant.createInstance();
+  if (parent) append(parent, instance);
+  if (name) instance.name = name;
   return instance;
 }
 
