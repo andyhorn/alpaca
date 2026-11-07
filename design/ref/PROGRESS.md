@@ -95,3 +95,7 @@ Last finished board: none pending; run complete, no stops.
 - Servers (empty) (Dark)
 - Servers (empty)
 - Servers
+
+## WP1.3
+
+Baseline PNG export of the 70 non-icon top-level boards is complete (image files only, no Penpot edits). 70 PNGs in design/baseline/ (gitignored): cover 1, design-system 35, screens 34. No export failures, no board under 1 KB. Pages opened in the editor during the run: Screens, then Cover (the editor now sits on Cover).
