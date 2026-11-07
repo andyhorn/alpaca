@@ -337,6 +337,25 @@ void main() {
         throwsA(isA<LmStudioNetworkException>()),
       );
     });
+
+    test('aborts the request when it times out', () async {
+      final aborted = Completer<void>();
+      final client = LmStudioClient(
+        baseUrl,
+        longTimeout: const Duration(milliseconds: 30),
+        client: _AbortSpyClient(
+          onRequest: (request) {
+            request.abortTrigger?.then((_) => aborted.complete());
+          },
+        ),
+      );
+
+      await expectLater(
+        client.loadModel('a'),
+        throwsA(isA<LmStudioNetworkException>()),
+      );
+      await aborted.future.timeout(const Duration(seconds: 1));
+    });
   });
 
   group('unloadModel', () {

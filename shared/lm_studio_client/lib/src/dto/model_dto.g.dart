@@ -115,8 +115,8 @@ Map<String, dynamic> _$LoadModelRequestDtoToJson(
 LoadModelResponseDto _$LoadModelResponseDtoFromJson(
   Map<String, dynamic> json,
 ) => LoadModelResponseDto(
+  instanceId: json['instance_id'] as String,
   type: json['type'] as String?,
-  instanceId: json['instance_id'] as String?,
   loadTimeSeconds: json['load_time_seconds'] as num?,
   status: json['status'] as String?,
   loadConfig: json['load_config'] == null
@@ -128,7 +128,7 @@ Map<String, dynamic> _$LoadModelResponseDtoToJson(
   LoadModelResponseDto instance,
 ) => <String, dynamic>{
   'type': ?instance.type,
-  'instance_id': ?instance.instanceId,
+  'instance_id': instance.instanceId,
   'load_time_seconds': ?instance.loadTimeSeconds,
   'status': ?instance.status,
   'load_config': ?instance.loadConfig?.toJson(),

@@ -139,6 +139,10 @@ class LmStudioClient {
     return _streamChat(jsonEncode(request.toJson()));
   }
 
+  /// Releases the underlying HTTP client. Call it on a client built for one
+  /// operation; the client cannot be used afterwards.
+  void close() => _client.close();
+
   Uri _uri(String path) {
     var basePath = baseUrl.path;
     if (basePath.endsWith('/')) {
@@ -161,15 +165,20 @@ class LmStudioClient {
     required Duration timeout,
     String? body,
   }) async {
+    final abort = Completer<void>();
     try {
-      final request = http.Request(method, _uri(path))
-        ..headers.addAll(await _headers(json: body != null));
+      final request = http.AbortableRequest(
+        method,
+        _uri(path),
+        abortTrigger: abort.future,
+      )..headers.addAll(await _headers(json: body != null));
       if (body != null) request.body = body;
       return await _client
           .send(request)
           .then(http.Response.fromStream)
           .timeout(timeout);
     } on TimeoutException catch (error) {
+      if (!abort.isCompleted) abort.complete();
       throw _timeoutException(timeout, error);
     } on LmStudioException {
       rethrow;

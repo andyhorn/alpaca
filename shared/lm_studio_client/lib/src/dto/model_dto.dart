@@ -134,8 +134,8 @@ class LoadModelRequestDto {
 @JsonSerializable(fieldRename: FieldRename.snake, includeIfNull: false)
 class LoadModelResponseDto {
   const LoadModelResponseDto({
+    required this.instanceId,
     this.type,
-    this.instanceId,
     this.loadTimeSeconds,
     this.status,
     this.loadConfig,
@@ -149,7 +149,7 @@ class LoadModelResponseDto {
   final String? type;
 
   /// The id of the new instance.
-  final String? instanceId;
+  final String instanceId;
 
   final num? loadTimeSeconds;
   final String? status;
