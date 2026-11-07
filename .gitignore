@@ -54,3 +54,4 @@ app.*.map.json
 # Local planning state
 .planning/
 design/baseline/
+!design/build/

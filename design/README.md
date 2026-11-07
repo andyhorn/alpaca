@@ -21,3 +21,10 @@ None yet (D8: record each deviation from the Penpot structure here, with its rea
 ## Known gaps
 
 - Dark shadows: Penpot used the light shadows on dark boards; `darkElevation1`-`3` in `shared/ui_kit/lib/src/shadows/app_shadows.dart` differ and are not built. `DESIGN_SYSTEM.md` lists different dark shadow values again (and dark levels 4 and 5 that Dart lacks); the doc needs a separate fix.
+
+## Deviations from the plan
+
+- Data is injected, not inline (D1): `design/build/run.sh` prepends `const TOKENS` and `const ICONS` (from `design/ref/`) to each script, because `eval` has no `require` or `fs`.
+- `.gitignore` carries two lines for `design/`: `design/baseline/` and a negation `!design/build/` (the repo ignores `**/build/`).
+- `prelude.js` keeps `DEFAULT_STROKE_WEIGHT = 1` as a literal (no stroke-weight token exists); pass `strokeWeight` to override. Pending a ruling.
+- Spacing, Radius and Typography collections keep the default mode name `Mode 1`; only Color has Light and Dark.
