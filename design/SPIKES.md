@@ -5,18 +5,18 @@ Gate G0 needs S1, S2, S4, S5, S6, S9 and headless S3.
 
 | Spike | Status | API / finding |
 |-------|--------|---------------|
-| S2 Mode inheritance | not run | |
-| S1 stdin round trip, 1 MB payload | not run | |
-| S3 Fonts (headless PNG; app `get_font_status`) | not run | |
-| S4 combineAsVariants, createInstance, swapComponent | not run | |
-| S5 Layout and sizing field names, bound padding/gap/radius | not run | |
-| S6 Text style and line-height units, text fill binding | not run | |
-| S7 Effect style, two drop shadows | not run | |
-| S8 Icons: Iconify vs createNodeFromSvg (headless) | not run | |
-| S9 Scale, about 3,000 nodes | not run | |
-| S10 Component properties and slots (headless) | not run | |
-| S11 Status (`setStatus`) | not run | |
-| S12 Behaviours (`getBehaviour`) | not run | |
+| S2 Mode inheritance | **PASS** | `figma.graph.updateNode(id,{variableModes:{[collId]:modeId}})`; nested frame and a nested **instance** both resolve `Dark` and render dark (PNG checked) |
+| S1 stdin round trip, 1 MB payload | **PASS** | `openpencil eval FILE --stdin` with a 1,000,047-byte script ran in 0.7 s; `-w` writes the file back |
+| S3 Fonts (headless PNG) | **PASS with caveat** | Figtree 400/500/700 and Geist Mono 400 load in `eval` (source `google`, needs network) and the exported PNG shows the right glyphs (not Inter). A fresh `openpencil fonts FILE` run reports them "substituted: Inter" because nothing has loaded them in that process; judge by the PNG. App-side `get_font_status` is still WP3.4. |
+| S4 Variants | **PASS with traps** | `combineAsVariants` makes `COMPONENT_SET` with props `Type`, `State` from names; `swapComponent` and `setProperties({Type:'Secondary'})` switch variants. Traps: the set is named after the first variant (rename it); a text override on an instance is **lost** on `swapComponent`, so use TEXT component properties |
+| S5 Layout, sizing, bindings | **PASS** | `layoutMode`, `itemSpacing`, `paddingLeft/Right/Top/Bottom`, `primaryAxisAlignItems`, `counterAxisAlignItems`, `layoutSizingHorizontal/Vertical` = `FIXED|HUG|FILL`, `layoutPositioning='ABSOLUTE'`; per-corner `topLeftRadius`... settable (`cornerRadius` then reads null); `figma.bindVariable` accepts `itemSpacing`, `paddingLeft`, `cornerRadius`, `topLeftRadius`, `width`, `fontSize`, `letterSpacing`, `lineHeight`; bindings apply the value and persist across reload (`openpencil tool call node_bindings FILE --args '{"id":"0:6"}'`) |
+| S6 Text style and line-height units | **PASS as variables** | No text styles on stable (N4 dropped). Typography is `fontName` + bound `fontSize`/`letterSpacing`/`lineHeight`. Line height and letter spacing are `{unit:'PIXELS', value}`, so convert ratio x size to pixels in the builder; weight is the style name (`Regular`, `Medium`, `Bold`). A fill binds with `fills/0/color` |
+| S7 Effect style, two drop shadows | **PARTIAL** | Two literal `DROP_SHADOW` effects can be set on a node (`effects=[{type,color,offset,radius,spread,visible,blendMode}]`). **No effect style, and no variable binding for any effect field** (`effects/0/color|radius|offsetX|offsetY|spread` all rejected). Elevation therefore stays literal on each node: the one allowed exception to the no-literal rule, enforced by a lookup table in `prelude.js` and audited against `tokens.json` |
+| S8 Icons | **PASS via SVG (route b)** | `figma.createNodeFromSvg(svgFromGitSource)` -> 24x24 frame with a vector; fill binds with `fills/0/color`; `constraints={horizontal:'SCALE',vertical:'SCALE'}` settable; `createComponentFromNode` then `createInstance().resize(48,48)` works. Preferred over `insert_icon` because it is offline, exact to `@material-design-icons/svg@0.14.15` and keeps all 29 names. `insert_icon` also works (frame + vector, network) |
+| S9 Scale, about 3,000 nodes | **PASS** | 3,006 nodes (frames, rectangles with bound fills, instances) built in 1.1 s; `.fig` 46 KB; PNG export 2.6 s |
+| S10 Component properties and slots | **PASS (TEXT, BOOLEAN, slot)** | see the stable-API table; INSTANCE_SWAP via `figma.exposeInstanceSwap(slots, candidates, name)` untested |
+| S11 Status | **N/A** | no `setStatus` on stable (N7 dropped) |
+| S12 Behaviours | not run | tools `get_behaviour`/`set_behaviour` exist; Tier 3 only |
 
 ## Findings (2026-11-07)
 
@@ -48,3 +48,14 @@ Source of truth: typed declarations in `$(npm root -g)/@open-pencil/cli/node_mod
 | Export node | IDs from `openpencil tree` after reload differ from IDs returned inside `eval` | use `tree` IDs |
 
 Consequence for the plan: N1 (modes), N2, N3, N5 are possible on stable. N4 (text and effect styles) and N7 (status) are not, so D8 falls back for those two. Still unprobed on stable: instance mode inheritance, bound `fontSize`/`itemSpacing`/radius fields, font loading (S3), per-corner radius names, effect-variable binding.
+
+## Gate G0 (2026-11-07): GO on stable 0.16.0
+
+Required spikes S1, S2, S4, S5, S6, S9 and headless S3 pass. Standing consequences for later phases:
+1. N4 (text and effect styles) and N7 (status) are dropped; typography is bound variables plus per-node font settings; elevation is literal shadows from a table.
+2. Text overrides do not survive `swapComponent`; screens set text through component properties.
+3. Icons come from the git SVG sources through `createNodeFromSvg`.
+4. Font checks: judge by exported PNG; run `get_font_status` in the app (WP3.4).
+5. Seed a blank file with the `import` trick and delete the stray frame.
+6. Dark clones and the scrim rule use `graph.updateNode(..., {variableModes})`, and the audit reads `explicitVariableModes`.
+7. Not probed: INSTANCE_SWAP properties, `Dialog` slot filling per instance, whether `variableModes` survive a save/reload cycle (the bindings did), headless `import_design_tokens` with 44+ tokens.
