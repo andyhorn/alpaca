@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 import 'app_dependencies.dart';
 import 'router.dart';
@@ -56,9 +57,8 @@ class _AlpacaAppState extends State<AlpacaApp> {
     return MaterialApp.router(
       title: 'Alpaca',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6B4F36)),
-      ),
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
       routerConfig: _router,
     );
   }
