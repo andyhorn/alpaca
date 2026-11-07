@@ -47,6 +47,7 @@
  *     vector fill rebound to the token `fill` when given
  *   variantInstance(setName, variantName, parent, name) -> instance of one variant of a set
  *     ('Type=Tertiary, State=Default'), appended to parent when given
+ *   instanceTextProp(instance, propName, value)  set a TEXT property of an instance by its base name
  */
 
 const FIGTREE = 'Figtree';
@@ -415,6 +416,12 @@ function variantInstance(setName, variantName, parent, name) {
   if (parent) append(parent, instance);
   if (name) instance.name = name;
   return instance;
+}
+
+function instanceTextProp(instance, propName, value) {
+  const key = Object.keys(instance.componentProperties).find((k) => k.startsWith(`${propName}#`));
+  if (!key) throw new Error(`no property ${propName} on ${instance.name}`);
+  instance.setProperties({ [key]: value });
 }
 
 function arrangeVariants(set, pad = 30, gap = 20) {
