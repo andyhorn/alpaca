@@ -28,3 +28,10 @@ None yet (D8: record each deviation from the Penpot structure here, with its rea
 - `.gitignore` carries two lines for `design/`: `design/baseline/` and a negation `!design/build/` (the repo ignores `**/build/`).
 - Stroke weight is a bound variable (user ruling): the prelude adds a design-only `Border` collection with `border/width` = 1 and `border/widthFocus` = 2 (the Flutter theme hard-codes 1 and 2 px outlines, so `tokens.json` has no entry); `frame()` binds `strokeWeight` to it.
 - Spacing, Radius and Typography collections keep the default mode name `Mode 1`; only Color has Light and Dark.
+- Component phases are split by group (`30-primitives.js`, `31-controls.js`, `32-cards-bars.js`, `33-messages-dialogs.js`) instead of one `30-components.js`.
+
+## Accepted visual differences
+
+- Spinner: Penpot's ring is a dashed-ellipse artefact; the build draws a clean 270 degree arc (dashed ellipse, 75 percent dash).
+- Banner (Info): the message wraps one word earlier than the Penpot baseline.
+- Banner: the Retry action is an inline frame until `Button` exists (group 2); then it becomes a `Button` (Tertiary) instance and the audit's instance count reaches 5.

@@ -41,6 +41,10 @@
  *   iconComponent(name) -> component 'Icon/<name>' (name with or without 'ic_')
  *   variantSet(name, comps, parent = page()) -> component set, renamed
  *   textProp(component, textNode, propName, defaultValue) -> property key
+ *   arrangeVariants(set, pad, gap)               stack the variants in a column and size the set around them
+ *   boolProp(component, node, propName, defaultValue) -> property key  (node.visible)
+ *   iconInstance({parent, icon, size, fill, name}) -> instance of Icon/<icon>, resized to size,
+ *     vector fill rebound to the token `fill` when given
  */
 
 const FIGTREE = 'Figtree';
@@ -286,6 +290,12 @@ function frame(opts = {}) {
   if (opts.opacity !== undefined) f.opacity = opts.opacity;
   applyDimension(f, 'width', opts.width);
   applyDimension(f, 'height', opts.height);
+  if (typeof opts.width === 'number' || typeof opts.height === 'number') {
+    f.resize(
+      typeof opts.width === 'number' ? opts.width : f.width,
+      typeof opts.height === 'number' ? opts.height : f.height,
+    );
+  }
   if (opts.sizing) size(f, opts.sizing.h, opts.sizing.v);
   if (opts.absolute) absolute(f, opts.absolute.x, opts.absolute.y);
   return f;
@@ -351,6 +361,7 @@ function iconComponent(name) {
   const entry = ICONS[key];
   if (!entry) throw new Error(`unknown icon ${key}`);
   const svgFrame = figma.createNodeFromSvg(entry.svg);
+  svgFrame.fills = [];
   for (const vec of vectorsIn(svgFrame)) {
     vec.fills = [solid(ICON_FILL)];
     bindFill(vec, ICON_FILL);
@@ -371,4 +382,36 @@ function textProp(component, textNode, propName, defaultValue) {
   const key = component.addComponentProperty(propName, 'TEXT', defaultValue);
   textNode.componentPropertyReferences = { characters: key };
   return key;
+}
+
+function boolProp(component, n, propName, defaultValue) {
+  const key = component.addComponentProperty(propName, 'BOOLEAN', defaultValue);
+  n.componentPropertyReferences = { visible: key };
+  return key;
+}
+
+function iconInstance({ parent, icon, size: px, fill, name }) {
+  const instance = iconComponent(icon).createInstance();
+  if (parent) append(parent, instance);
+  if (px) instance.resize(px, px);
+  if (name) instance.name = name;
+  if (fill) {
+    for (const vec of vectorsIn(instance)) {
+      vec.fills = [solid(fill)];
+      bindFill(vec, fill);
+    }
+  }
+  return instance;
+}
+
+function arrangeVariants(set, pad = 30, gap = 20) {
+  let y = pad;
+  let widest = 0;
+  for (const variant of set.children) {
+    variant.x = pad;
+    variant.y = y;
+    y += variant.height + gap;
+    widest = Math.max(widest, variant.width);
+  }
+  set.resize(widest + pad * 2, y - gap + pad);
 }
