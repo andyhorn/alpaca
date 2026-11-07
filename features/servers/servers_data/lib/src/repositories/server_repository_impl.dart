@@ -183,8 +183,13 @@ class ServerRepositoryImpl implements ServerRepository {
         final models = await _clientFactory(baseUrl).listModels();
         return [for (final model in models) model.name];
       case .lmStudio:
-        final models = await _lmStudioClient(baseUrl).listModels();
-        return [for (final model in models) model.key];
+        final client = _lmStudioClient(baseUrl);
+        try {
+          final models = await client.listModels();
+          return [for (final model in models) model.key];
+        } finally {
+          client.close();
+        }
     }
   }
 
@@ -205,7 +210,12 @@ class ServerRepositoryImpl implements ServerRepository {
             latency: stopwatch.elapsed,
           );
         case .lmStudio:
-          await _lmStudioClient(baseUrl).listModels();
+          final client = _lmStudioClient(baseUrl);
+          try {
+            await client.listModels();
+          } finally {
+            client.close();
+          }
           stopwatch.stop();
           return ConnectionTest.success(latency: stopwatch.elapsed);
       }

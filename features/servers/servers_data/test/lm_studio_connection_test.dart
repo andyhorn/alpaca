@@ -24,6 +24,21 @@ const _modelsBody = {
   ],
 };
 
+class _CloseSpyClient extends http.BaseClient {
+  _CloseSpyClient(this._inner);
+
+  final http.Client _inner;
+  int closeCount = 0;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    return _inner.send(request);
+  }
+
+  @override
+  void close() => closeCount++;
+}
+
 class _Calls {
   final List<http.BaseRequest> requests = [];
   final List<String?> hints = [];
@@ -198,6 +213,49 @@ void main() {
 
       expect(result.version, '0.40.11');
       expect(calls.requests, isEmpty);
+    });
+  });
+
+  group('transient LM Studio clients', () {
+    test('testConnection closes the client after success', () async {
+      final spy = _CloseSpyClient(_ok(_Calls()));
+      final repository = await _create(lmStudioHttp: spy);
+
+      await repository.testConnection(
+        url: 'http://studio:1234',
+        backendType: .lmStudio,
+      );
+
+      expect(spy.closeCount, 1);
+    });
+
+    test('testConnection closes the client after a failure', () async {
+      final spy = _CloseSpyClient(
+        MockClient((_) async => http.Response('{"error":"nope"}', 500)),
+      );
+      final repository = await _create(lmStudioHttp: spy);
+
+      final result = await repository.testConnection(
+        url: 'http://studio:1234',
+        backendType: .lmStudio,
+      );
+
+      expect(result.reachable, isFalse);
+      expect(spy.closeCount, 1);
+    });
+
+    test('listModelNames closes the client', () async {
+      final spy = _CloseSpyClient(_ok(_Calls()));
+      final repository = await _create(lmStudioHttp: spy);
+      final profile = await repository.addServer(
+        name: 'Studio',
+        url: 'http://studio:1234',
+        backendType: .lmStudio,
+      );
+
+      await repository.listModelNames(profile.id);
+
+      expect(spy.closeCount, 1);
     });
   });
 
