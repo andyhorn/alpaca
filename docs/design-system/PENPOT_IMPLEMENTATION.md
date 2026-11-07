@@ -137,11 +137,11 @@ inst.layoutChild.horizontalSizing = 'fill';
 
 ## Component library
 
-All on the `Design System` page, light, bound to tokens. Icons are placeholder circles named after the Material icon (`icon check_circle_outline`); replace them with real exports later.
+All on the `Design System` page, light, bound to tokens. Icons are real Material icons; see Icons.
 
 | Group | Components (variant properties) |
 |-------|---------------------------------|
-| Primitives | `Icon` (Size 14/16/20/24/48), `Spinner` (Size 14/20/24), `Chip`, `Status line` (Reachable/Unreachable/Testing), `Banner` (Error/Info), `Empty state` |
+| Primitives | `ic_*` icons (29, see Icons), `Spinner` (Size 14/20/24), `Chip`, `Status line` (Reachable/Unreachable/Testing), `Banner` (Error/Info), `Empty state` |
 | Controls | `Button` (Type x State), `Icon button filled` (Enabled/Disabled), `FAB` (label), `Segmented backend`, `Field` (Default/Error), `Text Field`, `Search Bar`, `Search field`, `Pull bar`, `Proxy editor`, `Chat input`, `Model selector` (Closed/Open) |
 | Bars and tiles | `App bar` (Home/Detail/Refresh), `Home tile`, `Chat session card` |
 | Cards | `Card` (Elevation), `Server card` (Active x Status), `Model card` (Loaded), `Discovered server card` (Ollama/Other), `Pull progress` |
@@ -158,6 +158,30 @@ Building blocks used to make them (run in one `execute_code` call each, keep the
 - Resize a variant container with a fit helper after its text has settled, or text is clipped.
 - A nested instance inside an instance can be switched with `inst.switchVariant(0, 'Disabled')`.
 - Absolute-positioned children of a layout board (FABs, scrims): `child.layoutChild.absolute = true`, then set `x`/`y`.
+
+## Icons
+
+Icons are real Material icons, one 24x24 component per icon (`ic_<flutter name>` boards, 29 of them, in a grid on the `Design System` page below the component rows). The path fill is bound to a colour token; each use overrides the colour (and size) on the instance.
+
+Source: npm `@material-design-icons/svg` 0.14.15 (Apache-2.0, the classic Material Icons set that Flutter's `Icons.*` uses). Mapping from a Flutter name:
+
+- `Icons.x_outlined` is `outlined/x.svg`.
+- Every other name, including the `_outline` ones (`delete_outline`, `error_outline`, `check_circle_outline`), is `filled/<name>.svg`.
+- Exception: `info_outline` is `outlined/info.svg`.
+
+Adding an icon:
+
+1. Find the SVG, read the `d` attribute of each `<path>` (two icons have two paths: `psychology_outlined`, `search_off`).
+2. `penpot.createShapeFromSvg('<svg ... viewBox="0 0 24 24"><path d="..."/></svg>')` returns a group of a background rectangle and the paths.
+3. Create a 24x24 board named `ic_<name>` (no layout, no fill, `clipContent = false`) at the group's position, move the paths into it, remove the group, set each path's fill and `constraintsHorizontal/Vertical = 'scale'`, then `createComponent([board])`.
+4. Bind the path fill to `color.textTertiary` (the default), then use the icon in components as `component.instance()` with `resize(size, size)` and a fill override on the path (`token.applyToShapes(paths, ['fill'])`).
+
+Gotchas:
+
+- `swapComponent` works on instances and on nested copies, but the swapped icon keeps its old scale. After swapping inside an Empty state, resize the instance to 48 and then set the path to 40x40 at a 4 px inset, or it renders at 72 px.
+- A nested copy's structure cannot change, so swap icons in the main component and let copies follow.
+- A swapped or replaced icon in a main component resets its colour override and the dark clones' overrides to the main's light tokens. After any icon change, rebind the dark boards (see Dark mode).
+- Create all icons in one call: `createShapeFromSvg` takes about 0.1 s each.
 
 ## Dark mode
 
