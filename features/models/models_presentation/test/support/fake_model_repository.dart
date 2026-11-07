@@ -29,6 +29,9 @@ class FakeModelRepository implements ModelRepository {
     this.listError,
     this.deleteError,
     this.pullStream,
+    this.loadError,
+    this.unloadError,
+    this.loadGate,
     this.capabilities = const ModelCapabilities(
       canPull: true,
       canDelete: true,
@@ -42,6 +45,12 @@ class FakeModelRepository implements ModelRepository {
   List<OllamaModel> models;
   Object? listError;
   Object? deleteError;
+  Object? loadError;
+  Object? unloadError;
+
+  /// When set, [loadModel] waits for it before finishing, so tests can
+  /// observe the busy state mid-action.
+  Future<void>? loadGate;
 
   /// The stream [pullModel] returns; when null, pulls complete immediately
   /// with a success event.
@@ -49,11 +58,15 @@ class FakeModelRepository implements ModelRepository {
 
   final List<String> pulledModels = [];
   final List<String> deletedModels = [];
+  final List<({String name, int contextLength})> loadedModels = [];
+  final List<String> unloadedInstances = [];
+  final List<String> calls = [];
   int listCallCount = 0;
 
   @override
   Future<List<OllamaModel>> listModels() async {
     listCallCount++;
+    calls.add('list');
     if (listError case final error?) throw error;
     return models;
   }
@@ -69,5 +82,21 @@ class FakeModelRepository implements ModelRepository {
   Future<void> deleteModel(String name) async {
     if (deleteError case final error?) throw error;
     deletedModels.add(name);
+  }
+
+  @override
+  Future<ModelInstance> loadModel(String name, int contextLength) async {
+    calls.add('load');
+    if (loadGate case final gate?) await gate;
+    if (loadError case final error?) throw error;
+    loadedModels.add((name: name, contextLength: contextLength));
+    return ModelInstance(id: name, contextLength: contextLength);
+  }
+
+  @override
+  Future<void> unloadModel(String instanceId) async {
+    calls.add('unload');
+    if (unloadError case final error?) throw error;
+    unloadedInstances.add(instanceId);
   }
 }

@@ -8,6 +8,9 @@ class LmStudioModelMapper {
   /// LM Studio reports neither a modification date nor a digest, so both stay
   /// null.
   OllamaModel fromDto(LmStudioModelDto dto) {
+    final instances = [
+      for (final instance in dto.loadedInstances) ?instanceFromDto(instance),
+    ];
     return OllamaModel(
       name: dto.key,
       model: dto.key,
@@ -18,6 +21,16 @@ class LmStudioModelMapper {
         parameterSize: dto.paramsString,
         quantizationLevel: dto.quantization?.name,
       ),
+      instances: instances,
+      maxContextLength: dto.maxContextLength,
     );
+  }
+
+  /// Maps a loaded instance, or null when the server sent it without an id.
+  ModelInstance? instanceFromDto(LoadedInstanceDto dto) {
+    if (dto.id case final id?) {
+      return ModelInstance(id: id, contextLength: dto.config?.contextLength);
+    }
+    return null;
   }
 }

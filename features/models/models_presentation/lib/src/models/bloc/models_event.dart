@@ -34,3 +34,33 @@ class ModelDeleteConfirmed extends ModelsEvent {
 
   final String modelName;
 }
+
+/// Loads [modelName] with [contextLength] tokens of context. Only reachable
+/// when the backend can manage loading.
+class ModelLoadRequested extends ModelsEvent {
+  const ModelLoadRequested(this.modelName, this.contextLength);
+
+  final String modelName;
+  final int contextLength;
+}
+
+/// Unloads one loaded instance of a model.
+class ModelUnloadRequested extends ModelsEvent {
+  const ModelUnloadRequested(this.instanceId);
+
+  final String instanceId;
+}
+
+/// Replaces [instanceId] of [modelName] with a new instance loaded at
+/// [contextLength].
+class ModelContextChangeRequested extends ModelsEvent {
+  const ModelContextChangeRequested({
+    required this.modelName,
+    required this.instanceId,
+    required this.contextLength,
+  });
+
+  final String modelName;
+  final String instanceId;
+  final int contextLength;
+}

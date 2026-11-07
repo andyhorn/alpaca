@@ -29,4 +29,14 @@ class ModelRepositoryImpl implements ModelRepository {
 
   @override
   Future<void> deleteModel(String name) => _client.deleteModel(name);
+
+  @override
+  Future<ModelInstance> loadModel(String name, int contextLength) {
+    throw UnsupportedError('Ollama does not support loading models.');
+  }
+
+  @override
+  Future<void> unloadModel(String instanceId) {
+    throw UnsupportedError('Ollama does not support unloading models.');
+  }
 }

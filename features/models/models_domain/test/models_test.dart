@@ -139,6 +139,53 @@ void main() {
 
       expect(updated.details?.family, equals('llama'));
     });
+
+    test('reads no instances when the key is missing', () {
+      final restored = OllamaModel.fromJson({
+        'name': 'qwen',
+        'model': 'qwen',
+        'size': 1,
+      });
+
+      expect(restored.instances, isEmpty);
+      expect(restored.maxContextLength, isNull);
+    });
+
+    test('round-trips instances and the maximum context', () {
+      const model = OllamaModel(
+        name: 'qwen',
+        model: 'qwen',
+        size: 1,
+        instances: [ModelInstance(id: 'qwen:2', contextLength: 8192)],
+        maxContextLength: 262144,
+      );
+
+      final restored = OllamaModel.fromJson(model.toJson());
+
+      expect(restored.instances, [
+        const ModelInstance(id: 'qwen:2', contextLength: 8192),
+      ]);
+      expect(restored.maxContextLength, 262144);
+    });
+
+    test('copyWith can clear the maximum context', () {
+      const model = OllamaModel(
+        name: 'qwen',
+        model: 'qwen',
+        size: 1,
+        maxContextLength: 4096,
+      );
+
+      expect(model.copyWith().maxContextLength, 4096);
+      expect(
+        model.copyWith(maxContextLength: const Clear()).maxContextLength,
+        isNull,
+      );
+      expect(
+        model.copyWith(maxContextLength: const Value(8192)).maxContextLength,
+        8192,
+      );
+    });
   });
 
   group('ModelDetails', () {

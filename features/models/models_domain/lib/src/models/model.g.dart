@@ -27,6 +27,18 @@ Map<String, dynamic> _$ModelDetailsToJson(ModelDetails instance) =>
       'quantizationLevel': instance.quantizationLevel,
     };
 
+ModelInstance _$ModelInstanceFromJson(Map<String, dynamic> json) =>
+    ModelInstance(
+      id: json['id'] as String,
+      contextLength: (json['contextLength'] as num?)?.toInt(),
+    );
+
+Map<String, dynamic> _$ModelInstanceToJson(ModelInstance instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'contextLength': instance.contextLength,
+    };
+
 OllamaModel _$OllamaModelFromJson(Map<String, dynamic> json) => OllamaModel(
   name: json['name'] as String,
   model: json['model'] as String,
@@ -38,6 +50,12 @@ OllamaModel _$OllamaModelFromJson(Map<String, dynamic> json) => OllamaModel(
   details: json['details'] == null
       ? null
       : ModelDetails.fromJson(json['details'] as Map<String, dynamic>),
+  instances:
+      (json['instances'] as List<dynamic>?)
+          ?.map((e) => ModelInstance.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
+  maxContextLength: (json['maxContextLength'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$OllamaModelToJson(OllamaModel instance) =>
@@ -48,4 +66,6 @@ Map<String, dynamic> _$OllamaModelToJson(OllamaModel instance) =>
       'size': instance.size,
       'digest': instance.digest,
       'details': instance.details?.toJson(),
+      'instances': instance.instances.map((e) => e.toJson()).toList(),
+      'maxContextLength': instance.maxContextLength,
     };

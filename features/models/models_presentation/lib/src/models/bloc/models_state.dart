@@ -14,6 +14,8 @@ class ModelsState {
     this.query = '',
     this.activePull,
     this.deletingModel,
+    this.busy = const {},
+    this.requestedContext = const {},
   });
 
   /// What the connected backend supports; the view gates actions on it.
@@ -36,6 +38,17 @@ class ModelsState {
 
   /// The model being deleted, while a confirmed delete is in flight.
   final String? deletingModel;
+
+  /// Model names and instance ids with a load, unload or context change in
+  /// flight. A load is keyed by model name; an unload or change by instance
+  /// id.
+  final Set<String> busy;
+
+  /// The context length last asked for per model name, kept so a dialog
+  /// reopens at it after a load or change fails.
+  final Map<String, int> requestedContext;
+
+  bool isBusy(String key) => busy.contains(key);
 
   bool get isPulling => activePull != null;
 
@@ -68,6 +81,8 @@ class ModelsState {
     String? query,
     Patch<ActivePull?> activePull = const Unchanged(),
     Patch<String?> deletingModel = const Unchanged(),
+    Set<String>? busy,
+    Map<String, int>? requestedContext,
   }) {
     return ModelsState(
       capabilities: capabilities,
@@ -77,6 +92,8 @@ class ModelsState {
       query: query ?? this.query,
       activePull: activePull.resolve(this.activePull),
       deletingModel: deletingModel.resolve(this.deletingModel),
+      busy: busy ?? this.busy,
+      requestedContext: requestedContext ?? this.requestedContext,
     );
   }
 }

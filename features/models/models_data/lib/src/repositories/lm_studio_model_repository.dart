@@ -5,8 +5,9 @@ import '../mappers/lm_studio_model_mapper.dart';
 
 /// The LM Studio implementation of [ModelRepository].
 ///
-/// It lists models only. LM Studio has no pull or delete endpoint Alpaca
-/// uses, so those methods throw [UnsupportedError]; [capabilities] says so.
+/// It lists, loads and unloads models. LM Studio has no pull or delete
+/// endpoint Alpaca uses, so those methods throw [UnsupportedError];
+/// [capabilities] says so.
 class LmStudioModelRepository implements ModelRepository {
   LmStudioModelRepository(this._client);
 
@@ -16,14 +17,38 @@ class LmStudioModelRepository implements ModelRepository {
   ModelCapabilities get capabilities => const ModelCapabilities(
     canPull: false,
     canDelete: false,
-    canManageLoad: false,
+    canManageLoad: true,
   );
+
+  static const _mapper = LmStudioModelMapper();
 
   @override
   Future<List<OllamaModel>> listModels() async {
     final dtos = await _client.listModels();
-    const mapper = LmStudioModelMapper();
-    return [for (final dto in dtos) mapper.fromDto(dto)];
+    return [for (final dto in dtos) _mapper.fromDto(dto)];
+  }
+
+  /// The load response only echoes its config when asked to, so the context
+  /// length comes from a re-list, which shows what the server really holds.
+  @override
+  Future<ModelInstance> loadModel(String name, int contextLength) async {
+    final response = await _client.loadModel(
+      name,
+      contextLength: contextLength,
+    );
+    final instanceId = response.instanceId;
+    final models = await listModels();
+    final instances = [for (final model in models) ...model.instances];
+    final listed = instances.where((instance) => instance.id == instanceId);
+    return ModelInstance(
+      id: instanceId,
+      contextLength: listed.firstOrNull?.contextLength,
+    );
+  }
+
+  @override
+  Future<void> unloadModel(String instanceId) async {
+    await _client.unloadModel(instanceId);
   }
 
   @override

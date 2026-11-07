@@ -91,6 +91,14 @@ class _FakeModelRepository implements md.ModelRepository {
 
   @override
   Future<void> deleteModel(String name) async {}
+
+  @override
+  Future<md.ModelInstance> loadModel(String name, int contextLength) async {
+    return md.ModelInstance(id: name, contextLength: contextLength);
+  }
+
+  @override
+  Future<void> unloadModel(String instanceId) async {}
 }
 
 md.OllamaModel _testModel(String name) {

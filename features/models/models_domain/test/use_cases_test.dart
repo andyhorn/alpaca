@@ -30,6 +30,16 @@ class _FakeModelRepository implements ModelRepository {
   Future<void> deleteModel(String name) async {
     deletedModelName = name;
   }
+
+  @override
+  Future<ModelInstance> loadModel(String name, int contextLength) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> unloadModel(String instanceId) {
+    throw UnimplementedError();
+  }
 }
 
 void main() {

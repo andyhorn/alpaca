@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:models_domain/models_domain.dart';
 
 import '../bloc/models.dart';
 import 'delete_confirmation.dart';
 import 'model_card.dart';
+import 'model_load_dialog.dart';
 import 'model_pull_bar.dart';
 import 'pull_progress.dart';
 
@@ -99,16 +101,70 @@ class ModelsView extends StatelessWidget {
       itemCount: models.length,
       itemBuilder: (context, index) {
         final model = models[index];
+        final canManageLoad = state.capabilities.canManageLoad;
         return ModelCard(
           model: model,
           isDeleting: state.deletingModel == model.name,
           onDelete: state.capabilities.canDelete
               ? () => _confirmDelete(context, bloc, model.name)
               : null,
+          busyKeys: state.busy,
+          onLoad: canManageLoad
+              ? () => _promptLoad(context, bloc, model)
+              : null,
+          onUnload: canManageLoad
+              ? (instance) => bloc.add(ModelUnloadRequested(instance.id))
+              : null,
+          onChangeContext: canManageLoad
+              ? (instance) => _promptChange(context, bloc, model, instance)
+              : null,
         );
       },
     );
   }
+
+  Future<void> _promptLoad(
+    BuildContext context,
+    ModelsBloc bloc,
+    OllamaModel model,
+  ) async {
+    final length = await ModelLoadDialog.show(
+      context,
+      modelName: model.name,
+      initialContextLength:
+          bloc.state.requestedContext[model.name] ?? _defaultContextLength,
+      maxContextLength: model.maxContextLength,
+    );
+    if (length != null) bloc.add(ModelLoadRequested(model.name, length));
+  }
+
+  Future<void> _promptChange(
+    BuildContext context,
+    ModelsBloc bloc,
+    OllamaModel model,
+    ModelInstance instance,
+  ) async {
+    final length = await ModelLoadDialog.show(
+      context,
+      modelName: model.name,
+      initialContextLength:
+          instance.contextLength ??
+          bloc.state.requestedContext[model.name] ??
+          _defaultContextLength,
+      maxContextLength: model.maxContextLength,
+      confirmLabel: 'Reload',
+    );
+    if (length == null) return;
+    bloc.add(
+      ModelContextChangeRequested(
+        modelName: model.name,
+        instanceId: instance.id,
+        contextLength: length,
+      ),
+    );
+  }
+
+  static const _defaultContextLength = 4096;
 
   /// Delete is confirm-first (D-5): only a confirmed dialog dispatches.
   Future<void> _confirmDelete(

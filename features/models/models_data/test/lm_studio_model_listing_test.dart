@@ -55,13 +55,13 @@ void main() {
       expect(models.last.size, 0);
     });
 
-    test('capabilities allow nothing yet', () {
+    test('capabilities allow load management only', () {
       expect(
         repository.capabilities,
         const ModelCapabilities(
           canPull: false,
           canDelete: false,
-          canManageLoad: false,
+          canManageLoad: true,
         ),
       );
     });
