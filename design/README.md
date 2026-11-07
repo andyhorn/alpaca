@@ -20,4 +20,4 @@ None yet (D8: record each deviation from the Penpot structure here, with its rea
 
 ## Known gaps
 
-- Dark shadows: Penpot used the light shadows on dark boards; `darkElevation1`-`3` in `shared/ui_kit/lib/src/shadows/app_shadows.dart` differ and are not built.
+- Dark shadows: Penpot used the light shadows on dark boards; `darkElevation1`-`3` in `shared/ui_kit/lib/src/shadows/app_shadows.dart` differ and are not built. `DESIGN_SYSTEM.md` lists different dark shadow values again (and dark levels 4 and 5 that Dart lacks); the doc needs a separate fix.
