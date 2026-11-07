@@ -327,7 +327,21 @@ These defaults are in the plan. Say so if you want any changed.
 
 **Known limitation:** the served-by and restore notes share `modelFallbackNote`, so a mismatch replaces a visible restore note, and the next submit clears it.
 
-**Deferred to Stage 3:** aborting a timed-out `loadModel`, because a late finish raises the `key:2` risk; closing transient `LmStudioClient` instances.
+**Deferred to Stage 3:** aborting a timed-out `loadModel`, because a late finish raises the `key:2` risk; closing transient `LmStudioClient` instances. Both are done in Stage 3.
+
+---
+
+## Build Notes (2026-11-06, Stage 3)
+
+**Delivery:** three commits on `feat/lm-studio-support`: the client abort and `close()`, closing transient clients in `ServerRepositoryImpl`, and the models domain, data and presentation work. Graded 62, then 86 with the gate failing on the then-unrun live pass.
+
+**Live load pass (user approved, 2026-11-06, `bigmac.local:1234`, nothing was loaded beforehand):** `loadModel('qwen/qwen3.5-9b', 8192)` returned an instance at 8,192 and the re-list agreed. A context change to 16,384 left one instance at 16,384. Unload left none. This confirms that `context_length` on load is honoured. Not run: the idle check (step 4).
+
+**Deviations:** `loadModel` returns `ModelInstance`, with the context from the re-list, and `ModelInstance.contextLength` is nullable. Stage 3's bloc tests are in `models_bloc_test.dart` ("load management"), not `models_load_test.dart`, so the Success Criteria command names a file that does not exist. `LoadModelResponseDto.instanceId` is required.
+
+**Added behaviour:** each bloc action re-lists first and skips with a message when the list shows it no longer applies (a load of an already-loaded model, an unload of a gone instance). The bloc remembers the last context asked for per model so the dialog reopens at it after a failed load or change. The fresh-load default is 4,096, below the 8,192 JIT default.
+
+**Known limitation:** one load lists three times (bloc pre-list, repository re-list, bloc post-list). The repository re-list stays because it supplies the returned context; it is documented on `ModelRepository.loadModel`.
 
 ---
 
