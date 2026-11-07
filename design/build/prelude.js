@@ -31,7 +31,7 @@
  *          sizing:{h,v}, align:{main,cross}, absolute, clip, opacity}) -> frame
  *     layout 'H' | 'V' | undefined; gap, radius, fill, stroke, width and height may be token
  *     names (bound) or, for width/height, numbers; pad is {all}, {h,v} or {l,r,t,b};
- *     radius is a name or {tl,tr,br,bl}; sizing values FIXED | HUG | FILL;
+ *     radius is a name or {tl,tr,br,bl} (per-corner, rendered); sizing values FIXED | HUG | FILL;
  *     align values MIN | CENTER | MAX | SPACE_BETWEEN
  *   text({chars, style, fill, name, parent, sizing:{h,v}, align, width}) -> text node (async)
  *   size(node, h, v)                             (layoutSizingHorizontal/Vertical)
@@ -256,7 +256,10 @@ function applyRadius(f, radius) {
     bottomLeftRadius: radius.bl,
   };
   for (const [field, token] of Object.entries(corners)) {
-    if (token !== undefined) bind(f, field, token);
+    if (token === undefined) continue;
+    bind(f, field, token);
+    // A bound corner radius alone renders square; assigning the value makes the node draw per-corner radii and keeps the binding.
+    f[field] = f[field];
   }
 }
 

@@ -45,3 +45,7 @@ None yet (D8: record each deviation from the Penpot structure here, with its rea
 - Text inside nested instances (Button, Chip, Status line, Field labels) is set with `instanceTextProp`; stable 0.16.0 cannot expose a nested instance's TEXT property on the parent.
 - Pull progress bar is a fixed 80 px node (width cannot bind to a component property); screens resize it.
 - `audit.js` reports about 59 `dumpNodesUnmatched`: Penpot icon `path` children (named `Vector` in OpenPencil instances); bindings on those vectors are checked separately.
+- Message Thinking: the `Tool call` text keeps the emoji from the dump (`U+1F6E0 fetch_url`); the headless renderer draws any text run that contains an emoji as blank, so the exported PNG shows an empty line there (the layer, text and size are present).
+- Dialogs: nested `Field` and `Segmented backend` instances are FILL width (310 px) where Penpot kept the stale fixed 320 and overflowed the 24 px padding by 10 px; the Add server `Status line` leading icon instance is named `Icon/check_circle_outline` (the dump says `ic_check_circle_outline`).
+- Dialogs are four components on a script-local shell helper, not one slot-based `Dialog` (slot filling works on stable: SPIKES S13).
+- Message `Streaming` has no Message text layer (as in the dump); the Spinner row replaces it.

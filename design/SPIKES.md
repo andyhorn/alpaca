@@ -17,6 +17,7 @@ Gate G0 needs S1, S2, S4, S5, S6, S9 and headless S3.
 | S10 Component properties and slots | **PASS (TEXT, BOOLEAN, slot)** | see the stable-API table; INSTANCE_SWAP via `figma.exposeInstanceSwap(slots, candidates, name)` untested |
 | S11 Status | **N/A** | no `setStatus` on stable (N7 dropped) |
 | S12 Behaviours | not run | tools `get_behaviour`/`set_behaviour` exist; Tier 3 only |
+| S13 Slot filling per instance (WP2.4 group 4) | **PASS** | `component.createSlot()` returns a `SLOT` child named `Slot` (100x100 by default; property `Slot#prop:...` of type `SLOT`). `instance.children[0].appendChild(otherInstance)` fills the instance's own slot: after `eval -w` and a second `eval`/`tree` the slot still holds the `Btn` instance, the main's slot stays empty, and the exported PNG renders it. Not tried: slot content surviving a variant swap, resizing the slot to hug its content, INSTANCE_SWAP. A slot-based `Dialog` shell is feasible, but the four dialogs are built as four named components (audit and screens use those names), on a script-local shell helper |
 
 ## Findings (2026-11-07)
 
