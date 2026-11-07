@@ -53,8 +53,8 @@ class AppDependencies {
     final baseUrl = Uri.parse(active.url);
     final (ChatBackend chatBackend, ModelRepository modelRepository) =
         switch (active.backendType) {
-          BackendType.ollama => _ollamaBackend(baseUrl, httpClient),
-          BackendType.lmStudio => _lmStudioBackend(
+          .ollama => _ollamaBackend(baseUrl, httpClient),
+          .lmStudio => _lmStudioBackend(
             baseUrl,
             unreachableHint,
             httpClient,

@@ -44,7 +44,7 @@ class LmStudioChatBackend implements ChatBackend {
     )) {
       for (final call in event.toolCalls) {
         yield domain.ChatUpdate(
-          type: domain.ChatUpdateType.tool,
+          type: .tool,
           toolCallId: call.id ?? const Uuid().v4(),
           toolName: call.function.name,
           toolArguments: call.function.arguments,
@@ -55,7 +55,7 @@ class LmStudioChatBackend implements ChatBackend {
       if ((content != null && content.isNotEmpty) ||
           (thinking != null && thinking.isNotEmpty)) {
         yield domain.ChatUpdate(
-          type: domain.ChatUpdateType.response,
+          type: .response,
           content: content,
           thinking: thinking,
           servedBy: _servedBy(event.model),
@@ -63,7 +63,7 @@ class LmStudioChatBackend implements ChatBackend {
       }
       if (event.finishReason != null) {
         yield const domain.ChatUpdate(
-          type: domain.ChatUpdateType.complete,
+          type: .complete,
           done: true,
         );
         break;

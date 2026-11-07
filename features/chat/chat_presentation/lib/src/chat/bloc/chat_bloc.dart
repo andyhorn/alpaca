@@ -49,6 +49,14 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   DateTime _sessionCreatedAt = DateTime.now();
   String? _serverUrl;
 
+  /// Whether the visible note was raised by a served-by mismatch, as opposed
+  /// to the restore note, which outlives a submit.
+  bool _noteIsServedBy = false;
+
+  /// Whether the current send already raised its served-by note, so a
+  /// dismiss mid-stream is not undone by later chunks.
+  bool _servedByNoteRaised = false;
+
   @override
   Future<void> close() async {
     if (isClosed) return;
@@ -101,6 +109,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           modelFallbackNote: Value(fallbackNote),
         ),
       );
+      _noteIsServedBy = false;
     } catch (error) {
       emit(
         state.copyWith(
@@ -146,10 +155,16 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
               (message.toolCalls?.isNotEmpty ?? false),
         )
         .toList();
+    final clearsServedByNote = _noteIsServedBy;
+    _noteIsServedBy = false;
+    _servedByNoteRaised = false;
     emit(
       state.copyWith(
         status: ChatConversationStatus.sending,
         title: title,
+        modelFallbackNote: clearsServedByNote
+            ? const Value(null)
+            : const Unchanged(),
         messages: [
           ...history,
           Message(role: Role.user, content: text),
@@ -233,7 +248,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
 
   ChatState _applyUpdate(ChatUpdate update, {required String requestedModel}) {
     final next = _applyTranscriptUpdate(update);
-    if (update.servedBy case final servedBy? when servedBy != requestedModel) {
+    if (update.servedBy case final servedBy?
+        when !_servedByNoteRaised && servedBy != requestedModel) {
+      _servedByNoteRaised = true;
+      _noteIsServedBy = true;
       final note = _servedByNote(requestedModel, servedBy);
       return next.copyWith(modelFallbackNote: Value(note));
     }
@@ -324,7 +342,16 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     ChatModelSelected event,
     Emitter<ChatState> emit,
   ) async {
-    emit(state.copyWith(selectedModel: Value(event.modelName)));
+    final clearsServedByNote = _noteIsServedBy;
+    _noteIsServedBy = false;
+    emit(
+      state.copyWith(
+        selectedModel: Value(event.modelName),
+        modelFallbackNote: clearsServedByNote
+            ? const Value(null)
+            : const Unchanged(),
+      ),
+    );
     // A conversation with no messages yet has no storage record to update;
     // its first save carries the selection.
     if (state.messages.isNotEmpty) {
@@ -341,6 +368,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     ChatModelFallbackNoteDismissed event,
     Emitter<ChatState> emit,
   ) {
+    _noteIsServedBy = false;
     emit(state.copyWith(modelFallbackNote: const Value(null)));
   }
 

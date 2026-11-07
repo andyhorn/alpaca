@@ -73,7 +73,7 @@ SendMessageRequest _request() {
 }
 
 const _toolCall = ChatUpdate(
-  type: ChatUpdateType.tool,
+  type: .tool,
   toolCallId: 'call-1',
   toolName: 'web_fetch',
   toolArguments: '{}',
@@ -90,7 +90,7 @@ void main() {
     test('sets toolResults with the call id on the tool message', () async {
       repository.scriptedTurns.addAll([
         [_toolCall],
-        [const ChatUpdate(type: ChatUpdateType.complete)],
+        [const ChatUpdate(type: .complete)],
       ]);
 
       await SendMessage(repository)(_request()).toList();
@@ -108,19 +108,19 @@ void main() {
         [
           _toolCall,
           const ChatUpdate(
-            type: ChatUpdateType.tool,
+            type: .tool,
             toolCallId: 'call-2',
             toolName: 'web_fetch',
             toolArguments: '{}',
           ),
         ],
-        [const ChatUpdate(type: ChatUpdateType.complete)],
+        [const ChatUpdate(type: .complete)],
       ]);
 
       await SendMessage(repository)(_request()).toList();
 
       final toolTurns = repository.histories[1]
-          .where((turn) => turn.role == Role.tool)
+          .where((turn) => turn.role == .tool)
           .toList();
       expect(
         [for (final turn in toolTurns) turn.toolResults!.single.toolCallId],
@@ -132,7 +132,7 @@ void main() {
       repository.scriptedTurns.addAll([
         [
           const ChatUpdate(
-            type: ChatUpdateType.response,
+            type: .response,
             thinking: 'hmm',
             servedBy: 'model-a',
           ),
@@ -140,11 +140,11 @@ void main() {
         ],
         [
           const ChatUpdate(
-            type: ChatUpdateType.response,
+            type: .response,
             content: 'Done',
             servedBy: 'model-b',
           ),
-          const ChatUpdate(type: ChatUpdateType.complete),
+          const ChatUpdate(type: .complete),
         ],
       ]);
 
@@ -152,7 +152,7 @@ void main() {
 
       final served = [
         for (final update in updates)
-          if (update.type == ChatUpdateType.response) update.servedBy,
+          if (update.type == .response) update.servedBy,
       ];
       expect(served, ['model-a', 'model-b']);
     });

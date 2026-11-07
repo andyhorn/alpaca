@@ -163,7 +163,7 @@ class _FakeServerRepository implements ServerRepository {
   Future<ServerProfile> addServer({
     required String name,
     required String url,
-    BackendType backendType = BackendType.ollama,
+    BackendType backendType = .ollama,
   }) async {
     return ServerProfile(
       id: 'new',

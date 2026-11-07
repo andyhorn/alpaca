@@ -12,7 +12,7 @@ class AddServer {
   Future<ServerProfile> call({
     required String name,
     required String url,
-    BackendType backendType = BackendType.ollama,
+    BackendType backendType = .ollama,
   }) {
     return repository.addServer(
       name: name,

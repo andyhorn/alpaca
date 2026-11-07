@@ -31,6 +31,29 @@ void main() {
     test('only removes the last segment', () {
       expect(stripV1Suffix('http://host/v1/v1'), 'http://host/v1');
     });
+
+    test('leaves a host named v1 intact', () {
+      expect(stripV1Suffix('http://v1'), 'http://v1');
+      expect(stripV1Suffix('http://v1/'), 'http://v1/');
+      expect(stripV1Suffix('http://v1:1234'), 'http://v1:1234');
+    });
+
+    test('strips /v1 after a host named v1', () {
+      expect(stripV1Suffix('http://v1/v1'), 'http://v1');
+    });
+
+    test('keeps the query and the scheme', () {
+      expect(
+        stripV1Suffix('https://host:1234/v1?x=1'),
+        'https://host:1234?x=1',
+      );
+    });
+
+    test('keeps the old text rule for input with no host', () {
+      expect(stripV1Suffix('host:1234/v1'), 'host:1234');
+      expect(stripV1Suffix('not a url/v1/'), 'not a url');
+      expect(stripV1Suffix('v1'), 'v1');
+    });
   });
 
   group('urlAfterBackendSwitch', () {
@@ -38,8 +61,8 @@ void main() {
       expect(
         urlAfterBackendSwitch(
           current: '  ',
-          from: BackendType.ollama,
-          to: BackendType.lmStudio,
+          from: .ollama,
+          to: .lmStudio,
         ),
         BackendType.lmStudio.defaultUrl,
       );
@@ -49,16 +72,16 @@ void main() {
       expect(
         urlAfterBackendSwitch(
           current: BackendType.ollama.defaultUrl,
-          from: BackendType.ollama,
-          to: BackendType.lmStudio,
+          from: .ollama,
+          to: .lmStudio,
         ),
         BackendType.lmStudio.defaultUrl,
       );
       expect(
         urlAfterBackendSwitch(
           current: BackendType.lmStudio.defaultUrl,
-          from: BackendType.lmStudio,
-          to: BackendType.ollama,
+          from: .lmStudio,
+          to: .ollama,
         ),
         BackendType.ollama.defaultUrl,
       );
@@ -68,8 +91,8 @@ void main() {
       expect(
         urlAfterBackendSwitch(
           current: 'http://bigmac.local:1234',
-          from: BackendType.ollama,
-          to: BackendType.lmStudio,
+          from: .ollama,
+          to: .lmStudio,
         ),
         'http://bigmac.local:1234',
       );
@@ -79,8 +102,8 @@ void main() {
       expect(
         urlAfterBackendSwitch(
           current: BackendType.lmStudio.defaultUrl,
-          from: BackendType.ollama,
-          to: BackendType.lmStudio,
+          from: .ollama,
+          to: .lmStudio,
         ),
         'http://localhost:1234',
       );

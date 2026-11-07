@@ -22,7 +22,7 @@ const String activeServerIdKey = 'ollama_active_server_id';
 const String legacyServerUrlKey = 'ollama_server_url';
 
 /// The default Ollama server URL, used when no legacy value is available.
-const String defaultServerUrl = 'http://localhost:11434';
+final String defaultServerUrl = BackendType.ollama.defaultUrl;
 
 /// A factory for the transient [OllamaClient] used by
 /// [ServerRepositoryImpl.testConnection] and [ServerRepositoryImpl.listModelNames].
@@ -102,7 +102,7 @@ class ServerRepositoryImpl implements ServerRepository {
   Future<ServerProfile> addServer({
     required String name,
     required String url,
-    BackendType backendType = BackendType.ollama,
+    BackendType backendType = .ollama,
   }) async {
     final profiles = await _profiles();
     final profile = ServerProfile(
@@ -168,6 +168,10 @@ class ServerRepositoryImpl implements ServerRepository {
     }
   }
 
+  LmStudioClient _lmStudioClient(Uri baseUrl) {
+    return _lmStudioClientFactory(baseUrl, unreachableHint: unreachableHint);
+  }
+
   @override
   Future<List<String>> listModelNames(String serverId) async {
     final profile = (await listServers()).firstWhere(
@@ -175,15 +179,11 @@ class ServerRepositoryImpl implements ServerRepository {
     );
     final baseUrl = Uri.parse(profile.url);
     switch (profile.backendType) {
-      case BackendType.ollama:
+      case .ollama:
         final models = await _clientFactory(baseUrl).listModels();
         return [for (final model in models) model.name];
-      case BackendType.lmStudio:
-        final client = _lmStudioClientFactory(
-          baseUrl,
-          unreachableHint: unreachableHint,
-        );
-        final models = await client.listModels();
+      case .lmStudio:
+        final models = await _lmStudioClient(baseUrl).listModels();
         return [for (final model in models) model.key];
     }
   }
@@ -197,19 +197,15 @@ class ServerRepositoryImpl implements ServerRepository {
     final stopwatch = Stopwatch()..start();
     try {
       switch (backendType) {
-        case BackendType.ollama:
+        case .ollama:
           final version = await _clientFactory(baseUrl).getVersion();
           stopwatch.stop();
           return ConnectionTest.success(
             version: version.version,
             latency: stopwatch.elapsed,
           );
-        case BackendType.lmStudio:
-          final client = _lmStudioClientFactory(
-            baseUrl,
-            unreachableHint: unreachableHint,
-          );
-          await client.listModels();
+        case .lmStudio:
+          await _lmStudioClient(baseUrl).listModels();
           stopwatch.stop();
           return ConnectionTest.success(latency: stopwatch.elapsed);
       }

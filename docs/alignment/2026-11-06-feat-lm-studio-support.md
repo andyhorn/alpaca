@@ -290,6 +290,18 @@ These defaults are in the plan. Say so if you want any changed.
 
 ---
 
+## Build Notes (2026-11-06, Stages 0-2)
+
+**Delivery:** there is no git remote, so all stages are commits on `feat/lm-studio-support`, not the six stacked PRs in the PR Map.
+
+**Deviations:** `LmStudioClientFactory` is `(Uri, {String? unreachableHint})`. Stage 4 adds `tokenProvider`. The dialog strips a pasted `/v1` for both backends, so the widget has no backend check.
+
+**Added behaviour:** a chat stream that closes with no `finish_reason` and no `[DONE]` fails with "ended early", and a 200 stream with no events fails as an unexpected shape. Tool calls that never reach a `finish_reason` are dropped. A served-by note is set once per send and clears on the next submit and on model selection; the restore note is unchanged.
+
+**Deferred to Stage 3:** aborting a timed-out `loadModel`, because a late finish raises the `key:2` risk; closing transient `LmStudioClient` instances.
+
+---
+
 ## Stress-Test Changes (2026-11-06)
 
 **Added:** `toolResults` set in `SendMessage`; `ollama_client` as a dev dependency for presentation tests; a defined rule for the old `selected_model` key; Android, web and iOS checks for the token.

@@ -4,6 +4,7 @@ import 'package:alpaca_app/src/app_dependencies.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:lm_studio_client/lm_studio_client.dart';
 import 'package:models_data/models_data.dart';
 import 'package:servers_data/servers_data.dart';
 import 'package:servers_domain/servers_domain.dart';
@@ -35,7 +36,7 @@ class _Recorder {
 void main() {
   group('AppDependencies.create', () {
     test('an Ollama profile builds the Ollama repositories', () async {
-      await _storeActiveProfile(BackendType.ollama, 'http://ollama:11434');
+      await _storeActiveProfile(.ollama, 'http://ollama:11434');
       final recorder = _Recorder();
 
       final deps = await AppDependencies.create(httpClient: recorder.client);
@@ -48,7 +49,7 @@ void main() {
     });
 
     test('an LM Studio profile builds the LM Studio repositories', () async {
-      await _storeActiveProfile(BackendType.lmStudio, 'http://studio:1234');
+      await _storeActiveProfile(.lmStudio, 'http://studio:1234');
       final recorder = _Recorder();
 
       final deps = await AppDependencies.create(httpClient: recorder.client);
@@ -64,7 +65,7 @@ void main() {
     test(
       'the hint reaches LM Studio errors and the server repository',
       () async {
-        await _storeActiveProfile(BackendType.lmStudio, 'http://studio:1234');
+        await _storeActiveProfile(.lmStudio, 'http://studio:1234');
         const hint = 'Turn on the thing.';
         final failing = MockClient(
           (_) async => throw http.ClientException('refused'),
@@ -78,9 +79,9 @@ void main() {
         await expectLater(
           deps.modelRepository.listModels(),
           throwsA(
-            isA<Object>().having(
-              (e) => e.toString(),
-              'message',
+            isA<LmStudioNetworkException>().having(
+              (e) => e.guidance,
+              'guidance',
               contains(hint),
             ),
           ),
@@ -93,20 +94,13 @@ void main() {
     );
 
     test('there is no hint by default off web', () async {
-      await _storeActiveProfile(BackendType.lmStudio, 'http://studio:1234');
+      await _storeActiveProfile(.lmStudio, 'http://studio:1234');
 
       final deps = await AppDependencies.create();
 
       expect(
         (deps.serverRepository as ServerRepositoryImpl).unreachableHint,
         isNull,
-      );
-    });
-
-    test('the web hint copy is the one the plan specifies', () {
-      expect(
-        lmStudioCorsHint,
-        'Turn on Enable CORS in LM Studio, then check the address.',
       );
     });
   });

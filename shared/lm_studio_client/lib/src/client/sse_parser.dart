@@ -30,6 +30,8 @@ class SseParser {
     controller = StreamController<SseEvent>(
       onListen: () {
         subscription = bytes
+            // Utf8Decoder only transforms Stream<List<int>>, and a runtime
+            // Stream<Uint8List> needs the cast to satisfy it.
             .cast<List<int>>()
             .transform(const Utf8Decoder())
             .listen(

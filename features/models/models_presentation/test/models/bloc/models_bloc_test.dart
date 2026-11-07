@@ -37,6 +37,39 @@ void main() {
     await bloc.stream.firstWhere((state) => !state.isLoading);
   }
 
+  group('capabilities', () {
+    ModelsBloc blocWith(ModelCapabilities capabilities) {
+      final created = ModelsBloc(
+        listModels: ListModels(repository),
+        pullModel: PullModel(repository),
+        deleteModel: DeleteModel(repository),
+        capabilities: capabilities,
+      );
+      addTearDown(created.close);
+      return created;
+    }
+
+    test('seeds the state with a full capability set', () {
+      const full = ModelCapabilities(
+        canPull: true,
+        canDelete: true,
+        canManageLoad: true,
+      );
+
+      expect(blocWith(full).state.capabilities, full);
+    });
+
+    test('seeds the state with an empty capability set', () {
+      const none = ModelCapabilities(
+        canPull: false,
+        canDelete: false,
+        canManageLoad: false,
+      );
+
+      expect(blocWith(none).state.capabilities, none);
+    });
+  });
+
   group('ModelsLoadRequested', () {
     test('loads the model list', () async {
       await load();

@@ -160,7 +160,7 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
       emit(
         state.copyWith(
           servers: [...state.servers, created],
-          statuses: _withStatus(created.id, ConnectionStatus.checking),
+          statuses: _withStatus(created.id, .checking),
         ),
       );
       await _runTest(created, emit);

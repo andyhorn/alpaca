@@ -121,7 +121,7 @@ void main() {
         const ServerAddSubmitted(
           name: 'New box',
           url: 'http://newbox:11434',
-          backendType: BackendType.ollama,
+          backendType: .ollama,
         ),
       );
       await bloc.stream.firstWhere(
@@ -183,7 +183,7 @@ void main() {
         const ServerAddSubmitted(
           name: 'X',
           url: 'http://x:11434',
-          backendType: BackendType.ollama,
+          backendType: .ollama,
         ),
       );
       await bloc.stream.firstWhere((state) => !state.isSaving);
@@ -197,7 +197,7 @@ void main() {
         const ServerAddSubmitted(
           name: 'Retry',
           url: 'http://retry:11434',
-          backendType: BackendType.ollama,
+          backendType: .ollama,
         ),
       );
       await bloc.stream.firstWhere(
@@ -218,7 +218,7 @@ void main() {
         const ServerAddSubmitted(
           name: 'Studio',
           url: 'http://studio:1234',
-          backendType: BackendType.lmStudio,
+          backendType: .lmStudio,
         ),
       );
       await bloc.stream.firstWhere(
@@ -232,9 +232,7 @@ void main() {
     });
 
     test('an edit event keeps the stored type and tests as that type', () async {
-      repository.servers[1] = repository.servers[1].copyWith(
-        backendType: BackendType.lmStudio,
-      );
+      repository.servers[1] = testLmStudioLanServer();
       await load();
       repository.testedBackendTypes.clear();
 
@@ -254,9 +252,7 @@ void main() {
     });
 
     test('loading tests each profile as its own type', () async {
-      repository.servers[1] = repository.servers[1].copyWith(
-        backendType: BackendType.lmStudio,
-      );
+      repository.servers[1] = testLmStudioLanServer();
 
       await load();
 

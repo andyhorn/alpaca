@@ -71,7 +71,7 @@ void main() {
 
         final result = await repository.testConnection(
           url: 'http://studio:1234',
-          backendType: BackendType.lmStudio,
+          backendType: .lmStudio,
         );
 
         expect(result.reachable, isTrue);
@@ -92,7 +92,7 @@ void main() {
 
         await repository.testConnection(
           url: 'http://studio:1234',
-          backendType: BackendType.lmStudio,
+          backendType: .lmStudio,
         );
 
         expect(calls.requests.single.headers['Authorization'], isNull);
@@ -109,7 +109,7 @@ void main() {
 
       final result = await repository.testConnection(
         url: 'http://studio:1234',
-        backendType: BackendType.lmStudio,
+        backendType: .lmStudio,
       );
 
       expect(result.reachable, isFalse);
@@ -127,7 +127,7 @@ void main() {
 
       await repository.testConnection(
         url: 'http://studio:1234',
-        backendType: BackendType.lmStudio,
+        backendType: .lmStudio,
       );
 
       expect(repository.unreachableHint, 'hint');
@@ -143,7 +143,7 @@ void main() {
 
       final result = await repository.testConnection(
         url: 'http://studio:1234',
-        backendType: BackendType.lmStudio,
+        backendType: .lmStudio,
       );
 
       expect(result.reachable, isFalse);
@@ -159,7 +159,7 @@ void main() {
 
       final result = await repository.testConnection(
         url: 'http://studio:1234',
-        backendType: BackendType.lmStudio,
+        backendType: .lmStudio,
       );
 
       expect(result.reachable, isFalse);
@@ -173,7 +173,7 @@ void main() {
 
       final result = await repository.testConnection(
         url: 'http://studio:1234',
-        backendType: BackendType.lmStudio,
+        backendType: .lmStudio,
       );
 
       expect(result.reachable, isFalse);
@@ -193,7 +193,7 @@ void main() {
 
       final result = await repository.testConnection(
         url: 'http://ollama:11434',
-        backendType: BackendType.ollama,
+        backendType: .ollama,
       );
 
       expect(result.version, '0.40.11');
@@ -208,7 +208,7 @@ void main() {
       final profile = await repository.addServer(
         name: 'Studio',
         url: 'http://studio:1234',
-        backendType: BackendType.lmStudio,
+        backendType: .lmStudio,
       );
 
       final names = await repository.listModelNames(profile.id);
@@ -257,7 +257,7 @@ void main() {
       final studio = await repository.addServer(
         name: 'Studio',
         url: 'http://studio:1234',
-        backendType: BackendType.lmStudio,
+        backendType: .lmStudio,
       );
       final ollama = await repository.addServer(
         name: 'Ollama',

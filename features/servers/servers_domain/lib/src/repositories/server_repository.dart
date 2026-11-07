@@ -14,7 +14,7 @@ abstract interface class ServerRepository {
   Future<domain.ServerProfile> addServer({
     required String name,
     required String url,
-    domain.BackendType backendType = domain.BackendType.ollama,
+    domain.BackendType backendType = .ollama,
   });
 
   /// Replaces the stored profile that has the same [domain.ServerProfile.id].

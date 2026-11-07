@@ -66,6 +66,7 @@ class LmStudioClient {
       '/api/v1/models',
       timeout: requestTimeout,
     );
+    if (response.statusCode == 404) throw _unexpectedShape(statusCode: 404);
     final json = _decodeSuccess(response);
     if (json case {'models': final List<dynamic> models}) {
       final parsed = _parseModels(models);
@@ -197,10 +198,18 @@ class LmStudioClient {
     );
   }
 
-  LmStudioApiException _unexpectedShape() {
-    return const LmStudioApiException(
+  LmStudioApiException _unexpectedShape({int statusCode = 200}) {
+    return LmStudioApiException(
       'The server did not answer like LM Studio. Check that the server URL '
       'points at an LM Studio server.',
+      statusCode: statusCode,
+    );
+  }
+
+  LmStudioApiException _endedEarly() {
+    return const LmStudioApiException(
+      'The response from the LM Studio server ended early. The answer may be '
+      'cut off.',
       statusCode: 200,
     );
   }
@@ -222,10 +231,11 @@ class LmStudioClient {
         statusCode: response.statusCode,
       );
     }
-    final decoded = _tryDecode(response.body);
+    final body = utf8.decode(response.bodyBytes, allowMalformed: true);
+    final decoded = _tryDecode(body);
     if (decoded is Map<String, dynamic> && decoded.containsKey('error')) {
       throw LmStudioApiException(
-        _errorText(response.body) ?? 'The server reported an error.',
+        _errorText(body) ?? 'The server reported an error.',
         statusCode: 200,
       );
     }
@@ -279,6 +289,7 @@ class LmStudioClient {
     Timer? firstEventTimer;
     var done = false;
     var sawEvent = false;
+    var sawFinishReason = false;
 
     void abort() {
       if (!abortTrigger.isCompleted) abortTrigger.complete();
@@ -312,7 +323,10 @@ class LmStudioClient {
           finish();
           return;
         }
-        updates.forEach(controller.add);
+        for (final update in updates) {
+          if (update.finishReason != null) sawFinishReason = true;
+          controller.add(update);
+        }
       } on LmStudioException catch (error) {
         finish(error);
       } on FormatException {
@@ -335,7 +349,10 @@ class LmStudioClient {
           subscription = events.listen(
             handle,
             onError: (Object error) => finish(_asException(error)),
-            onDone: () => finish(sawEvent ? null : _unexpectedShape()),
+            onDone: () {
+              if (!sawEvent) return finish(_unexpectedShape());
+              finish(sawFinishReason ? null : _endedEarly());
+            },
           );
           if (done) unawaited(subscription?.cancel());
         },

@@ -52,8 +52,9 @@ class ChatMessageDto {
 
   final String role;
 
-  /// The text, kept in the JSON even when null: an assistant turn that only
-  /// calls tools sends `"content": null`.
+  /// The text. A null value is still written as `"content": null`, the form
+  /// an assistant turn that only calls tools may need; the chat mapper
+  /// currently always sends a string.
   @JsonKey(includeIfNull: true)
   final String? content;
 

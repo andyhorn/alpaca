@@ -34,6 +34,44 @@ void main() {
       ]);
     });
 
+    test('a 404 says the server does not look like LM Studio', () async {
+      final client = LmStudioClient(
+        baseUrl,
+        client: MockClient((_) async => http.Response('Not Found', 404)),
+      );
+
+      await expectLater(
+        client.listModels(),
+        throwsA(
+          isA<LmStudioApiException>()
+              .having((e) => e.statusCode, 'statusCode', 404)
+              .having(
+                (e) => e.message,
+                'message',
+                contains('did not answer like LM Studio'),
+              ),
+        ),
+      );
+    });
+
+    test('malformed bytes in a 200 body are an API exception', () async {
+      final client = LmStudioClient(
+        baseUrl,
+        client: MockClient(
+          (_) async => http.Response.bytes(
+            [0xff, 0xfe, 0xfd],
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          ),
+        ),
+      );
+
+      await expectLater(
+        client.listModels(),
+        throwsA(isA<LmStudioApiException>()),
+      );
+    });
+
     test('drops embedding models', () async {
       final client = LmStudioClient(
         baseUrl,
@@ -701,8 +739,8 @@ void main() {
         String? args,
       }) => {
         'index': index,
-        if (id != null) 'id': id,
-        'function': {if (name != null) 'name': name, 'arguments': ?args},
+        'id': ?id,
+        'function': {'name': ?name, 'arguments': ?args},
       };
       final events = await run(
         StreamingClient(
@@ -838,15 +876,16 @@ void main() {
     }
 
     test('drops tool calls that never reached a finish reason', () async {
-      final events = await run(
-        StreamingClient(
-          chunks: const [
-            'data: {"model":"m","choices":[{"delta":{"content":"a"}}]}\n\n',
-            'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"c",'
-                '"function":{"name":"f","arguments":"{"}}]}}]}\n\n',
-          ],
-        ),
+      final mock = StreamingClient(
+        chunks: const [
+          'data: {"model":"m","choices":[{"delta":{"content":"a"}}]}\n\n',
+          'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"c",'
+              '"function":{"name":"f","arguments":"{"}}]}}]}\n\n',
+          'data: [DONE]\n\n',
+        ],
       );
+
+      final events = await run(mock);
 
       expect(events.single.content, 'a');
       expect(events.single.toolCalls, isEmpty);
@@ -910,16 +949,55 @@ void main() {
       expect(events.last.finishReason, 'stop');
     });
 
-    test('completes without [DONE] when the server just closes', () async {
+    test('fails when the stream closes without an end marker', () async {
+      final mock = StreamingClient(
+        chunks: const [
+          'data: {"model":"m","choices":[{"delta":{"content":"a"}}]}\n\n',
+        ],
+      );
+      final client = LmStudioClient(baseUrl, client: mock);
+      final events = <LmStudioChatEvent>[];
+      final errors = <Object>[];
+      final done = Completer<void>();
+      client
+          .chat(model: 'm', messages: const [])
+          .listen(events.add, onError: errors.add, onDone: done.complete);
+      mock.pump();
+      await done.future;
+
+      expect(events.single.content, 'a');
+      expect(errors.single, isA<LmStudioApiException>());
+      expect(
+        (errors.single as LmStudioApiException).message,
+        contains('ended early'),
+      );
+    });
+
+    test('completes on [DONE] alone, without a finish reason', () async {
       final events = await run(
         StreamingClient(
           chunks: const [
             'data: {"model":"m","choices":[{"delta":{"content":"a"}}]}\n\n',
+            'data: [DONE]\n\n',
           ],
         ),
       );
 
       expect(events.single.content, 'a');
+    });
+
+    test('completes on a finish reason alone, without [DONE]', () async {
+      final events = await run(
+        StreamingClient(
+          chunks: const [
+            'data: {"model":"m","choices":[{"delta":{"content":"a"}}]}\n\n',
+            'data: {"model":"m","choices":[{"delta":{},'
+                '"finish_reason":"stop"}]}\n\n',
+          ],
+        ),
+      );
+
+      expect(events.last.finishReason, 'stop');
     });
 
     test('cancelling the stream closes the request', () async {
@@ -982,6 +1060,7 @@ void main() {
         chunks: [
           'data: {"model":"m","choices":[{"delta":{"content":"a"}}]}\n\n',
           'data: {"model":"m","choices":[{"delta":{"content":"b"}}]}\n\n',
+          'data: [DONE]\n\n',
         ],
       );
       final client = LmStudioClient(

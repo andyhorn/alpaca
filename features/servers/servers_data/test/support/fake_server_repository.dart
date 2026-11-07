@@ -29,7 +29,7 @@ class FakeServerRepository implements ServerRepository {
   Future<ServerProfile> addServer({
     required String name,
     required String url,
-    BackendType backendType = BackendType.ollama,
+    BackendType backendType = .ollama,
   }) async {
     final id = 'id-${_servers.length + 1}';
     final server = ServerProfile(

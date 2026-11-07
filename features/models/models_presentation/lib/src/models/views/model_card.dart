@@ -40,28 +40,10 @@ class ModelCard extends StatelessWidget {
             Text(_metaLine, style: subtitleStyle),
           ],
         ),
-        trailing: _trailing,
+        trailing: isDeleting || onDelete != null
+            ? _ModelCardTrailing(isDeleting: isDeleting, onDelete: onDelete)
+            : null,
       ),
-    );
-  }
-
-  Widget? get _trailing {
-    if (isDeleting) {
-      return const Padding(
-        padding: EdgeInsets.all(12),
-        child: SizedBox(
-          width: 20,
-          height: 20,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
-      );
-    }
-    final onDelete = this.onDelete;
-    if (onDelete == null) return null;
-    return IconButton(
-      tooltip: 'Delete model',
-      icon: const Icon(Icons.delete_outline),
-      onPressed: onDelete,
     );
   }
 
@@ -91,5 +73,33 @@ class ModelCard extends StatelessWidget {
       return '$size · updated $date';
     }
     return size;
+  }
+}
+
+/// The delete spinner while a delete is in flight, otherwise the delete
+/// button.
+class _ModelCardTrailing extends StatelessWidget {
+  const _ModelCardTrailing({required this.isDeleting, required this.onDelete});
+
+  final bool isDeleting;
+  final VoidCallback? onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isDeleting) {
+      return const Padding(
+        padding: EdgeInsets.all(12),
+        child: SizedBox(
+          width: 20,
+          height: 20,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+    return IconButton(
+      tooltip: 'Delete model',
+      icon: const Icon(Icons.delete_outline),
+      onPressed: onDelete,
+    );
   }
 }

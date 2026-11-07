@@ -1,5 +1,5 @@
 name: chat_data
-description: Chat feature data layer - Ollama API implementation
+description: Chat feature data layer - chat backend implementations
 publish_to: 'none'
 
 environment:

@@ -29,11 +29,11 @@ Object? _argumentsForWire(String arguments) {
 
 /// Maps a domain message to the Ollama chat DTO, keeping tool payloads.
 ChatMessageDto _messageDto(domain.Message turn) {
-  if (turn.role == domain.Role.tool) {
+  if (turn.role == .tool) {
     return ChatMessageDto(role: turn.role.value, content: turn.content);
   }
   final calls = turn.toolCalls;
-  if (turn.role == domain.Role.assistant && calls != null && calls.isNotEmpty) {
+  if (turn.role == .assistant && calls != null && calls.isNotEmpty) {
     return ChatMessageDto(
       role: turn.role.value,
       content: turn.content.isEmpty ? null : turn.content,
@@ -111,7 +111,7 @@ class OllamaChatBackend implements ChatBackend {
         // the id, so one is synthesized to key the result to its call.
         for (final call in chunkMessage.toolCalls ?? const <ToolCallDto>[]) {
           yield domain.ChatUpdate(
-            type: domain.ChatUpdateType.tool,
+            type: .tool,
             toolCallId: call.id ?? const Uuid().v4(),
             toolName: call.function.name,
             toolArguments: _argumentsForDomain(call.function.arguments),
@@ -136,7 +136,7 @@ class OllamaChatBackend implements ChatBackend {
       }
       if (chunk.done) {
         yield domain.ChatUpdate(
-          type: domain.ChatUpdateType.complete,
+          type: .complete,
           done: true,
         );
         break;

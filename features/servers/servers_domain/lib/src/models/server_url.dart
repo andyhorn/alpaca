@@ -18,8 +18,23 @@ bool isValidServerUrl(String candidate) {
 ///
 /// LM Studio documents its OpenAI-compatible base as `http://host:1234/v1`,
 /// so users paste that. The client builds its own paths from the origin.
+/// Only the parsed path is edited, so a host named `v1` stays intact; text
+/// that has no host to parse is cut by the same rule on the raw string.
 String stripV1Suffix(String url) {
   final trimmed = url.trim();
+  final uri = Uri.tryParse(trimmed);
+  if (uri == null || !uri.hasAuthority) return _stripV1FromText(trimmed);
+
+  final segments = uri.path.split('/');
+  while (segments.isNotEmpty && segments.last.isEmpty) {
+    segments.removeLast();
+  }
+  if (segments.isEmpty || segments.last.toLowerCase() != 'v1') return trimmed;
+  segments.removeLast();
+  return uri.replace(path: segments.join('/')).toString();
+}
+
+String _stripV1FromText(String trimmed) {
   final withoutSlashes = trimmed.replaceFirst(RegExp(r'/+$'), '');
   final stripped = withoutSlashes.replaceFirst(
     RegExp(r'/v1$', caseSensitive: false),

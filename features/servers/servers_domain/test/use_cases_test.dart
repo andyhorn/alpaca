@@ -33,7 +33,7 @@ class _FakeServerRepository implements ServerRepository {
   Future<ServerProfile> addServer({
     required String name,
     required String url,
-    BackendType backendType = BackendType.ollama,
+    BackendType backendType = .ollama,
   }) async {
     addedName = name;
     addedUrl = url;
@@ -156,7 +156,7 @@ void main() {
       final result = await useCase(
         name: 'Studio',
         url: 'http://10.0.0.5:1234',
-        backendType: BackendType.lmStudio,
+        backendType: .lmStudio,
       );
 
       expect(repository.addedBackendType, equals(BackendType.lmStudio));
@@ -249,7 +249,7 @@ void main() {
 
       final result = await useCase(
         url: 'http://localhost:11434',
-        backendType: BackendType.ollama,
+        backendType: .ollama,
       );
 
       expect(repository.testedUrl, equals('http://localhost:11434'));
@@ -265,7 +265,7 @@ void main() {
 
       final result = await useCase(
         url: 'http://nope:11434',
-        backendType: BackendType.ollama,
+        backendType: .ollama,
       );
 
       expect(result.reachable, isFalse);

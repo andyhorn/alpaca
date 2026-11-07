@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lm_studio_client/lm_studio_client.dart';
+import 'package:lm_studio_client/src/client/sse_parser.dart';
 
 import 'support/fixtures.dart';
 

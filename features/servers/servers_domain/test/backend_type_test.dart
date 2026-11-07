@@ -28,7 +28,7 @@ void main() {
       expect(restored.backendType, BackendType.lmStudio);
     });
 
-    test('copyWith keeps the type by default and can replace it', () {
+    test('copyWith keeps the type', () {
       final profile = ServerProfile(
         id: 'one',
         name: 'Studio',
@@ -38,10 +38,8 @@ void main() {
       );
 
       final renamed = profile.copyWith(name: 'Renamed');
-      final retyped = profile.copyWith(backendType: .ollama);
 
       expect(renamed.backendType, BackendType.lmStudio);
-      expect(retyped.backendType, BackendType.ollama);
     });
   });
 }

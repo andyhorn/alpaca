@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:servers_domain/servers_domain.dart';
@@ -45,9 +47,7 @@ void main() {
 
     testWidgets('is read-only on edit', (tester) async {
       final fake = FakeServerRepository();
-      fake.servers[1] = fake.servers[1].copyWith(
-        backendType: BackendType.lmStudio,
-      );
+      fake.servers[1] = testLmStudioLanServer();
       await pumpServers(tester, repository: fake);
 
       await tester.tap(find.byTooltip('Edit server').last);
@@ -74,6 +74,34 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(urlText(tester), BackendType.lmStudio.defaultUrl);
+    });
+
+    testWidgets('is disabled while a connection test is running', (
+      tester,
+    ) async {
+      final held = Completer<ConnectionTest>();
+      final fake = await pumpServers(tester);
+      fake.heldTest = held;
+      await openAddDialog(tester);
+      final selector = find.byKey(const Key('backend-selector'));
+      SegmentedButton<BackendType> button() =>
+          tester.widget<SegmentedButton<BackendType>>(selector);
+      expect(button().onSelectionChanged, isNotNull);
+      await tester.enterText(urlField, BackendType.ollama.defaultUrl);
+
+      await tester.tap(find.byKey(const Key('server-test-button')));
+      await tester.pump();
+
+      expect(button().onSelectionChanged, isNull);
+      await tester.tap(find.text('LM Studio'), warnIfMissed: false);
+      await tester.pump();
+      expect(button().selected, {BackendType.ollama});
+      expect(urlText(tester), BackendType.ollama.defaultUrl);
+
+      held.complete(ConnectionTest.success(latency: const Duration(seconds: 0)));
+      await tester.pumpAndSettle();
+
+      expect(button().onSelectionChanged, isNotNull);
     });
 
     testWidgets('swaps the other backend default but keeps a typed URL', (
@@ -135,9 +163,7 @@ void main() {
 
     testWidgets('editing an LM Studio server keeps its type', (tester) async {
       final fake = FakeServerRepository();
-      fake.servers[1] = fake.servers[1].copyWith(
-        backendType: BackendType.lmStudio,
-      );
+      fake.servers[1] = testLmStudioLanServer();
       await pumpServers(tester, repository: fake);
 
       await tester.tap(find.byTooltip('Edit server').last);
@@ -161,9 +187,7 @@ void main() {
       tester,
     ) async {
       final fake = FakeServerRepository();
-      fake.servers[1] = fake.servers[1].copyWith(
-        backendType: BackendType.lmStudio,
-      );
+      fake.servers[1] = testLmStudioLanServer();
       fake.testResultsByURL['http://192.168.1.10:11434'] =
           ConnectionTest.success(latency: const Duration(milliseconds: 12));
 

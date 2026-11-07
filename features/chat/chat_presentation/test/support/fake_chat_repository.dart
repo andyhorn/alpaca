@@ -111,7 +111,7 @@ class FakeChatRepository implements ChatRepository {
         if (isCancelled()) return;
         controller.add(
           ChatUpdate(
-            type: ChatUpdateType.response,
+            type: .response,
             content: chunk,
             servedBy: servedBy,
           ),
@@ -127,7 +127,7 @@ class FakeChatRepository implements ChatRepository {
       for (final delta in thinkingChunks) {
         controller.add(
           ChatUpdate(
-            type: ChatUpdateType.response,
+            type: .response,
             thinking: delta,
             servedBy: servedBy,
           ),

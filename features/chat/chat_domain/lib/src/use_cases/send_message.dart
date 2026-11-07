@@ -129,7 +129,7 @@ class SendMessage {
         ),
         for (final result in results)
           Message(
-            role: Role.tool,
+            role: .tool,
             content: result.content,
             toolResults: [result],
           ),

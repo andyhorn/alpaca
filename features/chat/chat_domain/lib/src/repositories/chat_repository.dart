@@ -54,7 +54,7 @@ abstract interface class ChatRepository {
   /// [history] carries the earlier turns of the conversation so the model has
   /// context. An empty [message] sends no user turn (used to continue a turn
   /// whose tool results are already in [history]). [tools] are advertised to
-  /// the Ollama tools API; the repository states them but does not execute
+  /// the backend's tools API; the repository states them but does not execute
   /// them — the [SendMessage] use case owns the tool loop. A non-blank
   /// [systemPrompt] is sent as the leading system message of the request.
   Stream<domain.ChatUpdate> sendMessage({

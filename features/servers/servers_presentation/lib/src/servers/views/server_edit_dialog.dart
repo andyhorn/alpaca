@@ -58,7 +58,7 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
   String? _urlError;
   bool _testing = false;
   ConnectionTest? _lastResult;
-  BackendType _backendType = BackendType.ollama;
+  BackendType _backendType = .ollama;
 
   @override
   void initState() {
@@ -164,6 +164,7 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
             BackendSelector(
               value: backendType,
               onChanged: widget.profile == null ? _selectBackend : null,
+              enabled: !_testing,
             ),
             const SizedBox(height: 16),
             TextField(

@@ -150,9 +150,9 @@ void main() {
     test('sends string arguments, a string content and tool_call_id', () async {
       client.events = [_finish];
       final history = [
-        domain.Message(role: domain.Role.user, content: 'Fetch it'),
+        domain.Message(role: .user, content: 'Fetch it'),
         domain.Message(
-          role: domain.Role.assistant,
+          role: .assistant,
           content: '',
           toolCalls: [
             domain.ToolCall(
@@ -163,7 +163,7 @@ void main() {
           ],
         ),
         domain.Message(
-          role: domain.Role.tool,
+          role: .tool,
           content: 'page',
           toolResults: const [
             domain.ToolResult(toolCallId: 'call_1', content: 'page'),

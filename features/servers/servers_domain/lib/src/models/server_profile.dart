@@ -44,7 +44,6 @@ class ServerProfile {
     String? url,
     DateTime? addedAt,
     SystemPromptConfiguration? prompts,
-    BackendType? backendType,
   }) {
     return ServerProfile(
       id: id ?? this.id,
@@ -52,7 +51,7 @@ class ServerProfile {
       url: url ?? this.url,
       addedAt: addedAt ?? this.addedAt,
       prompts: prompts ?? this.prompts,
-      backendType: backendType ?? this.backendType,
+      backendType: backendType,
     );
   }
 }

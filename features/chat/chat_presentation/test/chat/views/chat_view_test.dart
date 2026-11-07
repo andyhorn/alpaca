@@ -66,6 +66,17 @@ void main() {
     expect(find.text('Send a message'), findsNothing);
   });
 
+  testWidgets('the no-models state names no particular server', (
+    tester,
+  ) async {
+    await pumpChat(tester, repository: FakeChatRepository());
+
+    expect(
+      find.text('Start your server and add a model, then retry to load them.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('shows the session title in the app bar', (tester) async {
     final fake = FakeChatRepository(
       models: [testModel('llama3'), testModel('mistral')],

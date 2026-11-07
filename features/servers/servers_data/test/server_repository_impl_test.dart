@@ -384,7 +384,7 @@ void main() {
 
       final result = await repository.testConnection(
         url: 'http://localhost:11434',
-        backendType: BackendType.ollama,
+        backendType: .ollama,
       );
 
       expect(result.reachable, isTrue);
@@ -403,7 +403,7 @@ void main() {
 
       final result = await repository.testConnection(
         url: 'http://localhost:11434',
-        backendType: BackendType.ollama,
+        backendType: .ollama,
       );
 
       expect(result.reachable, isFalse);
@@ -421,7 +421,7 @@ void main() {
 
       final result = await repository.testConnection(
         url: 'http://localhost:1234',
-        backendType: BackendType.ollama,
+        backendType: .ollama,
       );
 
       expect(result.reachable, isFalse);
@@ -440,7 +440,7 @@ void main() {
 
       final result = await repository.testConnection(
         url: 'http://localhost:11434',
-        backendType: BackendType.ollama,
+        backendType: .ollama,
       );
 
       expect(result.reachable, isFalse);
@@ -455,7 +455,7 @@ void main() {
 
       final result = await repository.testConnection(
         url: 'http://localhost:11434',
-        backendType: BackendType.ollama,
+        backendType: .ollama,
       );
 
       expect(result.reachable, isFalse);

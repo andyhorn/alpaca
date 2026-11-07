@@ -8,7 +8,7 @@ class LmStudioMessageMapper {
   /// accepted. An assistant tool turn keeps a string `content`, because
   /// whether the server accepts `null` there is unverified.
   api.ChatMessageDto toApiMessage(domain.Message turn) {
-    if (turn.role == domain.Role.tool) {
+    if (turn.role == .tool) {
       return api.ChatMessageDto(
         role: turn.role.value,
         content: turn.content,
@@ -16,7 +16,7 @@ class LmStudioMessageMapper {
       );
     }
     final calls = turn.toolCalls;
-    if (turn.role == domain.Role.assistant &&
+    if (turn.role == .assistant &&
         calls != null &&
         calls.isNotEmpty) {
       return api.ChatMessageDto(

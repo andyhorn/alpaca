@@ -6,12 +6,21 @@ import 'package:servers_domain/servers_domain.dart';
 /// The type is locked after creation, so [onChanged] is null when editing
 /// and the current [value] is shown as plain text.
 class BackendSelector extends StatelessWidget {
-  const BackendSelector({super.key, required this.value, this.onChanged});
+  const BackendSelector({
+    super.key,
+    required this.value,
+    this.onChanged,
+    this.enabled = true,
+  });
 
   final BackendType value;
 
   /// Called with the newly chosen type; null makes the selector read-only.
   final ValueChanged<BackendType>? onChanged;
+
+  /// Whether the choices respond to taps; false greys them out while keeping
+  /// the selector visible.
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +40,9 @@ class BackendSelector extends StatelessWidget {
       ],
       selected: {value},
       showSelectedIcon: false,
-      onSelectionChanged: (selection) => onChanged(selection.first),
+      onSelectionChanged: enabled
+          ? (selection) => onChanged(selection.first)
+          : null,
     );
   }
 }

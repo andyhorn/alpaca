@@ -62,7 +62,6 @@ class ModelsState {
       value != null && value.toLowerCase().contains(needle);
 
   ModelsState copyWith({
-    ModelCapabilities? capabilities,
     bool? isLoading,
     Patch<String?> error = const Unchanged(),
     List<OllamaModel>? models,
@@ -71,7 +70,7 @@ class ModelsState {
     Patch<String?> deletingModel = const Unchanged(),
   }) {
     return ModelsState(
-      capabilities: capabilities ?? this.capabilities,
+      capabilities: capabilities,
       isLoading: isLoading ?? this.isLoading,
       error: error.resolve(this.error),
       models: models ?? this.models,

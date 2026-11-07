@@ -16,6 +16,17 @@ ServerProfile _testServer(
   );
 }
 
+/// The default `lan` profile, but pointing at an LM Studio server.
+ServerProfile testLmStudioLanServer() {
+  return ServerProfile(
+    id: 'lan',
+    name: 'LAN box',
+    url: 'http://192.168.1.10:11434',
+    addedAt: DateTime.utc(2026, 11, 5),
+    backendType: .lmStudio,
+  );
+}
+
 /// A configurable in-memory [ServerRepository] for bloc and widget tests.
 ///
 /// Mirrors the S6 invariant: when the last profile is deleted, a fresh
@@ -78,7 +89,7 @@ class FakeServerRepository implements ServerRepository {
   Future<ServerProfile> addServer({
     required String name,
     required String url,
-    BackendType backendType = BackendType.ollama,
+    BackendType backendType = .ollama,
   }) async {
     if (addError case final error?) throw error;
     final profile = ServerProfile(
