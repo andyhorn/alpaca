@@ -3,17 +3,20 @@ import 'package:models_domain/models_domain.dart';
 
 import 'byte_format.dart';
 
-/// One model on the server: its details plus a delete action.
+/// One model on the server: its details plus a delete action when the
+/// backend supports one.
 class ModelCard extends StatelessWidget {
   const ModelCard({
     super.key,
     required this.model,
-    required this.onDelete,
+    this.onDelete,
     this.isDeleting = false,
   });
 
   final OllamaModel model;
-  final VoidCallback onDelete;
+
+  /// Called to delete the model; null hides the action.
+  final VoidCallback? onDelete;
 
   /// Whether a confirmed delete for this model is in flight.
   final bool isDeleting;
@@ -37,21 +40,28 @@ class ModelCard extends StatelessWidget {
             Text(_metaLine, style: subtitleStyle),
           ],
         ),
-        trailing: isDeleting
-            ? const Padding(
-                padding: EdgeInsets.all(12),
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              )
-            : IconButton(
-                tooltip: 'Delete model',
-                icon: const Icon(Icons.delete_outline),
-                onPressed: onDelete,
-              ),
+        trailing: _trailing,
       ),
+    );
+  }
+
+  Widget? get _trailing {
+    if (isDeleting) {
+      return const Padding(
+        padding: EdgeInsets.all(12),
+        child: SizedBox(
+          width: 20,
+          height: 20,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+    final onDelete = this.onDelete;
+    if (onDelete == null) return null;
+    return IconButton(
+      tooltip: 'Delete model',
+      icon: const Icon(Icons.delete_outline),
+      onPressed: onDelete,
     );
   }
 

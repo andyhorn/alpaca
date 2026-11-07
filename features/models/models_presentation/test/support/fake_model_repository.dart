@@ -29,7 +29,15 @@ class FakeModelRepository implements ModelRepository {
     this.listError,
     this.deleteError,
     this.pullStream,
+    this.capabilities = const ModelCapabilities(
+      canPull: true,
+      canDelete: true,
+      canManageLoad: false,
+    ),
   });
+
+  @override
+  final ModelCapabilities capabilities;
 
   List<OllamaModel> models;
   Object? listError;

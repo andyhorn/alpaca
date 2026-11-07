@@ -38,10 +38,11 @@ class ModelsView extends StatelessWidget {
                   message: error,
                   onRetry: () => bloc.add(const ModelsLoadRequested()),
                 ),
-              ModelPullBar(
-                enabled: !state.isPulling,
-                onPull: (name) => bloc.add(PullRequested(name)),
-              ),
+              if (state.capabilities.canPull)
+                ModelPullBar(
+                  enabled: !state.isPulling,
+                  onPull: (name) => bloc.add(PullRequested(name)),
+                ),
               if (state.activePull case final pull?)
                 PullProgressView(
                   pull: pull,
@@ -75,11 +76,14 @@ class ModelsView extends StatelessWidget {
       return const Center(child: CircularProgressIndicator());
     }
     if (state.models.isEmpty) {
-      return const _EmptyState(
+      return _EmptyState(
         icon: Icons.dns_outlined,
         title: 'No models on this server',
-        message: 'Pull a model by name above, or check the server URL in '
-            'settings.',
+        message: state.capabilities.canPull
+            ? 'Pull a model by name above, or check the server URL in '
+                'settings.'
+            : 'Add a model on the server itself, or check the server URL in '
+                'settings.',
       );
     }
     final models = state.filteredModels;
@@ -98,7 +102,9 @@ class ModelsView extends StatelessWidget {
         return ModelCard(
           model: model,
           isDeleting: state.deletingModel == model.name,
-          onDelete: () => _confirmDelete(context, bloc, model.name),
+          onDelete: state.capabilities.canDelete
+              ? () => _confirmDelete(context, bloc, model.name)
+              : null,
         );
       },
     );

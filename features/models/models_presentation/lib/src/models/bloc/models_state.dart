@@ -7,6 +7,7 @@ class ModelsState {
   /// as soon as the bloc is created, so the first frame shows a spinner
   /// instead of an empty list.
   const ModelsState({
+    required this.capabilities,
     this.isLoading = true,
     this.error,
     this.models = const [],
@@ -14,6 +15,9 @@ class ModelsState {
     this.activePull,
     this.deletingModel,
   });
+
+  /// What the connected backend supports; the view gates actions on it.
+  final ModelCapabilities capabilities;
 
   /// Whether a list load is in flight.
   final bool isLoading;
@@ -58,6 +62,7 @@ class ModelsState {
       value != null && value.toLowerCase().contains(needle);
 
   ModelsState copyWith({
+    ModelCapabilities? capabilities,
     bool? isLoading,
     Patch<String?> error = const Unchanged(),
     List<OllamaModel>? models,
@@ -66,6 +71,7 @@ class ModelsState {
     Patch<String?> deletingModel = const Unchanged(),
   }) {
     return ModelsState(
+      capabilities: capabilities ?? this.capabilities,
       isLoading: isLoading ?? this.isLoading,
       error: error.resolve(this.error),
       models: models ?? this.models,

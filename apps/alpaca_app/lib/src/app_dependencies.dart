@@ -1,6 +1,8 @@
 import 'package:chat_data/chat_data.dart';
 import 'package:chat_domain/chat_domain.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:http/http.dart' as http;
+import 'package:lm_studio_client/lm_studio_client.dart';
 import 'package:models_data/models_data.dart';
 import 'package:models_domain/models_domain.dart';
 import 'package:ollama_client/ollama_client.dart';
@@ -12,45 +14,60 @@ import 'package:servers_domain/servers_domain.dart';
 /// settings change, via [create]).
 class AppDependencies {
   const AppDependencies({
-    required this.ollamaClient,
     required this.serverRepository,
     required this.chatRepository,
     required this.modelRepository,
     required this.chatTools,
   });
 
-  /// The shared Ollama API client (targeting the active profile's URL).
-  final OllamaClient ollamaClient;
-
   /// The servers feature's repository (profiles + active server).
   final ServerRepository serverRepository;
 
-  /// The chat feature's repository, backed by [ollamaClient].
+  /// The chat feature's repository, backed by the active profile's backend.
   final ChatRepository chatRepository;
 
-  /// The models feature's repository, backed by the same [ollamaClient]
-  /// (single shared client).
+  /// The models feature's repository, backed by the same backend client as
+  /// [chatRepository].
   final ModelRepository modelRepository;
 
   /// Tools the chat feature's model may call.
   final List<ChatTool> chatTools;
 
-  /// Resolves the active server profile and builds the client and feature
-  /// repositories (S3: one shared client per active server).
-  static Future<AppDependencies> create() async {
+  /// Resolves the active server profile and builds the feature
+  /// repositories for its backend type (S3: one shared client per active
+  /// server).
+  ///
+  /// [unreachableHint] is appended to LM Studio network errors; it defaults
+  /// to the CORS advice on web and to nothing elsewhere. [httpClient]
+  /// replaces the transport of the backend clients, for tests.
+  static Future<AppDependencies> create({
+    String? unreachableHint = kIsWeb ? lmStudioCorsHint : null,
+    http.Client? httpClient,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
-    final serverRepository = ServerRepositoryImpl(prefs);
+    final serverRepository = ServerRepositoryImpl(
+      prefs,
+      unreachableHint: unreachableHint,
+    );
     final active = await serverRepository.getActiveServer();
-    final client = OllamaClient(Uri.parse(active.url));
+    final baseUrl = Uri.parse(active.url);
+    final (ChatBackend chatBackend, ModelRepository modelRepository) =
+        switch (active.backendType) {
+          BackendType.ollama => _ollamaBackend(baseUrl, httpClient),
+          BackendType.lmStudio => _lmStudioBackend(
+            baseUrl,
+            unreachableHint,
+            httpClient,
+          ),
+        };
     return AppDependencies(
-      ollamaClient: client,
       serverRepository: serverRepository,
       chatRepository: ChatRepositoryImpl(
         baseUrl: active.url,
         prefs: prefs,
-        backend: OllamaChatBackend(client),
+        backend: chatBackend,
       ),
-      modelRepository: ModelRepositoryImpl(client),
+      modelRepository: modelRepository,
       chatTools: [
         WebFetchTool(
           // Browser builds can only fetch CORS-permitting pages, so web runs
@@ -66,3 +83,29 @@ class AppDependencies {
 /// The [SharedPreferences] key for the web_fetch CORS-proxy template, e.g.
 /// `http://localhost:8787/?url={url}` (web only; see `scripts/cors_proxy.dart`).
 const String webFetchProxyKey = 'web_fetch_proxy';
+
+/// Advice shown on web when LM Studio cannot be reached, because the browser
+/// needs the server's CORS setting on.
+const String lmStudioCorsHint =
+    'Turn on Enable CORS in LM Studio, then check the address.';
+
+(ChatBackend, ModelRepository) _ollamaBackend(
+  Uri baseUrl,
+  http.Client? httpClient,
+) {
+  final client = OllamaClient(baseUrl, client: httpClient);
+  return (OllamaChatBackend(client), ModelRepositoryImpl(client));
+}
+
+(ChatBackend, ModelRepository) _lmStudioBackend(
+  Uri baseUrl,
+  String? unreachableHint,
+  http.Client? httpClient,
+) {
+  final client = LmStudioClient(
+    baseUrl,
+    unreachableHint: unreachableHint,
+    client: httpClient,
+  );
+  return (LmStudioChatBackend(client), LmStudioModelRepository(client));
+}

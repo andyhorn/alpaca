@@ -64,6 +64,7 @@ class FakeServerRepository implements ServerRepository {
   Completer<ConnectionTest>? heldTest;
 
   final List<String> testedUrls = [];
+  final List<BackendType> testedBackendTypes = [];
   final List<String> activatedIds = [];
   final List<String> deletedIds = [];
 
@@ -77,6 +78,7 @@ class FakeServerRepository implements ServerRepository {
   Future<ServerProfile> addServer({
     required String name,
     required String url,
+    BackendType backendType = BackendType.ollama,
   }) async {
     if (addError case final error?) throw error;
     final profile = ServerProfile(
@@ -84,6 +86,7 @@ class FakeServerRepository implements ServerRepository {
       name: name,
       url: url,
       addedAt: DateTime.utc(2026, 11, 6),
+      backendType: backendType,
     );
     servers.add(profile);
     return profile;
@@ -147,9 +150,13 @@ class FakeServerRepository implements ServerRepository {
   }
 
   @override
-  Future<ConnectionTest> testConnection(String url) async {
+  Future<ConnectionTest> testConnection({
+    required String url,
+    required BackendType backendType,
+  }) async {
     if (testError case final error?) throw error;
     testedUrls.add(url);
+    testedBackendTypes.add(backendType);
     if (heldTest case final held?) return held.future;
     if (testResultsByURL[url] case final result?) return result;
     return defaultTestResult;

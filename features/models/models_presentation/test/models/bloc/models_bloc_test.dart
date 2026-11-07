@@ -27,6 +27,7 @@ void main() {
       listModels: ListModels(repository),
       pullModel: PullModel(repository),
       deleteModel: DeleteModel(repository),
+      capabilities: repository.capabilities,
     );
     addTearDown(bloc.close);
   });

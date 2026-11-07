@@ -13,6 +13,8 @@ dependencies:
     path: ../servers_domain
   ollama_client:
     path: ../../../shared/ollama_client
+  lm_studio_client:
+    path: ../../../shared/lm_studio_client
   utils:
     path: ../../../shared/utils
   shared_preferences: ^2.5.6

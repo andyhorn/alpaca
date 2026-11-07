@@ -224,6 +224,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "5.1.1"
+  lm_studio_client:
+    dependency: "direct main"
+    description:
+      path: "../../../shared/lm_studio_client"
+      relative: true
+    source: path
+    version: "0.0.0"
   logging:
     dependency: transitive
     description:

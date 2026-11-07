@@ -1,3 +1,5 @@
+import 'package:servers_domain/servers_domain.dart';
+
 /// Events accepted by `ServersBloc`.
 sealed class ServersEvent {
   const ServersEvent();
@@ -16,12 +18,30 @@ class ServerTestRequested extends ServersEvent {
   final String id;
 }
 
-/// Adds a profile when [id] is null, or updates the existing profile with
-/// [id]. Values arrive pre-validated by the edit dialog (S7).
-class ServerSubmitted extends ServersEvent {
-  const ServerSubmitted({this.id, required this.name, required this.url});
+/// Adds a profile of kind [backendType]. Values arrive pre-validated by the
+/// edit dialog (S7).
+class ServerAddSubmitted extends ServersEvent {
+  const ServerAddSubmitted({
+    required this.name,
+    required this.url,
+    required this.backendType,
+  });
 
-  final String? id;
+  final String name;
+  final String url;
+  final BackendType backendType;
+}
+
+/// Updates the name and URL of the existing profile [id]. The backend type
+/// is locked after creation, so it is not part of this event.
+class ServerEditSubmitted extends ServersEvent {
+  const ServerEditSubmitted({
+    required this.id,
+    required this.name,
+    required this.url,
+  });
+
+  final String id;
   final String name;
   final String url;
 }

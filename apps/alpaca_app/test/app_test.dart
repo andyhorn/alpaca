@@ -4,10 +4,7 @@ import 'package:chat_domain/chat_domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:models_domain/models_domain.dart' as md;
-import 'package:ollama_client/ollama_client.dart';
 import 'package:patch/patch.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:servers_domain/servers_domain.dart';
@@ -78,6 +75,13 @@ class _FakeModelRepository implements md.ModelRepository {
   _FakeModelRepository({this.models = const []});
 
   final List<md.OllamaModel> models;
+
+  @override
+  md.ModelCapabilities get capabilities => const md.ModelCapabilities(
+    canPull: true,
+    canDelete: true,
+    canManageLoad: false,
+  );
 
   @override
   Future<List<md.OllamaModel>> listModels() async => models;
@@ -159,12 +163,14 @@ class _FakeServerRepository implements ServerRepository {
   Future<ServerProfile> addServer({
     required String name,
     required String url,
+    BackendType backendType = BackendType.ollama,
   }) async {
     return ServerProfile(
       id: 'new',
       name: name,
       url: url,
       addedAt: DateTime.now(),
+      backendType: backendType,
     );
   }
 
@@ -189,7 +195,10 @@ class _FakeServerRepository implements ServerRepository {
   Future<List<String>> listModelNames(String serverId) async => const [];
 
   @override
-  Future<ConnectionTest> testConnection(String url) async {
+  Future<ConnectionTest> testConnection({
+    required String url,
+    required BackendType backendType,
+  }) async {
     return ConnectionTest.success(
       version: '0.40.11',
       latency: const Duration(milliseconds: 9),
@@ -228,14 +237,7 @@ AppDependencies _testDependencies({
   md.ModelRepository? modelRepository,
   ChatRepository? chatRepository,
 }) {
-  // A MockClient keeps any accidental use of the shared client out of the
-  // real network.
-  final client = OllamaClient(
-    Uri.parse('http://localhost:11434'),
-    client: MockClient((_) async => http.Response('{"version": "0.0.0"}', 200)),
-  );
   return AppDependencies(
-    ollamaClient: client,
     serverRepository:
         serverRepository ?? _FakeServerRepository(activeId: 'local'),
     chatRepository: chatRepository ?? _FakeChatRepository(),

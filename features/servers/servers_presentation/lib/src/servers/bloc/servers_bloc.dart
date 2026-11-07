@@ -21,7 +21,8 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
   }) : super(const ServersState()) {
     on<ServersLoadRequested>(_onLoadRequested);
     on<ServerTestRequested>(_onTestRequested);
-    on<ServerSubmitted>(_onSubmitted);
+    on<ServerAddSubmitted>(_onAddSubmitted);
+    on<ServerEditSubmitted>(_onEditSubmitted);
     on<ServerDeleteConfirmed>(_onDeleteConfirmed);
     on<ServerActivateRequested>(_onActivateRequested);
   }
@@ -67,7 +68,7 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
   /// Runs a connection test for every profile concurrently (S8).
   Future<void> _testAll(Emitter<ServersState> emit) async {
     await Future.wait([
-      for (final server in state.servers) _runTest(server.id, server.url, emit),
+      for (final server in state.servers) _runTest(server, emit),
     ]);
   }
 
@@ -90,18 +91,18 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
       ),
     );
     await Future.wait([
-      for (final server in missing) _runTest(server.id, server.url, emit),
+      for (final server in missing) _runTest(server, emit),
     ]);
   }
 
-  /// Pings [url] and records the outcome under [id].
-  Future<void> _runTest(
-    String id,
-    String url,
-    Emitter<ServersState> emit,
-  ) async {
+  /// Pings [server] and records the outcome under its id.
+  Future<void> _runTest(ServerProfile server, Emitter<ServersState> emit) async {
+    final id = server.id;
     try {
-      final result = await testServerConnection(url);
+      final result = await testServerConnection(
+        url: server.url,
+        backendType: server.backendType,
+      );
       emit(
         state.copyWith(statuses: _withStatus(id, ConnectionStatus.of(result))),
       );
@@ -140,52 +141,68 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
             statuses: _withStatus(event.id, ConnectionStatus.checking),
           ),
         );
-        await _runTest(event.id, server.url, emit);
+        await _runTest(server, emit);
         return;
       }
     }
   }
 
-  Future<void> _onSubmitted(
-    ServerSubmitted event,
+  Future<void> _onAddSubmitted(
+    ServerAddSubmitted event,
     Emitter<ServersState> emit,
+  ) {
+    return _save(emit, () async {
+      final created = await addServer(
+        name: event.name,
+        url: event.url,
+        backendType: event.backendType,
+      );
+      emit(
+        state.copyWith(
+          servers: [...state.servers, created],
+          statuses: _withStatus(created.id, ConnectionStatus.checking),
+        ),
+      );
+      await _runTest(created, emit);
+    });
+  }
+
+  Future<void> _onEditSubmitted(
+    ServerEditSubmitted event,
+    Emitter<ServersState> emit,
+  ) {
+    return _save(emit, () async {
+      final index = state.servers.indexWhere((server) => server.id == event.id);
+      if (index < 0) return;
+      final updated = state.servers[index].copyWith(
+        name: event.name,
+        url: event.url,
+      );
+      await updateServer(updated);
+      emit(
+        state.copyWith(
+          servers: [
+            for (var i = 0; i < state.servers.length; i++)
+              i == index ? updated : state.servers[i],
+          ],
+        ),
+      );
+      // A new URL may mean a new server: re-test so the status line is not
+      // stale.
+      await _runTest(updated, emit);
+    });
+  }
+
+  /// Runs [action] with the saving flag set, reporting a failure as the
+  /// error. A second save while one is in flight is ignored.
+  Future<void> _save(
+    Emitter<ServersState> emit,
+    Future<void> Function() action,
   ) async {
     if (state.isSaving) return;
     emit(state.copyWith(isSaving: true, error: const Value(null)));
     try {
-      final id = event.id;
-      if (id case final idToEdit?) {
-        final index = state.servers.indexWhere(
-          (server) => server.id == idToEdit,
-        );
-        if (index >= 0) {
-          final updated = state.servers[index].copyWith(
-            name: event.name,
-            url: event.url,
-          );
-          await updateServer(updated);
-          emit(
-            state.copyWith(
-              servers: [
-                for (var i = 0; i < state.servers.length; i++)
-                  i == index ? updated : state.servers[i],
-              ],
-            ),
-          );
-          // A new URL may mean a new server: re-test so the status line is
-          // not stale.
-          await _runTest(idToEdit, event.url, emit);
-        }
-      } else {
-        final created = await addServer(name: event.name, url: event.url);
-        emit(
-          state.copyWith(
-            servers: [...state.servers, created],
-            statuses: _withStatus(created.id, ConnectionStatus.checking),
-          ),
-        );
-        await _runTest(created.id, created.url, emit);
-      }
+      await action();
     } catch (error) {
       emit(
         state.copyWith(

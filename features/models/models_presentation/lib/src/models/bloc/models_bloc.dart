@@ -16,7 +16,8 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
     required this.listModels,
     required this.pullModel,
     required this.deleteModel,
-  }) : super(const ModelsState()) {
+    required ModelCapabilities capabilities,
+  }) : super(ModelsState(capabilities: capabilities)) {
     on<ModelsLoadRequested>(_onLoadRequested);
     on<ModelsSearchChanged>(_onSearchChanged);
     on<PullRequested>(_onPullRequested);

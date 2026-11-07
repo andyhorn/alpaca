@@ -9,6 +9,13 @@ class _FakeModelRepository implements ModelRepository {
   String? pulledModelName;
 
   @override
+  ModelCapabilities get capabilities => const ModelCapabilities(
+    canPull: true,
+    canDelete: true,
+    canManageLoad: false,
+  );
+
+  @override
   Future<List<OllamaModel>> listModels() async => modelsToReturn;
 
   @override

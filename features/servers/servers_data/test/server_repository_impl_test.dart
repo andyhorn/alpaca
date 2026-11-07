@@ -382,7 +382,10 @@ void main() {
     test('reports the version and latency on success', () async {
       final repository = await _createRepository(httpClient: _versionClient());
 
-      final result = await repository.testConnection('http://localhost:11434');
+      final result = await repository.testConnection(
+        url: 'http://localhost:11434',
+        backendType: BackendType.ollama,
+      );
 
       expect(result.reachable, isTrue);
       expect(result.version, '0.40.11');
@@ -398,7 +401,10 @@ void main() {
         ),
       );
 
-      final result = await repository.testConnection('http://localhost:11434');
+      final result = await repository.testConnection(
+        url: 'http://localhost:11434',
+        backendType: BackendType.ollama,
+      );
 
       expect(result.reachable, isFalse);
       expect(result.error, contains('Failed to reach Ollama server'));
@@ -413,7 +419,10 @@ void main() {
         ),
       );
 
-      final result = await repository.testConnection('http://localhost:1234');
+      final result = await repository.testConnection(
+        url: 'http://localhost:1234',
+        backendType: BackendType.ollama,
+      );
 
       expect(result.reachable, isFalse);
       expect(result.error, contains('did not answer like Ollama'));
@@ -429,7 +438,10 @@ void main() {
         ),
       );
 
-      final result = await repository.testConnection('http://localhost:11434');
+      final result = await repository.testConnection(
+        url: 'http://localhost:11434',
+        backendType: BackendType.ollama,
+      );
 
       expect(result.reachable, isFalse);
       expect(result.error, 'service unavailable');
@@ -441,7 +453,10 @@ void main() {
         testTimeout: const Duration(milliseconds: 50),
       );
 
-      final result = await repository.testConnection('http://localhost:11434');
+      final result = await repository.testConnection(
+        url: 'http://localhost:11434',
+        backendType: BackendType.ollama,
+      );
 
       expect(result.reachable, isFalse);
       expect(result.error, contains('did not respond within'));

@@ -19,9 +19,13 @@ class ServersView extends StatelessWidget {
     this.onOpenPrompts,
   });
 
-  /// Pings the server at [url]; powers the edit dialog's inline
-  /// test.
-  final Future<ConnectionTest> Function(String url) testConnection;
+  /// Pings the [backendType] server at [url]; powers the edit dialog's
+  /// inline test.
+  final Future<ConnectionTest> Function({
+    required String url,
+    required BackendType backendType,
+  })
+      testConnection;
   
   /// Repository for server operations
   final ServerRepository repository;
@@ -120,11 +124,17 @@ class ServersView extends StatelessWidget {
     return ServerEditDialog.show(
       context,
       profile: server,
-      onTest: testConnection,
-      onSubmitted: (name, url) {
-        context
-            .read<ServersBloc>()
-            .add(ServerSubmitted(id: server?.id, name: name, url: url));
+      onTest: (url, backendType) =>
+          testConnection(url: url, backendType: backendType),
+      onSubmitted: (name, url, backendType) {
+        final bloc = context.read<ServersBloc>();
+        if (server?.id case final id?) {
+          bloc.add(ServerEditSubmitted(id: id, name: name, url: url));
+        } else {
+          bloc.add(
+            ServerAddSubmitted(name: name, url: url, backendType: backendType),
+          );
+        }
       },
     );
   }

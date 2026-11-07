@@ -26,13 +26,18 @@ class FakeServerRepository implements ServerRepository {
   }
 
   @override
-  Future<ServerProfile> addServer({required String name, required String url}) async {
+  Future<ServerProfile> addServer({
+    required String name,
+    required String url,
+    BackendType backendType = BackendType.ollama,
+  }) async {
     final id = 'id-${_servers.length + 1}';
     final server = ServerProfile(
       id: id,
       name: name,
       url: url,
       addedAt: DateTime.now(),
+      backendType: backendType,
     );
     _servers.add(server);
     return server;
@@ -74,7 +79,10 @@ class FakeServerRepository implements ServerRepository {
   Future<List<String>> listModelNames(String serverId) async => const [];
 
   @override
-  Future<ConnectionTest> testConnection(String url) async {
+  Future<ConnectionTest> testConnection({
+    required String url,
+    required BackendType backendType,
+  }) async {
     // Simulate a successful connection
     return ConnectionTest.success(
       version: '0.40.11',

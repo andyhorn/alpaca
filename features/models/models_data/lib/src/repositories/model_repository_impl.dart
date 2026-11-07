@@ -9,6 +9,13 @@ class ModelRepositoryImpl implements ModelRepository {
   ModelRepositoryImpl(this._client);
 
   @override
+  ModelCapabilities get capabilities => const ModelCapabilities(
+    canPull: true,
+    canDelete: true,
+    canManageLoad: false,
+  );
+
+  @override
   Future<List<OllamaModel>> listModels() async {
     final List<OllamaModelDto> dtos = await _client.listModels();
     return dtos.map(ModelMapper.modelFromDto).toList();
