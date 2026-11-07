@@ -2,7 +2,7 @@
 title: "feat: Alpaca - LM Studio Backend Support (Phase 4)"
 type: feat
 date: 2026-11-06
-status: draft-stress-tested
+status: in-progress
 ---
 
 # Alpaca - LM Studio Backend Support (Phase 4)
@@ -12,6 +12,31 @@ status: draft-stress-tested
 **Runs before:** [Per-Model Context Window Setting](./2026-11-06-feat-model-context.md), which is revised after Stage 3.
 **Branch:** `feat/lm-studio-support`
 **Wire captures:** [`fixtures/lm-studio/`](./fixtures/lm-studio/), recorded from a real server on 2026-11-06.
+
+## Handoff (2026-11-06)
+
+**Where it stands:** Stages 0, 1 and 2 are committed on `feat/lm-studio-support`, and `./scripts/verify.sh` passes there. Graded scores: Stage 0 was 97, Stage 1 was 92, and Stage 2 was 96. The manual chat pass and manual web pass have not been run, so real server behaviour is unconfirmed. Stages 3 and 4 are not started.
+
+**Next step:** you run the two manual passes (they are the last verify lines in Success Criteria, plus Stage 2's Exit). Fix what they turn up, then start Stage 3. Stage 3 starts only after the passes are reported.
+
+**What to watch in the passes:** pick the model that is already loaded, because an unloaded one can evict it. The `web_fetch` round is the first live test of `tool_call_id` and of string `content` on assistant tool turns, so suspect those first if it returns a 400.
+
+**Rules for any session or worker on this plan:**
+- Nothing contacts `bigmac.local`, a LAN host or a local model port without the user's approval, read only requests included. Unknown wire behaviour is a stop and report. A builder broke this in Stage 1 (see Spike Results).
+- There is no git remote, so everything is a commit on this branch. The PR Map and the `/create-pr` step do not apply.
+- Stage with explicit paths. `.claude/` holds live nested worktrees, so never use `git add -A`. In zsh, pass file lists through `xargs`.
+- Direct `flutter test` is blocked by a hook. Use `./scripts/verify.sh` or the very_good_cli `test` tool. Builders cannot run `dart format`, so the main session formats only the files it changed.
+- The full VERIFICATION COMMAND names Stage 3 and 4 test files, so it fails until those exist.
+
+**Open decisions:** FFCA Rule 2 (the written rule bans shared packages depending on shared packages, the validator allows it, and both clients depend on `shared/utils`). The user left this open, and Stage 3 adds no such dependency. Open Questions 8 to 11 below are also still unanswered.
+
+**Stage 3 must pick up:** take context from the re-list, not the load response. Abort a timed out `loadModel`, and close transient `LmStudioClient` instances. Set `canManageLoad` to true on `LmStudioModelRepository`. Confirm a successful load with `context_length`. After Stage 3, revise the model context plan as Documentation says.
+
+**Deferred review items (the report was deleted, so they are listed here):** move the `httpClient` test seam out of `AppDependencies.create`; share the tool call mapping and the two LM Studio model mappers, which also differ in method name; simplify `_streamChat`; replace the two note flags in `ChatBloc` with one value; drop the no host rule in `stripV1Suffix`; split `lm_studio_client_test.dart`; drop the Flutter dependency from `utils` and `lm_studio_client`.
+
+**Noticed, not changed:** the root lint include does not resolve in `ollama_client`, `utils` or `chat_data`, so no lint rules run there. `ui_kit` is not in `verify.sh`. The FFCA audit found 9 existing items, such as unused `ui_kit` and `utils` in the app, and use cases named `call`. The design doc still describes Ollama only, and Documentation updates it after the last shipped stage.
+
+---
 
 ## Success Criteria
 

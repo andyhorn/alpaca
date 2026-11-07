@@ -31,6 +31,7 @@ alpaca/
 │   └── servers/          # Server management feature
 ├── shared/
 │   ├── ollama_client/    # Ollama API client
+│   ├── lm_studio_client/ # LM Studio API client
 │   ├── ui_kit/           # Shared UI components
 │   └── utils/            # Utility functions
 └── docs/alignment/       # Plan files
@@ -47,7 +48,7 @@ alpaca/
 | 1 | Chat | Done (chat screen + multi-chat sessions; multi-platform smoke deferred) | `docs/alignment/2026-11-04-feat-ollama-client-chat.md` |
 | 2 | Model Management | Done (models screen; multi-platform smoke deferred) | `docs/alignment/2026-11-04-feat-model-management.md` |
 | 3 | Server Management | Done (servers screen; multi-platform smoke deferred) | `docs/alignment/2026-11-05-feat-server-management.md` |
-| 4 | Advanced Features | In Progress (chat sessions, server discovery, custom system prompts implemented; auth remains; system prompt manual web check pending) | `docs/alignment/2026-11-05-feat-chat-sessions.md`, `docs/alignment/2026-11-06-feat-server-discovery.md`, `docs/alignment/2026-11-07-feat-custom-prompts.md`, `docs/alignment/2026-11-06-feat-model-context.md` (draft) |
+| 4 | Advanced Features | In Progress (chat sessions, server discovery, custom system prompts implemented; LM Studio Stages 0-2 built, manual chat and web passes pending; auth remains; system prompt manual web check pending) | `docs/alignment/2026-11-05-feat-chat-sessions.md`, `docs/alignment/2026-11-06-feat-server-discovery.md`, `docs/alignment/2026-11-07-feat-custom-prompts.md`, `docs/alignment/2026-11-06-feat-lm-studio-support.md`, `docs/alignment/2026-11-06-feat-model-context.md` (draft) |
 | 5 | Analytics | Future | Context in design doc |
 
 ## Key Conventions
@@ -77,9 +78,17 @@ alpaca/
 ## Ollama HTTP
 
 - **All Ollama API calls go through `shared/ollama_client`** - features must not write raw HTTP to Ollama endpoints. `OllamaClient` exposes `listModels`, `getVersion`, `pullModel` (NDJSON stream), `deleteModel`, `chat` (NDJSON stream), `generate` (NDJSON stream).
-- Stream errors surface as `OllamaException` subtypes: `OllamaApiException` (server error, may carry `statusCode`) and `OllamaNetworkException` (transport failure).
+- Stream errors surface as `OllamaException` subtypes: `OllamaApiException` (server error, may carry `statusCode`) and `OllamaNetworkException` (transport failure). Both implement the neutral `BackendException` types in `shared/utils`; presentation code uses `describeBackendError` and never imports a client package.
 - Cancelling a pull/chat/generate stream closes the underlying HTTP response.
-- **System prompts:** `/api/chat` has no top-level `system` field (`/api/generate` does). A prompt is sent as a leading `ChatMessageDto(role: 'system', ...)` in `messages`, added in `ChatRepositoryImpl.sendMessage`. A blank prompt adds no message. Prompts live on `ServerProfile.prompts`; chat resolves the active server's prompt on every send through a callback wired in `apps/alpaca_app`, so `chat_domain` never depends on `servers_domain`.
+- **System prompts:** `/api/chat` has no top-level `system` field (`/api/generate` does). A prompt is sent as a leading `ChatMessageDto(role: 'system', ...)` in `messages`, added in each `ChatBackend.sendMessage`. A blank prompt adds no message. Prompts live on `ServerProfile.prompts`; chat resolves the active server's prompt on every send through a callback wired in `apps/alpaca_app`, so `chat_domain` never depends on `servers_domain`.
+
+## LM Studio HTTP
+
+- **All LM Studio API calls go through `shared/lm_studio_client`.** `LmStudioClient` exposes `listModels`, `loadModel`, `unloadModel` and `chat`. Chat uses the OpenAI-compatible endpoint (SSE); everything else uses the native `/api/v1` API.
+- **Backend choice:** `ServerProfile.backendType` is set when a profile is created and locked after that. Stored profiles with no value read as `ollama`. `AppDependencies.create` holds the only `switch` that builds repositories. Widgets read `BackendType` data and `ModelCapabilities`, and contain no backend `switch`.
+- **Errors:** `LmStudioException` subtypes implement the same neutral types. A 200 can still be a failure: an error body on a one shot call, `event: error` mid stream, or a stream that closes with no `finish_reason` and no `[DONE]`.
+- **Model ids:** `listModels` drops embedding models and lists loaded models first, because the server answers an unknown model id with whichever model is loaded. A `key:2` style id is a second loaded instance.
+- **Web:** LM Studio needs Enable CORS turned on. The client adds that hint to failures through `unreachableHint`.
 
 ## Shared Utilities
 
@@ -161,6 +170,13 @@ The `shared/utils` package contains reusable utility functions and extensions:
 - `POST /api/generate` - Generate completion
 - `POST /api/pull` - Download model
 - `DELETE /api/delete` - Delete model
+
+## LM Studio API Endpoints Used
+
+- `GET /api/v1/models` - List models (also the connection test; there is no version endpoint)
+- `POST /v1/chat/completions` - Chat completions (streaming)
+- `POST /api/v1/models/load` - Load a model (client only, no UI until Stage 3)
+- `POST /api/v1/models/unload` - Unload an instance (client only, no UI until Stage 3)
 
 ## Generated Code
 
