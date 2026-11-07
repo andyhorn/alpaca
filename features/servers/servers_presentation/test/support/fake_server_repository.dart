@@ -3,11 +3,7 @@ import 'dart:async';
 import 'package:servers_domain/servers_domain.dart';
 
 /// Builds a [ServerProfile] for tests.
-ServerProfile _testServer(
-  String id, {
-  String? name,
-  String? url,
-}) {
+ServerProfile _testServer(String id, {String? name, String? url}) {
   return ServerProfile(
     id: id,
     name: name ?? id,
@@ -35,20 +31,22 @@ class FakeServerRepository implements ServerRepository {
   FakeServerRepository({
     List<ServerProfile>? servers,
     ConnectionTest? fallbackResult,
-  })  : servers = servers ??
-            [
-              _testServer('local', name: 'Local', url: 'http://localhost:11434'),
-              _testServer(
-                'lan',
-                name: 'LAN box',
-                url: 'http://192.168.1.10:11434',
-              ),
-            ],
-        defaultTestResult = fallbackResult ??
-            ConnectionTest.success(
-              version: '0.40.11',
-              latency: const Duration(milliseconds: 12),
-            );
+  }) : servers =
+           servers ??
+           [
+             _testServer('local', name: 'Local', url: 'http://localhost:11434'),
+             _testServer(
+               'lan',
+               name: 'LAN box',
+               url: 'http://192.168.1.10:11434',
+             ),
+           ],
+       defaultTestResult =
+           fallbackResult ??
+           ConnectionTest.success(
+             version: '0.40.11',
+             latency: const Duration(milliseconds: 12),
+           );
 
   List<ServerProfile> servers;
 

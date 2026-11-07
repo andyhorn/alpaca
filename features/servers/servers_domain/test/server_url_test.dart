@@ -59,11 +59,7 @@ void main() {
   group('urlAfterBackendSwitch', () {
     test('uses the new default when the field is empty', () {
       expect(
-        urlAfterBackendSwitch(
-          current: '  ',
-          from: .ollama,
-          to: .lmStudio,
-        ),
+        urlAfterBackendSwitch(current: '  ', from: .ollama, to: .lmStudio),
         BackendType.lmStudio.defaultUrl,
       );
     });

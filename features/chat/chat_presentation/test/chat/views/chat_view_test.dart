@@ -66,9 +66,7 @@ void main() {
     expect(find.text('Send a message'), findsNothing);
   });
 
-  testWidgets('the no-models state names no particular server', (
-    tester,
-  ) async {
+  testWidgets('the no-models state names no particular server', (tester) async {
     await pumpChat(tester, repository: FakeChatRepository());
 
     expect(

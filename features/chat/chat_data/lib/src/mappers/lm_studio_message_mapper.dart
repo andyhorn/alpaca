@@ -16,9 +16,7 @@ class LmStudioMessageMapper {
       );
     }
     final calls = turn.toolCalls;
-    if (turn.role == .assistant &&
-        calls != null &&
-        calls.isNotEmpty) {
+    if (turn.role == .assistant && calls != null && calls.isNotEmpty) {
       return api.ChatMessageDto(
         role: turn.role.value,
         content: turn.content,

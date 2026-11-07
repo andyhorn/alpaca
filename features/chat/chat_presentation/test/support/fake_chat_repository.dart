@@ -110,11 +110,7 @@ class FakeChatRepository implements ChatRepository {
       for (final chunk in chunks) {
         if (isCancelled()) return;
         controller.add(
-          ChatUpdate(
-            type: .response,
-            content: chunk,
-            servedBy: servedBy,
-          ),
+          ChatUpdate(type: .response, content: chunk, servedBy: servedBy),
         );
         if (chunkGate case final gate?) {
           await gate.future;
@@ -126,11 +122,7 @@ class FakeChatRepository implements ChatRepository {
       if (isCancelled()) return;
       for (final delta in thinkingChunks) {
         controller.add(
-          ChatUpdate(
-            type: .response,
-            thinking: delta,
-            servedBy: servedBy,
-          ),
+          ChatUpdate(type: .response, thinking: delta, servedBy: servedBy),
         );
       }
       for (final update in toolUpdates) {

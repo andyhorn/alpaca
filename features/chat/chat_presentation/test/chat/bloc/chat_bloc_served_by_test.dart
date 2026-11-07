@@ -30,14 +30,10 @@ void main() {
 
   Future<void> sendHello() async {
     bloc.add(const ChatStarted());
-    await bloc.stream.firstWhere(
-      (state) => state.status == .ready,
-    );
+    await bloc.stream.firstWhere((state) => state.status == .ready);
     bloc.add(const ChatMessageSubmitted('Hello'));
     await bloc.stream.firstWhere(
-      (state) =>
-          state.status == .ready &&
-          state.messages.isNotEmpty,
+      (state) => state.status == .ready && state.messages.isNotEmpty,
     );
   }
 
@@ -123,16 +119,19 @@ void main() {
       expect(bloc.state.modelFallbackNote, isNull);
     });
 
-    test('submitting clears the note while the turn is still sending', () async {
-      repository.servedBy = 'llama3';
-      await sendHello();
-      repository.chunkGate = Completer<void>();
+    test(
+      'submitting clears the note while the turn is still sending',
+      () async {
+        repository.servedBy = 'llama3';
+        await sendHello();
+        repository.chunkGate = Completer<void>();
 
-      bloc.add(const ChatMessageSubmitted('Again'));
-      await bloc.stream.firstWhere((state) => state.status == .sending);
+        bloc.add(const ChatMessageSubmitted('Again'));
+        await bloc.stream.firstWhere((state) => state.status == .sending);
 
-      expect(bloc.state.modelFallbackNote, isNull);
-    });
+        expect(bloc.state.modelFallbackNote, isNull);
+      },
+    );
 
     test('selecting a model clears the note', () async {
       repository.servedBy = 'llama3';

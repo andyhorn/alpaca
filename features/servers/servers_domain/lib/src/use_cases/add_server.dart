@@ -14,10 +14,6 @@ class AddServer {
     required String url,
     BackendType backendType = .ollama,
   }) {
-    return repository.addServer(
-      name: name,
-      url: url,
-      backendType: backendType,
-    );
+    return repository.addServer(name: name, url: url, backendType: backendType);
   }
 }

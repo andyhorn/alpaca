@@ -7,10 +7,7 @@ import 'package:patch/patch.dart';
 void main() {
   group('Message', () {
     test('creates a message with default values', () {
-      final message = Message(
-        role: Role.user,
-        content: 'Hello',
-      );
+      final message = Message(role: Role.user, content: 'Hello');
 
       expect(message.id, isNotEmpty);
       expect(message.role, equals(Role.user));
@@ -38,10 +35,7 @@ void main() {
     });
 
     test('copyWith updates fields correctly', () {
-      final message = Message(
-        role: Role.user,
-        content: 'Hello',
-      );
+      final message = Message(role: Role.user, content: 'Hello');
 
       final updated = message.copyWith(content: 'Updated');
 
@@ -87,15 +81,9 @@ void main() {
         role: Role.assistant,
         content: 'Using tool',
         toolCalls: [
-          ToolCall(
-            id: 'tc-1',
-            name: 'search',
-            arguments: '{"q":"x"}',
-          ),
+          ToolCall(id: 'tc-1', name: 'search', arguments: '{"q":"x"}'),
         ],
-        toolResults: [
-          ToolResult.ok('tc-1', 'found'),
-        ],
+        toolResults: [ToolResult.ok('tc-1', 'found')],
       );
 
       final json = message.toJson();
@@ -210,10 +198,7 @@ void main() {
         createdAt: DateTime.now(),
       );
 
-      final message = Message(
-        role: Role.user,
-        content: 'Hello',
-      );
+      final message = Message(role: Role.user, content: 'Hello');
 
       final updated = session.addMessage(message);
 
@@ -365,10 +350,7 @@ void main() {
         modifiedAt: modifiedAt,
         size: 1234,
         digest: 'abc',
-        details: const ModelDetails(
-          family: 'llama',
-          parameterSize: '8B',
-        ),
+        details: const ModelDetails(family: 'llama', parameterSize: '8B'),
       );
 
       final restored = OllamaModel.fromJson(model.toJson());
@@ -434,11 +416,7 @@ void main() {
     });
 
     test('round-trips a model with no date or digest', () {
-      const model = OllamaModel(
-        name: 'qwen',
-        model: 'qwen',
-        size: 1234,
-      );
+      const model = OllamaModel(name: 'qwen', model: 'qwen', size: 1234);
 
       final restored = OllamaModel.fromJson(model.toJson());
 

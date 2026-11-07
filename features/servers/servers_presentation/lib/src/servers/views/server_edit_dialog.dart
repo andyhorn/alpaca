@@ -21,21 +21,24 @@ class ServerEditDialog extends StatefulWidget {
 
   /// Pings the [backendType] server at [url] for the inline test.
   final Future<ConnectionTest> Function(String url, BackendType backendType)
-      onTest;
+  onTest;
 
   /// Called with the validated name, URL and backend type when the user
   /// saves.
   final void Function(String name, String url, BackendType backendType)
-      onSubmitted;
+  onSubmitted;
 
   /// Shows the dialog for [profile] (add when null).
   static Future<void> show(
     BuildContext context, {
     required ServerProfile? profile,
-    required Future<ConnectionTest> Function(String url, BackendType backendType)
-        onTest,
+    required Future<ConnectionTest> Function(
+      String url,
+      BackendType backendType,
+    )
+    onTest,
     required void Function(String name, String url, BackendType backendType)
-        onSubmitted,
+    onSubmitted,
   }) {
     return showDialog<void>(
       context: context,

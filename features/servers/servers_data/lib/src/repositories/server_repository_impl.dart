@@ -53,11 +53,11 @@ class ServerRepositoryImpl implements ServerRepository {
     this.unreachableHint,
     String Function()? idGenerator,
     NetworkDiscoveryService? discoveryService,
-  })  : _clientFactory = clientFactory ?? _defaultClientFactory,
-        _lmStudioClientFactory =
-            lmStudioClientFactory ?? _defaultLmStudioClientFactory,
-        _idGenerator = idGenerator ?? const Uuid().v4,
-        _discoveryService = discoveryService ?? NetworkDiscoveryService();
+  }) : _clientFactory = clientFactory ?? _defaultClientFactory,
+       _lmStudioClientFactory =
+           lmStudioClientFactory ?? _defaultLmStudioClientFactory,
+       _idGenerator = idGenerator ?? const Uuid().v4,
+       _discoveryService = discoveryService ?? NetworkDiscoveryService();
 
   /// How long a connection test waits for the server to answer.
   static const Duration connectionTestTimeout = Duration(seconds: 5);
@@ -65,10 +65,7 @@ class ServerRepositoryImpl implements ServerRepository {
   /// The default transient client: short timeout so an unreachable host
   /// fails fast (S4).
   static OllamaClient _defaultClientFactory(Uri baseUrl) {
-    return OllamaClient(
-      baseUrl,
-      requestTimeout: connectionTestTimeout,
-    );
+    return OllamaClient(baseUrl, requestTimeout: connectionTestTimeout);
   }
 
   /// The default transient LM Studio client, with the same short timeout.
@@ -129,7 +126,10 @@ class ServerRepositoryImpl implements ServerRepository {
   @override
   Future<void> deleteServer(String id) async {
     final profiles = await _profiles();
-    final remaining = [for (final profile in profiles) if (profile.id != id) profile];
+    final remaining = [
+      for (final profile in profiles)
+        if (profile.id != id) profile,
+    ];
 
     if (remaining.isEmpty) {
       // Deleting the last profile re-seeds the localhost default only —
@@ -260,9 +260,8 @@ class ServerRepositoryImpl implements ServerRepository {
   /// Seeds a single profile from the legacy URL pref (S2) and persists it
   /// as the active one.
   ServerProfile _seed() {
-    final url = isValidServerUrl(
-      _prefs.getString(legacyServerUrlKey)?.trim() ?? '',
-    )
+    final url =
+        isValidServerUrl(_prefs.getString(legacyServerUrlKey)?.trim() ?? '')
         ? _prefs.getString(legacyServerUrlKey)!.trim()
         : defaultServerUrl;
     return _persistAsActive(
@@ -317,5 +316,4 @@ class ServerRepositoryImpl implements ServerRepository {
       jsonEncode([for (final profile in profiles) profile.toJson()]),
     );
   }
-
 }

@@ -42,10 +42,10 @@ void main() {
       expect(state.activeId, 'local');
       expect(state.isLoading, isFalse);
       expect(state.error, isNull);
-      expect(
-        state.statuses.values.map((status) => status.test?.version),
-        ['0.40.11', '0.40.11'],
-      );
+      expect(state.statuses.values.map((status) => status.test?.version), [
+        '0.40.11',
+        '0.40.11',
+      ]);
       expect(repository.testedUrls, hasLength(2));
     });
 
@@ -231,25 +231,28 @@ void main() {
       expect(repository.testedBackendTypes, [BackendType.lmStudio]);
     });
 
-    test('an edit event keeps the stored type and tests as that type', () async {
-      repository.servers[1] = testLmStudioLanServer();
-      await load();
-      repository.testedBackendTypes.clear();
+    test(
+      'an edit event keeps the stored type and tests as that type',
+      () async {
+        repository.servers[1] = testLmStudioLanServer();
+        await load();
+        repository.testedBackendTypes.clear();
 
-      bloc.add(
-        const ServerEditSubmitted(
-          id: 'lan',
-          name: 'Renamed',
-          url: 'http://10.0.0.5:1234',
-        ),
-      );
-      await bloc.stream.firstWhere(
-        (state) => !state.isSaving && state.servers[1].name == 'Renamed',
-      );
+        bloc.add(
+          const ServerEditSubmitted(
+            id: 'lan',
+            name: 'Renamed',
+            url: 'http://10.0.0.5:1234',
+          ),
+        );
+        await bloc.stream.firstWhere(
+          (state) => !state.isSaving && state.servers[1].name == 'Renamed',
+        );
 
-      expect(bloc.state.servers[1].backendType, BackendType.lmStudio);
-      expect(repository.testedBackendTypes, [BackendType.lmStudio]);
-    });
+        expect(bloc.state.servers[1].backendType, BackendType.lmStudio);
+        expect(repository.testedBackendTypes, [BackendType.lmStudio]);
+      },
+    );
 
     test('loading tests each profile as its own type', () async {
       repository.servers[1] = testLmStudioLanServer();
@@ -278,8 +281,7 @@ void main() {
       expect(repository.deletedIds, ['lan']);
     });
 
-    test('reloads the active profile when the active one is deleted',
-        () async {
+    test('reloads the active profile when the active one is deleted', () async {
       repository.activeId = 'lan';
       await load();
 

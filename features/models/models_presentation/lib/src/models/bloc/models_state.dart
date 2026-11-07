@@ -187,8 +187,10 @@ class ActivePull {
       );
     }
 
-    final overall =
-        completedByDigest.values.fold(0, (int sum, int bytes) => sum + bytes);
+    final overall = completedByDigest.values.fold(
+      0,
+      (int sum, int bytes) => sum + bytes,
+    );
     var windowAt = windowStartedAt;
     var windowBytes = windowStartedBytes;
     if (windowAt == null || windowBytes == null || overall < windowBytes) {
@@ -233,8 +235,8 @@ class ActivePull {
     final remaining = total - overallCompleted;
     if (remaining <= 0) return Duration.zero;
     return Duration(
-      microseconds:
-          (remaining / speed * Duration.microsecondsPerSecond).round(),
+      microseconds: (remaining / speed * Duration.microsecondsPerSecond)
+          .round(),
     );
   }
 }

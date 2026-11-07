@@ -1,22 +1,26 @@
 import 'dart:async';
+
 import 'package:servers_domain/servers_domain.dart';
 
 /// Fake implementation of ServerRepository for testing
 class FakeServerRepository implements ServerRepository {
   final List<ServerProfile> _servers = [];
   String? _activeId;
-  
-  final StreamController<DiscoveredServer> _discoveryController = StreamController<DiscoveredServer>();
+
+  final StreamController<DiscoveredServer> _discoveryController =
+      StreamController<DiscoveredServer>();
   final List<DiscoveredServer> _discoveredServers = [];
 
   FakeServerRepository() {
     // Add a default server
-    _servers.add(ServerProfile(
-      id: 'id-1',
-      name: 'Local',
-      url: 'http://localhost:11434',
-      addedAt: DateTime.utc(2026, 11, 5),
-    ));
+    _servers.add(
+      ServerProfile(
+        id: 'id-1',
+        name: 'Local',
+        url: 'http://localhost:11434',
+        addedAt: DateTime.utc(2026, 11, 5),
+      ),
+    );
     _activeId = 'id-1';
   }
 

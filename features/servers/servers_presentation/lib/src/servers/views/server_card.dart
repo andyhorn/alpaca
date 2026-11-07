@@ -121,9 +121,8 @@ class _ActiveChip extends StatelessWidget {
       ),
       child: Text(
         'Active',
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: colors.onPrimaryContainer,
-            ),
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: colors.onPrimaryContainer),
       ),
     );
   }

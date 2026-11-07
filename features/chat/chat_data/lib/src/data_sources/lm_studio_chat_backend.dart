@@ -62,10 +62,7 @@ class LmStudioChatBackend implements ChatBackend {
         );
       }
       if (event.finishReason != null) {
-        yield const domain.ChatUpdate(
-          type: .complete,
-          done: true,
-        );
+        yield const domain.ChatUpdate(type: .complete, done: true);
         break;
       }
     }

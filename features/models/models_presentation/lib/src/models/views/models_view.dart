@@ -81,9 +81,9 @@ class ModelsView extends StatelessWidget {
         title: 'No models on this server',
         message: state.capabilities.canPull
             ? 'Pull a model by name above, or check the server URL in '
-                'settings.'
+                  'settings.'
             : 'Add a model on the server itself, or check the server URL in '
-                'settings.',
+                  'settings.',
       );
     }
     final models = state.filteredModels;

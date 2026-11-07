@@ -13,10 +13,7 @@ class ConnectionTest {
 
   /// A successful test: [latency] is set, [error] is null. [version] is null
   /// for backends that do not report one.
-  factory ConnectionTest.success({
-    String? version,
-    required Duration latency,
-  }) {
+  factory ConnectionTest.success({String? version, required Duration latency}) {
     return ConnectionTest._(
       reachable: true,
       version: version,

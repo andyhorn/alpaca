@@ -12,10 +12,7 @@ void main() {
         modifiedAt: modifiedAt,
         size: 1234,
         digest: 'abc',
-        details: const ModelDetails(
-          family: 'llama',
-          parameterSize: '8B',
-        ),
+        details: const ModelDetails(family: 'llama', parameterSize: '8B'),
       );
 
       final restored = OllamaModel.fromJson(model.toJson());
@@ -85,11 +82,7 @@ void main() {
     });
 
     test('round-trips a model with no date or digest', () {
-      const model = OllamaModel(
-        name: 'qwen',
-        model: 'qwen',
-        size: 1234,
-      );
+      const model = OllamaModel(name: 'qwen', model: 'qwen', size: 1234);
 
       final restored = OllamaModel.fromJson(model.toJson());
 
@@ -222,12 +215,14 @@ void main() {
       expect(progress.fractionComplete, isNull);
     });
 
-    test('fractionComplete is zero when total is set but completed missing',
-        () {
-      const progress = PullProgress(status: 'downloading', total: 100);
+    test(
+      'fractionComplete is zero when total is set but completed missing',
+      () {
+        const progress = PullProgress(status: 'downloading', total: 100);
 
-      expect(progress.fractionComplete, equals(0));
-    });
+        expect(progress.fractionComplete, equals(0));
+      },
+    );
 
     test('fractionComplete is completed over total', () {
       const progress = PullProgress(

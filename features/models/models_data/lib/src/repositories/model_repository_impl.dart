@@ -1,5 +1,6 @@
 import 'package:models_domain/models_domain.dart';
 import 'package:ollama_client/ollama_client.dart';
+
 import '../mappers/model_mapper.dart';
 
 /// Concrete implementation of [ModelRepository] that delegates to [OllamaClient].

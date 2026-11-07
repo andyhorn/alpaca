@@ -25,8 +25,8 @@ class ServersView extends StatelessWidget {
     required String url,
     required BackendType backendType,
   })
-      testConnection;
-  
+  testConnection;
+
   /// Repository for server operations
   final ServerRepository repository;
 
@@ -57,8 +57,7 @@ class ServersView extends StatelessWidget {
             ],
           ),
           floatingActionButton: FloatingActionButton.extended(
-            onPressed:
-                state.isLoading ? null : () => _showEditDialog(context),
+            onPressed: state.isLoading ? null : () => _showEditDialog(context),
             icon: const Icon(Icons.add),
             label: const Text('Add server'),
           ),
@@ -79,11 +78,7 @@ class ServersView extends StatelessWidget {
     );
   }
 
-  Widget _body(
-    BuildContext context,
-    ServersState state,
-    ServersBloc bloc,
-  ) {
+  Widget _body(BuildContext context, ServersState state, ServersBloc bloc) {
     if (state.isLoading && state.servers.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -104,8 +99,7 @@ class ServersView extends StatelessWidget {
           status: state.statuses[server.id] ?? ConnectionStatus.checking,
           isActive: state.isActive(server.id),
           isDeleting: state.deletingId == server.id,
-          onActivate: () =>
-              bloc.add(ServerActivateRequested(server.id)),
+          onActivate: () => bloc.add(ServerActivateRequested(server.id)),
           onTest: () => bloc.add(ServerTestRequested(server.id)),
           onEdit: () => _showEditDialog(context, server: server),
           onDelete: () => _confirmDelete(context, bloc, server),
@@ -117,10 +111,7 @@ class ServersView extends StatelessWidget {
     );
   }
 
-  Future<void> _showEditDialog(
-    BuildContext context, {
-    ServerProfile? server,
-  }) {
+  Future<void> _showEditDialog(BuildContext context, {ServerProfile? server}) {
     return ServerEditDialog.show(
       context,
       profile: server,
@@ -235,10 +226,7 @@ class _DiscoverySection extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(
-            color: Theme.of(context).dividerColor,
-            width: 1,
-          ),
+          bottom: BorderSide(color: Theme.of(context).dividerColor, width: 1),
         ),
       ),
       child: Column(

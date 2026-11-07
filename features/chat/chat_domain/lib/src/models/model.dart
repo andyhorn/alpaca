@@ -21,7 +21,8 @@ class ModelDetails {
     this.quantizationLevel,
   });
 
-  factory ModelDetails.fromJson(Map<String, dynamic> json) => _$ModelDetailsFromJson(json);
+  factory ModelDetails.fromJson(Map<String, dynamic> json) =>
+      _$ModelDetailsFromJson(json);
   Map<String, dynamic> toJson() => _$ModelDetailsToJson(this);
 
   ModelDetails copyWith({
@@ -61,7 +62,8 @@ class OllamaModel {
     this.details,
   });
 
-  factory OllamaModel.fromJson(Map<String, dynamic> json) => _$OllamaModelFromJson(json);
+  factory OllamaModel.fromJson(Map<String, dynamic> json) =>
+      _$OllamaModelFromJson(json);
   Map<String, dynamic> toJson() => _$OllamaModelToJson(this);
 
   OllamaModel copyWith({

@@ -53,11 +53,11 @@ class ModelCard extends StatelessWidget {
     if (details == null) return null;
     final parts = [
       if (details.family case final family? when family.isNotEmpty) family,
-      if (details.parameterSize
-          case final parameterSize? when parameterSize.isNotEmpty)
+      if (details.parameterSize case final parameterSize?
+          when parameterSize.isNotEmpty)
         parameterSize,
-      if (details.quantizationLevel
-          case final quantization? when quantization.isNotEmpty)
+      if (details.quantizationLevel case final quantization?
+          when quantization.isNotEmpty)
         quantization,
     ];
     return parts.isEmpty ? null : parts.join(' · ');

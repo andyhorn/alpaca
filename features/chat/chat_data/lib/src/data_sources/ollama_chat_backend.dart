@@ -135,10 +135,7 @@ class OllamaChatBackend implements ChatBackend {
         }
       }
       if (chunk.done) {
-        yield domain.ChatUpdate(
-          type: .complete,
-          done: true,
-        );
+        yield domain.ChatUpdate(type: .complete, done: true);
         break;
       }
     }

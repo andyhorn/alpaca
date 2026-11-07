@@ -141,7 +141,10 @@ void main() {
     test('forwards name and url and returns the stored profile', () async {
       final useCase = AddServer(repository);
 
-      final result = await useCase(name: 'LAN box', url: 'http://10.0.0.5:11434');
+      final result = await useCase(
+        name: 'LAN box',
+        url: 'http://10.0.0.5:11434',
+      );
 
       expect(repository.addedName, equals('LAN box'));
       expect(repository.addedUrl, equals('http://10.0.0.5:11434'));
@@ -259,8 +262,9 @@ void main() {
     });
 
     test('returns failure results unchanged', () async {
-      repository.nextTestResult =
-          ConnectionTest.failure('Failed to reach Ollama server');
+      repository.nextTestResult = ConnectionTest.failure(
+        'Failed to reach Ollama server',
+      );
       final useCase = TestServerConnection(repository);
 
       final result = await useCase(

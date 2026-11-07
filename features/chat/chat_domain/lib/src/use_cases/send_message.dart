@@ -128,19 +128,14 @@ class SendMessage {
           toolCalls: calls,
         ),
         for (final result in results)
-          Message(
-            role: .tool,
-            content: result.content,
-            toolResults: [result],
-          ),
+          Message(role: .tool, content: result.content, toolResults: [result]),
       ];
       message = '';
     }
 
     yield ChatUpdate(
       type: ChatUpdateType.error,
-      error:
-          'Stopped after $maxToolRounds tool rounds without a final answer.',
+      error: 'Stopped after $maxToolRounds tool rounds without a final answer.',
     );
   }
 
@@ -156,8 +151,7 @@ class SendMessage {
     if (arguments == null) {
       return (
         success: false,
-        content:
-            'The tool arguments were not valid JSON: ${call.arguments}',
+        content: 'The tool arguments were not valid JSON: ${call.arguments}',
       );
     }
     try {

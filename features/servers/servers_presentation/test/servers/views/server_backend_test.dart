@@ -98,7 +98,9 @@ void main() {
       expect(button().selected, {BackendType.ollama});
       expect(urlText(tester), BackendType.ollama.defaultUrl);
 
-      held.complete(ConnectionTest.success(latency: const Duration(seconds: 0)));
+      held.complete(
+        ConnectionTest.success(latency: const Duration(seconds: 0)),
+      );
       await tester.pumpAndSettle();
 
       expect(button().onSelectionChanged, isNotNull);

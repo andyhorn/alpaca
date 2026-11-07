@@ -325,9 +325,7 @@ void main() {
       client.chunks = [_done];
 
       await send(
-        tools: const [
-          domain.ToolSpec(name: 'ping', description: 'Ping'),
-        ],
+        tools: const [domain.ToolSpec(name: 'ping', description: 'Ping')],
       );
 
       expect(client.lastTools!.single.function.parameters, isNull);

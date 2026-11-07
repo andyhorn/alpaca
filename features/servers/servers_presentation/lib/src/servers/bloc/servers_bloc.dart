@@ -90,13 +90,14 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
         },
       ),
     );
-    await Future.wait([
-      for (final server in missing) _runTest(server, emit),
-    ]);
+    await Future.wait([for (final server in missing) _runTest(server, emit)]);
   }
 
   /// Pings [server] and records the outcome under its id.
-  Future<void> _runTest(ServerProfile server, Emitter<ServersState> emit) async {
+  Future<void> _runTest(
+    ServerProfile server,
+    Emitter<ServersState> emit,
+  ) async {
     final id = server.id;
     try {
       final result = await testServerConnection(

@@ -51,15 +51,13 @@ class AppDependencies {
     );
     final active = await serverRepository.getActiveServer();
     final baseUrl = Uri.parse(active.url);
-    final (ChatBackend chatBackend, ModelRepository modelRepository) =
-        switch (active.backendType) {
-          .ollama => _ollamaBackend(baseUrl, httpClient),
-          .lmStudio => _lmStudioBackend(
-            baseUrl,
-            unreachableHint,
-            httpClient,
-          ),
-        };
+    final (
+      ChatBackend chatBackend,
+      ModelRepository modelRepository,
+    ) = switch (active.backendType) {
+      .ollama => _ollamaBackend(baseUrl, httpClient),
+      .lmStudio => _lmStudioBackend(baseUrl, unreachableHint, httpClient),
+    };
     return AppDependencies(
       serverRepository: serverRepository,
       chatRepository: ChatRepositoryImpl(
