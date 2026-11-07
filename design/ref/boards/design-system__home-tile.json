@@ -1,0 +1,194 @@
+{
+ "page": "Design System",
+ "boardId": "f2945660-903b-80d5-8008-e8fb0ae15cd1",
+ "boardName": "Home tile",
+ "dumpedAt": "2026-11-07T19:24:33.666Z",
+ "tree": {
+  "id": "f2945660-903b-80d5-8008-e8fb0ae15cd1",
+  "type": "board",
+  "name": "Home tile",
+  "x": 0,
+  "y": 0,
+  "w": 358,
+  "h": 80,
+  "tokens": {
+   "borderRadiusBottomRight": "radius.md",
+   "fill": "color.surface",
+   "borderRadiusTopRight": "radius.md",
+   "paddingRight": "spacing.mdLg",
+   "columnGap": "spacing.md",
+   "paddingTop": "spacing.mdLg",
+   "paddingLeft": "spacing.mdLg",
+   "paddingBottom": "spacing.mdLg",
+   "shadow": "elevation.level1",
+   "borderRadiusBottomLeft": "radius.md",
+   "rowGap": "spacing.md",
+   "borderRadiusTopLeft": "radius.md"
+  },
+  "shadows": {
+   "count": 2
+  },
+  "radius": {
+   "borderRadius": 12,
+   "tl": 12,
+   "tr": 12,
+   "br": 12,
+   "bl": 12
+  },
+  "flex": {
+   "dir": "row",
+   "rowGap": 12,
+   "columnGap": 12,
+   "topPadding": 16,
+   "rightPadding": 16,
+   "bottomPadding": 16,
+   "leftPadding": 16,
+   "alignItems": "center",
+   "justifyContent": "start",
+   "alignContent": "stretch",
+   "wrap": "nowrap",
+   "horizontalSizing": "fix",
+   "verticalSizing": "auto"
+  },
+  "isMainComponent": true,
+  "componentName": "Home tile",
+  "children": [
+   {
+    "id": "f2945660-903b-80d5-8008-e8fb0b79abf6",
+    "type": "board",
+    "name": "info",
+    "x": 16,
+    "y": 16,
+    "w": 290,
+    "h": 48,
+    "tokens": {
+     "rowGap": "spacing.xs",
+     "columnGap": "spacing.xs"
+    },
+    "flex": {
+     "dir": "column",
+     "rowGap": 4,
+     "columnGap": 4,
+     "topPadding": 0,
+     "rightPadding": 0,
+     "bottomPadding": 0,
+     "leftPadding": 0,
+     "alignItems": "start",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "fill",
+     "verticalSizing": "auto"
+    },
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "fill",
+     "verticalSizing": "auto",
+     "zIndex": 0
+    },
+    "children": [
+     {
+      "id": "f2945660-903b-80d5-8008-e8fb0baf2ed4",
+      "type": "text",
+      "name": "Title",
+      "x": 16,
+      "y": 16,
+      "w": 40,
+      "h": 24,
+      "tokens": {
+       "typography": "text.titleMedium",
+       "fill": "color.textPrimary"
+      },
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "Chat",
+       "fontFamily": "Figtree",
+       "fontSize": "18",
+       "fontWeight": "500",
+       "lineHeight": 1.3333,
+       "letterSpacing": "0.15",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {
+        "typography": "text.titleMedium",
+        "fill": "color.textPrimary"
+       }
+      }
+     },
+     {
+      "id": "f2945660-903b-80d5-8008-e8fb0bd01828",
+      "type": "text",
+      "name": "Subtitle",
+      "x": 16,
+      "y": 44,
+      "w": 98,
+      "h": 20,
+      "tokens": {
+       "typography": "text.bodySmall",
+       "fill": "color.textTertiary"
+      },
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "Talk to a model",
+       "fontFamily": "Figtree",
+       "fontSize": "14",
+       "fontWeight": "400",
+       "lineHeight": 1.4286,
+       "letterSpacing": "0.25",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {
+        "typography": "text.bodySmall",
+        "fill": "color.textTertiary"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "f2945660-903b-80d5-8008-e90b0ca9e39c",
+    "type": "board",
+    "name": "ic_chevron_right",
+    "x": 318,
+    "y": 28,
+    "w": 24,
+    "h": 24,
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "fix",
+     "verticalSizing": "fix",
+     "zIndex": 0
+    },
+    "instanceOf": "ic_chevron_right",
+    "children": [
+     {
+      "id": "f2945660-903b-80d5-8008-e90b0caa1228",
+      "type": "path",
+      "name": "path",
+      "x": 326.59,
+      "y": 34,
+      "w": 7.41,
+      "h": 12,
+      "tokens": {
+       "fill": "color.textSecondary"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

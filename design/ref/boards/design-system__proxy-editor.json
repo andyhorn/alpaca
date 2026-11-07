@@ -1,0 +1,337 @@
+{
+ "page": "Design System",
+ "boardId": "f2945660-903b-80d5-8008-e8fb4324b529",
+ "boardName": "Proxy editor",
+ "dumpedAt": "2026-11-07T19:24:33.797Z",
+ "tree": {
+  "id": "f2945660-903b-80d5-8008-e8fb4324b529",
+  "type": "board",
+  "name": "Proxy editor",
+  "x": 0,
+  "y": 0,
+  "w": 390,
+  "h": 116,
+  "tokens": {
+   "rowGap": "spacing.sm",
+   "columnGap": "spacing.sm",
+   "paddingLeft": "spacing.mdLg",
+   "paddingRight": "spacing.mdLg",
+   "paddingTop": "spacing.sm",
+   "paddingBottom": "spacing.sm"
+  },
+  "flex": {
+   "dir": "row",
+   "rowGap": 8,
+   "columnGap": 8,
+   "topPadding": 8,
+   "rightPadding": 16,
+   "bottomPadding": 8,
+   "leftPadding": 16,
+   "alignItems": "start",
+   "justifyContent": "start",
+   "alignContent": "stretch",
+   "wrap": "nowrap",
+   "horizontalSizing": "fix",
+   "verticalSizing": "auto"
+  },
+  "isMainComponent": true,
+  "componentName": "Proxy editor",
+  "children": [
+   {
+    "id": "f2945660-903b-80d5-8008-e8fb43d0d526",
+    "type": "board",
+    "name": "Field",
+    "x": 16,
+    "y": 8,
+    "w": 250,
+    "h": 100,
+    "tokens": {
+     "rowGap": "spacing.xs",
+     "columnGap": "spacing.xs"
+    },
+    "flex": {
+     "dir": "column",
+     "rowGap": 4,
+     "columnGap": 4,
+     "topPadding": 0,
+     "rightPadding": 0,
+     "bottomPadding": 0,
+     "leftPadding": 0,
+     "alignItems": "start",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "fix",
+     "verticalSizing": "fix"
+    },
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "fix",
+     "verticalSizing": "fix",
+     "zIndex": 0
+    },
+    "instanceOf": "Field",
+    "instanceVariantProps": {
+     "State": "Default"
+    },
+    "children": [
+     {
+      "id": "f2945660-903b-80d5-8008-e8fb43d0d528",
+      "type": "board",
+      "name": "box",
+      "x": 16,
+      "y": 8,
+      "w": 250,
+      "h": 56,
+      "tokens": {
+       "borderRadiusBottomRight": "radius.sm2",
+       "strokeColor": "color.border",
+       "borderRadiusTopRight": "radius.sm2",
+       "paddingRight": "spacing.mdLg",
+       "columnGap": "spacing.none",
+       "paddingTop": "spacing.sm",
+       "paddingLeft": "spacing.mdLg",
+       "paddingBottom": "spacing.sm",
+       "borderRadiusBottomLeft": "radius.sm2",
+       "rowGap": "spacing.none",
+       "borderRadiusTopLeft": "radius.sm2"
+      },
+      "strokes": [
+       {
+        "strokeWidth": 1,
+        "strokeOpacity": 1,
+        "strokeAlignment": "inner",
+        "strokeStyle": "solid"
+       }
+      ],
+      "radius": {
+       "borderRadius": 8,
+       "tl": 8,
+       "tr": 8,
+       "br": 8,
+       "bl": 8
+      },
+      "flex": {
+       "dir": "column",
+       "rowGap": 0,
+       "columnGap": 0,
+       "topPadding": 8,
+       "rightPadding": 16,
+       "bottomPadding": 8,
+       "leftPadding": 16,
+       "alignItems": "start",
+       "justifyContent": "start",
+       "alignContent": "stretch",
+       "wrap": "nowrap",
+       "horizontalSizing": "fill",
+       "verticalSizing": "auto"
+      },
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fill",
+       "verticalSizing": "auto",
+       "zIndex": 0
+      },
+      "children": [
+       {
+        "id": "f2945660-903b-80d5-8008-e8fb43d0d52a",
+        "type": "text",
+        "name": "Label",
+        "x": 32,
+        "y": 16,
+        "w": 157,
+        "h": 16,
+        "tokens": {
+         "typography": "text.labelSmall",
+         "fill": "color.textSecondary"
+        },
+        "layoutChild": {
+         "absolute": false,
+         "horizontalSizing": "fix",
+         "verticalSizing": "fix",
+         "zIndex": 0
+        },
+        "text": {
+         "characters": "Web fetch proxy (optional)",
+         "fontFamily": "Figtree",
+         "fontSize": "12",
+         "fontWeight": "500",
+         "lineHeight": 1.3333,
+         "letterSpacing": "0.4",
+         "align": "left",
+         "growType": "auto-width",
+         "textTransform": "none",
+         "textDecoration": "none",
+         "tokens": {
+          "typography": "text.labelSmall",
+          "fill": "color.textSecondary"
+         }
+        }
+       },
+       {
+        "id": "f2945660-903b-80d5-8008-e8fb43d0d529",
+        "type": "text",
+        "name": "Value",
+        "x": 32,
+        "y": 32,
+        "w": 233,
+        "h": 24,
+        "tokens": {
+         "typography": "text.bodyMedium",
+         "fill": "color.textPrimary"
+        },
+        "layoutChild": {
+         "absolute": false,
+         "horizontalSizing": "fix",
+         "verticalSizing": "fix",
+         "zIndex": 0
+        },
+        "text": {
+         "characters": "http://localhost:8787/?url={url}",
+         "fontFamily": "Figtree",
+         "fontSize": "16",
+         "fontWeight": "400",
+         "lineHeight": 1.5,
+         "letterSpacing": "0.25",
+         "align": "left",
+         "growType": "auto-width",
+         "textTransform": "none",
+         "textDecoration": "none",
+         "tokens": {
+          "typography": "text.bodyMedium",
+          "fill": "color.textPrimary"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "id": "f2945660-903b-80d5-8008-e8fb43d0d527",
+      "type": "text",
+      "name": "Helper",
+      "x": 16,
+      "y": 68,
+      "w": 250,
+      "h": 40,
+      "tokens": {
+       "typography": "text.bodySmall",
+       "fill": "color.textTertiary"
+      },
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fill",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "Relay for fetching pages that block CORS; must contain {url}.",
+       "fontFamily": "Figtree",
+       "fontSize": "14",
+       "fontWeight": "400",
+       "lineHeight": 1.4286,
+       "letterSpacing": "0.25",
+       "align": "left",
+       "growType": "auto-height",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {
+        "typography": "text.bodySmall",
+        "fill": "color.textTertiary"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "f2945660-903b-80d5-8008-e8fb44d7f660",
+    "type": "board",
+    "name": "Button",
+    "x": 274,
+    "y": 8,
+    "w": 84,
+    "h": 48,
+    "tokens": {
+     "borderRadiusBottomRight": "radius.sm2",
+     "fill": "color.primary",
+     "borderRadiusTopRight": "radius.sm2",
+     "paddingRight": "spacing.xl",
+     "paddingTop": "spacing.md",
+     "paddingLeft": "spacing.xl",
+     "paddingBottom": "spacing.md",
+     "borderRadiusBottomLeft": "radius.sm2",
+     "borderRadiusTopLeft": "radius.sm2"
+    },
+    "radius": {
+     "borderRadius": 8,
+     "tl": 8,
+     "tr": 8,
+     "br": 8,
+     "bl": 8
+    },
+    "flex": {
+     "dir": "row",
+     "rowGap": 0,
+     "columnGap": 0,
+     "topPadding": 12,
+     "rightPadding": 24,
+     "bottomPadding": 12,
+     "leftPadding": 24,
+     "alignItems": "center",
+     "justifyContent": "center",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "auto",
+     "verticalSizing": "fix"
+    },
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "auto",
+     "verticalSizing": "fix",
+     "zIndex": 0
+    },
+    "instanceOf": "Button",
+    "instanceVariantProps": {
+     "Type": "Primary",
+     "State": "Default"
+    },
+    "children": [
+     {
+      "id": "f2945660-903b-80d5-8008-e8fb44d7f661",
+      "type": "text",
+      "name": "Label",
+      "x": 298,
+      "y": 20,
+      "w": 36,
+      "h": 24,
+      "tokens": {
+       "fill": "color.onPrimary",
+       "typography": "text.labelLarge"
+      },
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "Save",
+       "fontFamily": "Figtree",
+       "fontSize": "16",
+       "fontWeight": "500",
+       "lineHeight": 1.5,
+       "letterSpacing": "0.1",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {
+        "fill": "color.onPrimary",
+        "typography": "text.labelLarge"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

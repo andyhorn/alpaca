@@ -1,0 +1,525 @@
+{
+ "page": "Design System",
+ "boardId": "f2945660-903b-80d5-8008-e8fb0ec5d489",
+ "boardName": "Discovered server card",
+ "dumpedAt": "2026-11-07T19:24:33.691Z",
+ "tree": {
+  "id": "f2945660-903b-80d5-8008-e8fb0ec5d489",
+  "type": "board",
+  "name": "Discovered server card",
+  "x": 0,
+  "y": 0,
+  "w": 418,
+  "h": 270,
+  "strokes": [
+   {
+    "strokeColor": "#bb97d8",
+    "strokeWidth": 2,
+    "strokeOpacity": 1,
+    "strokeAlignment": "inner",
+    "strokeStyle": "solid"
+   }
+  ],
+  "radius": {
+   "borderRadius": 20,
+   "tl": 20,
+   "tr": 20,
+   "br": 20,
+   "bl": 20
+  },
+  "isVariantContainer": true,
+  "variantProperties": [
+   "Kind"
+  ],
+  "variantValues": {
+   "Kind": [
+    "Ollama",
+    "Other"
+   ]
+  },
+  "children": [
+   {
+    "id": "f2945660-903b-80d5-8008-e8fb0d941f7b",
+    "type": "board",
+    "name": "Discovered server card",
+    "x": 30,
+    "y": 140,
+    "w": 358,
+    "h": 72,
+    "tokens": {
+     "borderRadiusBottomRight": "radius.md",
+     "fill": "color.surface",
+     "borderRadiusTopRight": "radius.md",
+     "paddingRight": "spacing.mdLg",
+     "columnGap": "spacing.md",
+     "paddingTop": "spacing.md",
+     "paddingLeft": "spacing.mdLg",
+     "paddingBottom": "spacing.md",
+     "shadow": "elevation.level1",
+     "borderRadiusBottomLeft": "radius.md",
+     "rowGap": "spacing.md",
+     "borderRadiusTopLeft": "radius.md"
+    },
+    "shadows": {
+     "count": 2
+    },
+    "radius": {
+     "borderRadius": 12,
+     "tl": 12,
+     "tr": 12,
+     "br": 12,
+     "bl": 12
+    },
+    "flex": {
+     "dir": "row",
+     "rowGap": 12,
+     "columnGap": 12,
+     "topPadding": 12,
+     "rightPadding": 16,
+     "bottomPadding": 12,
+     "leftPadding": 16,
+     "alignItems": "center",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "fix",
+     "verticalSizing": "auto"
+    },
+    "isMainComponent": true,
+    "componentName": "Discovered server card",
+    "variantProps": {
+     "Kind": "Other"
+    },
+    "children": [
+     {
+      "id": "f2945660-903b-80d5-8008-e8fb0e30c903",
+      "type": "board",
+      "name": "info",
+      "x": 46,
+      "y": 152,
+      "w": 237,
+      "h": 48,
+      "tokens": {
+       "rowGap": "spacing.xs",
+       "columnGap": "spacing.xs"
+      },
+      "flex": {
+       "dir": "column",
+       "rowGap": 4,
+       "columnGap": 4,
+       "topPadding": 0,
+       "rightPadding": 0,
+       "bottomPadding": 0,
+       "leftPadding": 0,
+       "alignItems": "start",
+       "justifyContent": "start",
+       "alignContent": "stretch",
+       "wrap": "nowrap",
+       "horizontalSizing": "fill",
+       "verticalSizing": "auto"
+      },
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fill",
+       "verticalSizing": "auto",
+       "zIndex": 0
+      },
+      "children": [
+       {
+        "id": "f2945660-903b-80d5-8008-e8fb0e63d650",
+        "type": "text",
+        "name": "Host",
+        "x": 46,
+        "y": 152,
+        "w": 101,
+        "h": 24,
+        "tokens": {
+         "typography": "text.titleMedium",
+         "fill": "color.textPrimary"
+        },
+        "layoutChild": {
+         "absolute": false,
+         "horizontalSizing": "fix",
+         "verticalSizing": "fix",
+         "zIndex": 0
+        },
+        "text": {
+         "characters": "192.168.1.44",
+         "fontFamily": "Figtree",
+         "fontSize": "18",
+         "fontWeight": "500",
+         "lineHeight": 1.3333,
+         "letterSpacing": "0.15",
+         "align": "left",
+         "growType": "auto-width",
+         "textTransform": "none",
+         "textDecoration": "none",
+         "tokens": {
+          "typography": "text.titleMedium",
+          "fill": "color.textPrimary"
+         }
+        }
+       },
+       {
+        "id": "f2945660-903b-80d5-8008-e8fb0e83e47f",
+        "type": "text",
+        "name": "Status",
+        "x": 46,
+        "y": 180,
+        "w": 70,
+        "h": 20,
+        "tokens": {
+         "typography": "text.bodySmall",
+         "fill": "color.textSecondary"
+        },
+        "layoutChild": {
+         "absolute": false,
+         "horizontalSizing": "fix",
+         "verticalSizing": "fix",
+         "zIndex": 0
+        },
+        "text": {
+         "characters": "Scanning...",
+         "fontFamily": "Figtree",
+         "fontSize": "14",
+         "fontWeight": "400",
+         "lineHeight": 1.4286,
+         "letterSpacing": "0.25",
+         "align": "left",
+         "growType": "auto-width",
+         "textTransform": "none",
+         "textDecoration": "none",
+         "tokens": {
+          "typography": "text.bodySmall",
+          "fill": "color.textSecondary"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "id": "f2945660-903b-80d5-8008-e8fb0ea364d5",
+      "type": "text",
+      "name": "Note",
+      "x": 295,
+      "y": 166,
+      "w": 77,
+      "h": 20,
+      "tokens": {
+       "typography": "text.labelMedium",
+       "fill": "color.textTertiary"
+      },
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "Not Ollama",
+       "fontFamily": "Figtree",
+       "fontSize": "14",
+       "fontWeight": "500",
+       "lineHeight": 1.4286,
+       "letterSpacing": "0.5",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {
+        "typography": "text.labelMedium",
+        "fill": "color.textTertiary"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "f2945660-903b-80d5-8008-e8fb0c29a285",
+    "type": "board",
+    "name": "Discovered server card",
+    "x": 30,
+    "y": 30,
+    "w": 358,
+    "h": 96,
+    "tokens": {
+     "borderRadiusBottomRight": "radius.md",
+     "fill": "color.surface",
+     "borderRadiusTopRight": "radius.md",
+     "paddingRight": "spacing.mdLg",
+     "columnGap": "spacing.md",
+     "paddingTop": "spacing.md",
+     "paddingLeft": "spacing.mdLg",
+     "paddingBottom": "spacing.md",
+     "shadow": "elevation.level1",
+     "borderRadiusBottomLeft": "radius.md",
+     "rowGap": "spacing.md",
+     "borderRadiusTopLeft": "radius.md"
+    },
+    "shadows": {
+     "count": 2
+    },
+    "radius": {
+     "borderRadius": 12,
+     "tl": 12,
+     "tr": 12,
+     "br": 12,
+     "bl": 12
+    },
+    "flex": {
+     "dir": "row",
+     "rowGap": 12,
+     "columnGap": 12,
+     "topPadding": 12,
+     "rightPadding": 16,
+     "bottomPadding": 12,
+     "leftPadding": 16,
+     "alignItems": "center",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "fix",
+     "verticalSizing": "auto"
+    },
+    "isMainComponent": true,
+    "componentName": "Discovered server card",
+    "variantProps": {
+     "Kind": "Ollama"
+    },
+    "children": [
+     {
+      "id": "f2945660-903b-80d5-8008-e8fb0cc2986e",
+      "type": "board",
+      "name": "info",
+      "x": 46,
+      "y": 42,
+      "w": 236,
+      "h": 72,
+      "tokens": {
+       "rowGap": "spacing.xs",
+       "columnGap": "spacing.xs"
+      },
+      "flex": {
+       "dir": "column",
+       "rowGap": 4,
+       "columnGap": 4,
+       "topPadding": 0,
+       "rightPadding": 0,
+       "bottomPadding": 0,
+       "leftPadding": 0,
+       "alignItems": "start",
+       "justifyContent": "start",
+       "alignContent": "stretch",
+       "wrap": "nowrap",
+       "horizontalSizing": "fill",
+       "verticalSizing": "auto"
+      },
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fill",
+       "verticalSizing": "auto",
+       "zIndex": 0
+      },
+      "children": [
+       {
+        "id": "f2945660-903b-80d5-8008-e8fb0cf70f08",
+        "type": "text",
+        "name": "Host",
+        "x": 46,
+        "y": 42,
+        "w": 100,
+        "h": 24,
+        "tokens": {
+         "typography": "text.titleMedium",
+         "fill": "color.textPrimary"
+        },
+        "layoutChild": {
+         "absolute": false,
+         "horizontalSizing": "fix",
+         "verticalSizing": "fix",
+         "zIndex": 0
+        },
+        "text": {
+         "characters": "192.168.1.20",
+         "fontFamily": "Figtree",
+         "fontSize": "18",
+         "fontWeight": "500",
+         "lineHeight": 1.3333,
+         "letterSpacing": "0.15",
+         "align": "left",
+         "growType": "auto-width",
+         "textTransform": "none",
+         "textDecoration": "none",
+         "tokens": {
+          "typography": "text.titleMedium",
+          "fill": "color.textPrimary"
+         }
+        }
+       },
+       {
+        "id": "f2945660-903b-80d5-8008-e8fb0d1880cf",
+        "type": "text",
+        "name": "Version",
+        "x": 46,
+        "y": 70,
+        "w": 87,
+        "h": 20,
+        "tokens": {
+         "typography": "text.bodySmall",
+         "fill": "color.textSecondary"
+        },
+        "layoutChild": {
+         "absolute": false,
+         "horizontalSizing": "fix",
+         "verticalSizing": "fix",
+         "zIndex": 0
+        },
+        "text": {
+         "characters": "Version: 0.5.1",
+         "fontFamily": "Figtree",
+         "fontSize": "14",
+         "fontWeight": "400",
+         "lineHeight": 1.4286,
+         "letterSpacing": "0.25",
+         "align": "left",
+         "growType": "auto-width",
+         "textTransform": "none",
+         "textDecoration": "none",
+         "tokens": {
+          "typography": "text.bodySmall",
+          "fill": "color.textSecondary"
+         }
+        }
+       },
+       {
+        "id": "f2945660-903b-80d5-8008-e8fb0d3882f9",
+        "type": "text",
+        "name": "Latency",
+        "x": 46,
+        "y": 94,
+        "w": 96,
+        "h": 20,
+        "tokens": {
+         "typography": "text.bodySmall",
+         "fill": "color.textSecondary"
+        },
+        "layoutChild": {
+         "absolute": false,
+         "horizontalSizing": "fix",
+         "verticalSizing": "fix",
+         "zIndex": 0
+        },
+        "text": {
+         "characters": "Latency: 42ms",
+         "fontFamily": "Figtree",
+         "fontSize": "14",
+         "fontWeight": "400",
+         "lineHeight": 1.4286,
+         "letterSpacing": "0.25",
+         "align": "left",
+         "growType": "auto-width",
+         "textTransform": "none",
+         "textDecoration": "none",
+         "tokens": {
+          "typography": "text.bodySmall",
+          "fill": "color.textSecondary"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "id": "f2945660-903b-80d5-8008-e8fb0d90d5ae",
+      "type": "board",
+      "name": "Button",
+      "x": 294,
+      "y": 54,
+      "w": 78,
+      "h": 48,
+      "tokens": {
+       "borderRadiusBottomRight": "radius.sm2",
+       "fill": "color.primary",
+       "borderRadiusTopRight": "radius.sm2",
+       "paddingRight": "spacing.xl",
+       "paddingTop": "spacing.md",
+       "paddingLeft": "spacing.xl",
+       "paddingBottom": "spacing.md",
+       "borderRadiusBottomLeft": "radius.sm2",
+       "borderRadiusTopLeft": "radius.sm2"
+      },
+      "radius": {
+       "borderRadius": 8,
+       "tl": 8,
+       "tr": 8,
+       "br": 8,
+       "bl": 8
+      },
+      "flex": {
+       "dir": "row",
+       "rowGap": 0,
+       "columnGap": 0,
+       "topPadding": 12,
+       "rightPadding": 24,
+       "bottomPadding": 12,
+       "leftPadding": 24,
+       "alignItems": "center",
+       "justifyContent": "center",
+       "alignContent": "stretch",
+       "wrap": "nowrap",
+       "horizontalSizing": "auto",
+       "verticalSizing": "fix"
+      },
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "auto",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "instanceOf": "Button",
+      "instanceVariantProps": {
+       "Type": "Primary",
+       "State": "Default"
+      },
+      "children": [
+       {
+        "id": "f2945660-903b-80d5-8008-e8fb0d90d5af",
+        "type": "text",
+        "name": "Label",
+        "x": 318,
+        "y": 66,
+        "w": 30,
+        "h": 24,
+        "tokens": {
+         "fill": "color.onPrimary",
+         "typography": "text.labelLarge"
+        },
+        "layoutChild": {
+         "absolute": false,
+         "horizontalSizing": "fix",
+         "verticalSizing": "fix",
+         "zIndex": 0
+        },
+        "text": {
+         "characters": "Add",
+         "fontFamily": "Figtree",
+         "fontSize": "16",
+         "fontWeight": "500",
+         "lineHeight": 1.5,
+         "letterSpacing": "0.1",
+         "align": "left",
+         "growType": "auto-width",
+         "textTransform": "none",
+         "textDecoration": "none",
+         "tokens": {
+          "fill": "color.onPrimary",
+          "typography": "text.labelLarge"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

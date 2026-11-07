@@ -1,0 +1,82 @@
+{
+ "dumpedAt": "2026-11-07T19:24:42.667Z",
+ "labels": [
+  {
+   "page": "Design System",
+   "name": "Section: Foundations",
+   "characters": "Foundations",
+   "x": 40,
+   "y": -50
+  },
+  {
+   "page": "Design System",
+   "name": "Section: Components",
+   "characters": "Components",
+   "x": 3610,
+   "y": -50
+  },
+  {
+   "page": "Design System",
+   "name": "Section: Icons",
+   "characters": "Icons",
+   "x": 3610,
+   "y": 3340
+  },
+  {
+   "page": "Design System",
+   "name": "Section: Components (dark)",
+   "characters": "Components (dark)",
+   "x": 3610,
+   "y": 3840
+  },
+  {
+   "page": "Screens",
+   "name": "Section: Light",
+   "characters": "Light",
+   "x": 40,
+   "y": -60
+  },
+  {
+   "page": "Screens",
+   "name": "Section: Dark",
+   "characters": "Dark",
+   "x": 1840,
+   "y": -60
+  },
+  {
+   "page": "Screens",
+   "name": "Section: Home and chat sessions",
+   "characters": "Home and chat sessions",
+   "x": -380,
+   "y": 60
+  },
+  {
+   "page": "Screens",
+   "name": "Section: Chat",
+   "characters": "Chat",
+   "x": -380,
+   "y": 960
+  },
+  {
+   "page": "Screens",
+   "name": "Section: Models",
+   "characters": "Models",
+   "x": -380,
+   "y": 1860
+  },
+  {
+   "page": "Screens",
+   "name": "Section: Servers",
+   "characters": "Servers",
+   "x": -380,
+   "y": 2760
+  },
+  {
+   "page": "Screens",
+   "name": "Section: Dialogs",
+   "characters": "Dialogs",
+   "x": -380,
+   "y": 3660
+  }
+ ]
+}

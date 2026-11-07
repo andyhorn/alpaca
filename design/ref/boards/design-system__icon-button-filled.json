@@ -1,0 +1,193 @@
+{
+ "page": "Design System",
+ "boardId": "f2945660-903b-80d5-8008-e8fadef863e8",
+ "boardName": "Icon button filled",
+ "dumpedAt": "2026-11-07T19:24:33.533Z",
+ "tree": {
+  "id": "f2945660-903b-80d5-8008-e8fadef863e8",
+  "type": "board",
+  "name": "Icon button filled",
+  "x": 0,
+  "y": 0,
+  "w": 100,
+  "h": 160,
+  "strokes": [
+   {
+    "strokeColor": "#bb97d8",
+    "strokeWidth": 2,
+    "strokeOpacity": 1,
+    "strokeAlignment": "inner",
+    "strokeStyle": "solid"
+   }
+  ],
+  "radius": {
+   "borderRadius": 20,
+   "tl": 20,
+   "tr": 20,
+   "br": 20,
+   "bl": 20
+  },
+  "isVariantContainer": true,
+  "variantProperties": [
+   "State"
+  ],
+  "variantValues": {
+   "State": [
+    "Enabled",
+    "Disabled"
+   ]
+  },
+  "children": [
+   {
+    "id": "f2945660-903b-80d5-8008-e8fade9d6503",
+    "type": "board",
+    "name": "Icon button filled",
+    "x": 30,
+    "y": 90,
+    "w": 40,
+    "h": 40,
+    "tokens": {
+     "fill": "color.surfaceVariant",
+     "borderRadiusTopLeft": "radius.full",
+     "borderRadiusTopRight": "radius.full",
+     "borderRadiusBottomRight": "radius.full",
+     "borderRadiusBottomLeft": "radius.full"
+    },
+    "radius": {
+     "borderRadius": 9999,
+     "tl": 9999,
+     "tr": 9999,
+     "br": 9999,
+     "bl": 9999
+    },
+    "flex": {
+     "dir": "row",
+     "rowGap": 0,
+     "columnGap": 0,
+     "topPadding": 0,
+     "rightPadding": 0,
+     "bottomPadding": 0,
+     "leftPadding": 0,
+     "alignItems": "center",
+     "justifyContent": "center",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "fix",
+     "verticalSizing": "fix"
+    },
+    "isMainComponent": true,
+    "componentName": "Icon button filled",
+    "variantProps": {
+     "State": "Disabled"
+    },
+    "children": [
+     {
+      "id": "f2945660-903b-80d5-8008-e90b0841ff6d",
+      "type": "board",
+      "name": "ic_send",
+      "x": 40,
+      "y": 100,
+      "w": 20,
+      "h": 20,
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "instanceOf": "ic_send",
+      "children": [
+       {
+        "id": "f2945660-903b-80d5-8008-e90b0841ff6e",
+        "type": "path",
+        "name": "path",
+        "x": 41.67,
+        "y": 102.5,
+        "w": 17.5,
+        "h": 15,
+        "tokens": {
+         "fill": "color.textMuted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "f2945660-903b-80d5-8008-e8fade4057eb",
+    "type": "board",
+    "name": "Icon button filled",
+    "x": 30,
+    "y": 30,
+    "w": 40,
+    "h": 40,
+    "tokens": {
+     "fill": "color.primary",
+     "borderRadiusTopLeft": "radius.full",
+     "borderRadiusTopRight": "radius.full",
+     "borderRadiusBottomRight": "radius.full",
+     "borderRadiusBottomLeft": "radius.full"
+    },
+    "radius": {
+     "borderRadius": 9999,
+     "tl": 9999,
+     "tr": 9999,
+     "br": 9999,
+     "bl": 9999
+    },
+    "flex": {
+     "dir": "row",
+     "rowGap": 0,
+     "columnGap": 0,
+     "topPadding": 0,
+     "rightPadding": 0,
+     "bottomPadding": 0,
+     "leftPadding": 0,
+     "alignItems": "center",
+     "justifyContent": "center",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "fix",
+     "verticalSizing": "fix"
+    },
+    "isMainComponent": true,
+    "componentName": "Icon button filled",
+    "variantProps": {
+     "State": "Enabled"
+    },
+    "children": [
+     {
+      "id": "f2945660-903b-80d5-8008-e90b077014d7",
+      "type": "board",
+      "name": "ic_send",
+      "x": 40,
+      "y": 40,
+      "w": 20,
+      "h": 20,
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "instanceOf": "ic_send",
+      "children": [
+       {
+        "id": "f2945660-903b-80d5-8008-e90b077014d8",
+        "type": "path",
+        "name": "path",
+        "x": 41.67,
+        "y": 42.5,
+        "w": 17.5,
+        "h": 15,
+        "tokens": {
+         "fill": "color.onPrimary"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

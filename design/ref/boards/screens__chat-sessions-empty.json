@@ -1,0 +1,443 @@
+{
+ "page": "Screens",
+ "boardId": "f2945660-903b-80d5-8008-e8fbf164121d",
+ "boardName": "Chat sessions (empty)",
+ "dumpedAt": "2026-11-07T19:24:34.352Z",
+ "tree": {
+  "id": "f2945660-903b-80d5-8008-e8fbf164121d",
+  "type": "board",
+  "name": "Chat sessions (empty)",
+  "x": 0,
+  "y": 0,
+  "w": 390,
+  "h": 844,
+  "tokens": {
+   "rowGap": "spacing.none",
+   "columnGap": "spacing.none",
+   "fill": "color.background"
+  },
+  "flex": {
+   "dir": "column",
+   "rowGap": 0,
+   "columnGap": 0,
+   "topPadding": 0,
+   "rightPadding": 0,
+   "bottomPadding": 0,
+   "leftPadding": 0,
+   "alignItems": "center",
+   "justifyContent": "start",
+   "alignContent": "stretch",
+   "wrap": "nowrap",
+   "horizontalSizing": "fix",
+   "verticalSizing": "fix"
+  },
+  "children": [
+   {
+    "id": "f2945660-903b-80d5-8008-e8fbf1dd8306",
+    "type": "board",
+    "name": "App bar",
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 64,
+    "tokens": {
+     "rowGap": "spacing.md",
+     "columnGap": "spacing.md",
+     "paddingLeft": "spacing.mdLg",
+     "paddingRight": "spacing.mdLg",
+     "fill": "color.surface"
+    },
+    "flex": {
+     "dir": "row",
+     "rowGap": 12,
+     "columnGap": 12,
+     "topPadding": 0,
+     "rightPadding": 16,
+     "bottomPadding": 0,
+     "leftPadding": 16,
+     "alignItems": "center",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "fix",
+     "verticalSizing": "fix"
+    },
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "fix",
+     "verticalSizing": "fix",
+     "zIndex": 0
+    },
+    "instanceOf": "App bar",
+    "instanceVariantProps": {
+     "Kind": "Detail"
+    },
+    "children": [
+     {
+      "id": "f2945660-903b-80d5-8008-e90aff3d5523",
+      "type": "board",
+      "name": "ic_arrow_back",
+      "x": 16,
+      "y": 20,
+      "w": 24,
+      "h": 24,
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "instanceOf": "ic_arrow_back",
+      "children": [
+       {
+        "id": "f2945660-903b-80d5-8008-e90aff3d5524",
+        "type": "path",
+        "name": "path",
+        "x": 20,
+        "y": 24,
+        "w": 16,
+        "h": 16,
+        "tokens": {
+         "fill": "color.textPrimary"
+        }
+       }
+      ]
+     },
+     {
+      "id": "f2945660-903b-80d5-8008-e8fbf1dd8307",
+      "type": "text",
+      "name": "Title",
+      "x": 52,
+      "y": 18,
+      "w": 322,
+      "h": 28,
+      "tokens": {
+       "typography": "text.titleLarge",
+       "fill": "color.textPrimary"
+      },
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fill",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "Chat",
+       "fontFamily": "Figtree",
+       "fontSize": "22",
+       "fontWeight": "700",
+       "lineHeight": 1.2727,
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-height",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {
+        "typography": "text.titleLarge",
+        "fill": "color.textPrimary"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "f2945660-903b-80d5-8008-e8fbf1df4025",
+    "type": "board",
+    "name": "Body",
+    "x": 0,
+    "y": 64,
+    "w": 390,
+    "h": 780,
+    "flex": {
+     "dir": "column",
+     "rowGap": 0,
+     "columnGap": 0,
+     "topPadding": 0,
+     "rightPadding": 0,
+     "bottomPadding": 0,
+     "leftPadding": 0,
+     "alignItems": "center",
+     "justifyContent": "center",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "fill",
+     "verticalSizing": "fill"
+    },
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "fill",
+     "verticalSizing": "fill",
+     "zIndex": 0
+    },
+    "children": [
+     {
+      "id": "f2945660-903b-80d5-8008-e8fbf1e432f5",
+      "type": "board",
+      "name": "Empty state",
+      "x": 0,
+      "y": 370,
+      "w": 390,
+      "h": 168,
+      "tokens": {
+       "rowGap": "spacing.xs",
+       "columnGap": "spacing.xs",
+       "paddingLeft": "spacing.xxl",
+       "paddingRight": "spacing.xxl",
+       "paddingTop": "spacing.xxl",
+       "paddingBottom": "spacing.xxl"
+      },
+      "flex": {
+       "dir": "column",
+       "rowGap": 4,
+       "columnGap": 4,
+       "topPadding": 32,
+       "rightPadding": 32,
+       "bottomPadding": 32,
+       "leftPadding": 32,
+       "alignItems": "center",
+       "justifyContent": "start",
+       "alignContent": "stretch",
+       "wrap": "nowrap",
+       "horizontalSizing": "fix",
+       "verticalSizing": "auto"
+      },
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "auto",
+       "zIndex": 0
+      },
+      "instanceOf": "Empty state",
+      "children": [
+       {
+        "id": "f2945660-903b-80d5-8008-e90ae3649376",
+        "type": "board",
+        "name": "ic_forum_outlined",
+        "x": 171,
+        "y": 402,
+        "w": 48,
+        "h": 48,
+        "layoutChild": {
+         "absolute": false,
+         "horizontalSizing": "fix",
+         "verticalSizing": "fix",
+         "zIndex": 0
+        },
+        "instanceOf": "ic_forum_outlined",
+        "children": [
+         {
+          "id": "f2945660-903b-80d5-8008-e90ae3649377",
+          "type": "path",
+          "name": "path",
+          "x": 175,
+          "y": 406,
+          "w": 40,
+          "h": 40,
+          "tokens": {
+           "fill": "color.textTertiary"
+          }
+         }
+        ]
+       },
+       {
+        "id": "f2945660-903b-80d5-8008-e8fbf1e432f7",
+        "type": "text",
+        "name": "Title",
+        "x": 142,
+        "y": 454,
+        "w": 106,
+        "h": 24,
+        "tokens": {
+         "typography": "text.titleMedium",
+         "fill": "color.textPrimary"
+        },
+        "layoutChild": {
+         "absolute": false,
+         "horizontalSizing": "fix",
+         "verticalSizing": "fix",
+         "zIndex": 0
+        },
+        "text": {
+         "characters": "No chats yet",
+         "fontFamily": "Figtree",
+         "fontSize": "18",
+         "fontWeight": "500",
+         "lineHeight": 1.3333,
+         "letterSpacing": "0.15",
+         "align": "left",
+         "growType": "auto-width",
+         "textTransform": "none",
+         "textDecoration": "none",
+         "tokens": {
+          "typography": "text.titleMedium",
+          "fill": "color.textPrimary"
+         }
+        }
+       },
+       {
+        "id": "f2945660-903b-80d5-8008-e8fbf1e432f6",
+        "type": "text",
+        "name": "Message",
+        "x": 32,
+        "y": 482,
+        "w": 326,
+        "h": 24,
+        "tokens": {
+         "typography": "text.bodyMedium",
+         "fill": "color.textSecondary"
+        },
+        "layoutChild": {
+         "absolute": false,
+         "horizontalSizing": "fill",
+         "verticalSizing": "fix",
+         "zIndex": 0
+        },
+        "text": {
+         "characters": "Start a new conversation.",
+         "fontFamily": "Figtree",
+         "fontSize": "16",
+         "fontWeight": "400",
+         "lineHeight": 1.5,
+         "letterSpacing": "0.25",
+         "align": "center",
+         "growType": "auto-height",
+         "textTransform": "none",
+         "textDecoration": "none",
+         "tokens": {
+          "typography": "text.bodyMedium",
+          "fill": "color.textSecondary"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "f2945660-903b-80d5-8008-e8fbfed06822",
+    "type": "board",
+    "name": "FAB",
+    "x": 231,
+    "y": 780,
+    "w": 143,
+    "h": 48,
+    "tokens": {
+     "borderRadiusBottomRight": "radius.full",
+     "fill": "color.primary",
+     "borderRadiusTopRight": "radius.full",
+     "paddingRight": "spacing.lg",
+     "columnGap": "spacing.sm",
+     "paddingTop": "spacing.md",
+     "paddingLeft": "spacing.lg",
+     "paddingBottom": "spacing.md",
+     "shadow": "elevation.level3",
+     "borderRadiusBottomLeft": "radius.full",
+     "rowGap": "spacing.sm",
+     "borderRadiusTopLeft": "radius.full"
+    },
+    "shadows": {
+     "count": 2
+    },
+    "radius": {
+     "borderRadius": 9999,
+     "tl": 9999,
+     "tr": 9999,
+     "br": 9999,
+     "bl": 9999
+    },
+    "flex": {
+     "dir": "row",
+     "rowGap": 8,
+     "columnGap": 8,
+     "topPadding": 12,
+     "rightPadding": 20,
+     "bottomPadding": 12,
+     "leftPadding": 20,
+     "alignItems": "center",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto"
+    },
+    "layoutChild": {
+     "absolute": true,
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto",
+     "zIndex": 0
+    },
+    "instanceOf": "FAB",
+    "instanceVariantProps": {
+     "Label": "New chat"
+    },
+    "children": [
+     {
+      "id": "f2945660-903b-80d5-8008-e90b05da434a",
+      "type": "board",
+      "name": "ic_add_comment_outlined",
+      "x": 251,
+      "y": 792,
+      "w": 24,
+      "h": 24,
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "instanceOf": "ic_add_comment_outlined",
+      "children": [
+       {
+        "id": "f2945660-903b-80d5-8008-e90b05da434b",
+        "type": "path",
+        "name": "path",
+        "x": 253,
+        "y": 794,
+        "w": 20,
+        "h": 20,
+        "tokens": {
+         "fill": "color.onPrimary"
+        }
+       }
+      ]
+     },
+     {
+      "id": "f2945660-903b-80d5-8008-e8fbfed06823",
+      "type": "text",
+      "name": "Label",
+      "x": 283,
+      "y": 792,
+      "w": 71,
+      "h": 24,
+      "tokens": {
+       "typography": "text.labelLarge",
+       "fill": "color.onPrimary"
+      },
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "New chat",
+       "fontFamily": "Figtree",
+       "fontSize": "16",
+       "fontWeight": "500",
+       "lineHeight": 1.5,
+       "letterSpacing": "0.1",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {
+        "typography": "text.labelLarge",
+        "fill": "color.onPrimary"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

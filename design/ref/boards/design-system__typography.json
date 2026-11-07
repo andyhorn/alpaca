@@ -1,0 +1,1706 @@
+{
+ "page": "Design System",
+ "boardId": "9aac4c48-f1e0-80c7-8008-e8e82509c207",
+ "boardName": "Typography",
+ "dumpedAt": "2026-11-07T19:24:33.048Z",
+ "tree": {
+  "id": "9aac4c48-f1e0-80c7-8008-e8e82509c207",
+  "type": "board",
+  "name": "Typography",
+  "x": 0,
+  "y": 0,
+  "w": 1120,
+  "h": 1327,
+  "fills": [
+   {
+    "fillColor": "#fafafa",
+    "fillOpacity": 1
+   }
+  ],
+  "flex": {
+   "dir": "column",
+   "rowGap": 24,
+   "columnGap": 0,
+   "topPadding": 40,
+   "rightPadding": 40,
+   "bottomPadding": 40,
+   "leftPadding": 40,
+   "alignItems": "start",
+   "justifyContent": "start",
+   "alignContent": "stretch",
+   "wrap": "nowrap",
+   "horizontalSizing": "fix",
+   "verticalSizing": "auto"
+  },
+  "children": [
+   {
+    "id": "9aac4c48-f1e0-80c7-8008-e8e825119958",
+    "type": "text",
+    "name": "Text",
+    "x": 40,
+    "y": 40,
+    "w": 178,
+    "h": 39,
+    "fills": [
+     {
+      "fillColor": "#1f1f1f",
+      "fillOpacity": 1
+     }
+    ],
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "fix",
+     "verticalSizing": "fix",
+     "zIndex": 0
+    },
+    "text": {
+     "characters": "Typography",
+     "fontFamily": "Figtree",
+     "fontSize": "32",
+     "fontWeight": "700",
+     "lineHeight": "1.2",
+     "letterSpacing": "0",
+     "align": "left",
+     "growType": "auto-width",
+     "textTransform": "none",
+     "textDecoration": "none",
+     "tokens": {}
+    }
+   },
+   {
+    "id": "9aac4c48-f1e0-80c7-8008-e8e82514fbdf",
+    "type": "text",
+    "name": "Text",
+    "x": 40,
+    "y": 103,
+    "w": 535,
+    "h": 16,
+    "fills": [
+     {
+      "fillColor": "#7c7c7c",
+      "fillOpacity": 1
+     }
+    ],
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "fix",
+     "verticalSizing": "fix",
+     "zIndex": 0
+    },
+    "text": {
+     "characters": "Figtree (UI) and Geist Mono (code). Headings use w700, labels and titles w500, body w400.",
+     "fontFamily": "Figtree",
+     "fontSize": "13",
+     "fontWeight": "400",
+     "lineHeight": "1.2",
+     "letterSpacing": "0",
+     "align": "left",
+     "growType": "auto-width",
+     "textTransform": "none",
+     "textDecoration": "none",
+     "tokens": {}
+    }
+   },
+   {
+    "id": "9aac4c48-f1e0-80c7-8008-e8e825180352",
+    "type": "board",
+    "name": "text.displayLarge",
+    "x": 40,
+    "y": 143,
+    "w": 785,
+    "h": 82,
+    "flex": {
+     "dir": "column",
+     "rowGap": 4,
+     "columnGap": 0,
+     "topPadding": 0,
+     "rightPadding": 0,
+     "bottomPadding": 0,
+     "leftPadding": 0,
+     "alignItems": "start",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto"
+    },
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto",
+     "zIndex": 0
+    },
+    "children": [
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e8251bc566",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 143,
+      "w": 785,
+      "h": 64,
+      "fills": [
+       {
+        "fillColor": "#1f1f1f",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "The quick brown alpaca jumps",
+       "fontFamily": "Figtree",
+       "fontSize": "57",
+       "fontWeight": "700",
+       "lineHeight": "1.1228070175438596",
+       "letterSpacing": "-0.25",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     },
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e8251f6cac",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 211,
+      "w": 247,
+      "h": 14,
+      "fills": [
+       {
+        "fillColor": "#7c7c7c",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "text.displayLarge \u00b7 Figtree \u00b7 57/64 \u00b7 w700 \u00b7 ls -0.25",
+       "fontFamily": "Figtree",
+       "fontSize": "11",
+       "fontWeight": "400",
+       "lineHeight": "1.2",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     }
+    ]
+   },
+   {
+    "id": "9aac4c48-f1e0-80c7-8008-e8e825220910",
+    "type": "board",
+    "name": "text.displayMedium",
+    "x": 40,
+    "y": 249,
+    "w": 626,
+    "h": 70,
+    "flex": {
+     "dir": "column",
+     "rowGap": 4,
+     "columnGap": 0,
+     "topPadding": 0,
+     "rightPadding": 0,
+     "bottomPadding": 0,
+     "leftPadding": 0,
+     "alignItems": "start",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto"
+    },
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto",
+     "zIndex": 0
+    },
+    "children": [
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e82525bc78",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 249,
+      "w": 626,
+      "h": 52,
+      "fills": [
+       {
+        "fillColor": "#1f1f1f",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "The quick brown alpaca jumps",
+       "fontFamily": "Figtree",
+       "fontSize": "45",
+       "fontWeight": "700",
+       "lineHeight": "1.1555555555555554",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     },
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e82528a3cf",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 305,
+      "w": 240,
+      "h": 14,
+      "fills": [
+       {
+        "fillColor": "#7c7c7c",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "text.displayMedium \u00b7 Figtree \u00b7 45/52 \u00b7 w700 \u00b7 ls 0",
+       "fontFamily": "Figtree",
+       "fontSize": "11",
+       "fontWeight": "400",
+       "lineHeight": "1.2",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     }
+    ]
+   },
+   {
+    "id": "9aac4c48-f1e0-80c7-8008-e8e8252ba8f9",
+    "type": "board",
+    "name": "text.displaySmall",
+    "x": 40,
+    "y": 343,
+    "w": 501,
+    "h": 62,
+    "flex": {
+     "dir": "column",
+     "rowGap": 4,
+     "columnGap": 0,
+     "topPadding": 0,
+     "rightPadding": 0,
+     "bottomPadding": 0,
+     "leftPadding": 0,
+     "alignItems": "start",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto"
+    },
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto",
+     "zIndex": 0
+    },
+    "children": [
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e8252f10c1",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 343,
+      "w": 501,
+      "h": 44,
+      "fills": [
+       {
+        "fillColor": "#1f1f1f",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "The quick brown alpaca jumps",
+       "fontFamily": "Figtree",
+       "fontSize": "36",
+       "fontWeight": "700",
+       "lineHeight": "1.2222222222222223",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     },
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e825321b6b",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 391,
+      "w": 227,
+      "h": 14,
+      "fills": [
+       {
+        "fillColor": "#7c7c7c",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "text.displaySmall \u00b7 Figtree \u00b7 36/44 \u00b7 w700 \u00b7 ls 0",
+       "fontFamily": "Figtree",
+       "fontSize": "11",
+       "fontWeight": "400",
+       "lineHeight": "1.2",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     }
+    ]
+   },
+   {
+    "id": "9aac4c48-f1e0-80c7-8008-e8e82534f127",
+    "type": "board",
+    "name": "text.headlineLarge",
+    "x": 40,
+    "y": 429,
+    "w": 445,
+    "h": 58,
+    "flex": {
+     "dir": "column",
+     "rowGap": 4,
+     "columnGap": 0,
+     "topPadding": 0,
+     "rightPadding": 0,
+     "bottomPadding": 0,
+     "leftPadding": 0,
+     "alignItems": "start",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto"
+    },
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto",
+     "zIndex": 0
+    },
+    "children": [
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e825388770",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 429,
+      "w": 445,
+      "h": 40,
+      "fills": [
+       {
+        "fillColor": "#1f1f1f",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "The quick brown alpaca jumps",
+       "fontFamily": "Figtree",
+       "fontSize": "32",
+       "fontWeight": "700",
+       "lineHeight": "1.25",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     },
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e8253bfbac",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 473,
+      "w": 235,
+      "h": 14,
+      "fills": [
+       {
+        "fillColor": "#7c7c7c",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "text.headlineLarge \u00b7 Figtree \u00b7 32/40 \u00b7 w700 \u00b7 ls 0",
+       "fontFamily": "Figtree",
+       "fontSize": "11",
+       "fontWeight": "400",
+       "lineHeight": "1.2",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     }
+    ]
+   },
+   {
+    "id": "9aac4c48-f1e0-80c7-8008-e8e8253edd58",
+    "type": "board",
+    "name": "text.headlineMedium",
+    "x": 40,
+    "y": 511,
+    "w": 389,
+    "h": 54,
+    "flex": {
+     "dir": "column",
+     "rowGap": 4,
+     "columnGap": 0,
+     "topPadding": 0,
+     "rightPadding": 0,
+     "bottomPadding": 0,
+     "leftPadding": 0,
+     "alignItems": "start",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto"
+    },
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto",
+     "zIndex": 0
+    },
+    "children": [
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e8254285d0",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 511,
+      "w": 389,
+      "h": 36,
+      "fills": [
+       {
+        "fillColor": "#1f1f1f",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "The quick brown alpaca jumps",
+       "fontFamily": "Figtree",
+       "fontSize": "28",
+       "fontWeight": "700",
+       "lineHeight": "1.2857142857142858",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     },
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e825463a99",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 551,
+      "w": 246,
+      "h": 14,
+      "fills": [
+       {
+        "fillColor": "#7c7c7c",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "text.headlineMedium \u00b7 Figtree \u00b7 28/36 \u00b7 w700 \u00b7 ls 0",
+       "fontFamily": "Figtree",
+       "fontSize": "11",
+       "fontWeight": "400",
+       "lineHeight": "1.2",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     }
+    ]
+   },
+   {
+    "id": "9aac4c48-f1e0-80c7-8008-e8e82548f1ac",
+    "type": "board",
+    "name": "text.headlineSmall",
+    "x": 40,
+    "y": 589,
+    "w": 334,
+    "h": 50,
+    "flex": {
+     "dir": "column",
+     "rowGap": 4,
+     "columnGap": 0,
+     "topPadding": 0,
+     "rightPadding": 0,
+     "bottomPadding": 0,
+     "leftPadding": 0,
+     "alignItems": "start",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto"
+    },
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto",
+     "zIndex": 0
+    },
+    "children": [
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e8254c8b95",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 589,
+      "w": 334,
+      "h": 32,
+      "fills": [
+       {
+        "fillColor": "#1f1f1f",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "The quick brown alpaca jumps",
+       "fontFamily": "Figtree",
+       "fontSize": "24",
+       "fontWeight": "700",
+       "lineHeight": "1.3333333333333333",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     },
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e8254fb93a",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 625,
+      "w": 233,
+      "h": 14,
+      "fills": [
+       {
+        "fillColor": "#7c7c7c",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "text.headlineSmall \u00b7 Figtree \u00b7 24/32 \u00b7 w700 \u00b7 ls 0",
+       "fontFamily": "Figtree",
+       "fontSize": "11",
+       "fontWeight": "400",
+       "lineHeight": "1.2",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     }
+    ]
+   },
+   {
+    "id": "9aac4c48-f1e0-80c7-8008-e8e82552d071",
+    "type": "board",
+    "name": "text.titleLarge",
+    "x": 40,
+    "y": 663,
+    "w": 306,
+    "h": 46,
+    "flex": {
+     "dir": "column",
+     "rowGap": 4,
+     "columnGap": 0,
+     "topPadding": 0,
+     "rightPadding": 0,
+     "bottomPadding": 0,
+     "leftPadding": 0,
+     "alignItems": "start",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto"
+    },
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto",
+     "zIndex": 0
+    },
+    "children": [
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e825562d80",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 663,
+      "w": 306,
+      "h": 28,
+      "fills": [
+       {
+        "fillColor": "#1f1f1f",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "The quick brown alpaca jumps",
+       "fontFamily": "Figtree",
+       "fontSize": "22",
+       "fontWeight": "700",
+       "lineHeight": "1.2727272727272727",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     },
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e82559ab29",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 695,
+      "w": 212,
+      "h": 14,
+      "fills": [
+       {
+        "fillColor": "#7c7c7c",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "text.titleLarge \u00b7 Figtree \u00b7 22/28 \u00b7 w700 \u00b7 ls 0",
+       "fontFamily": "Figtree",
+       "fontSize": "11",
+       "fontWeight": "400",
+       "lineHeight": "1.2",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     }
+    ]
+   },
+   {
+    "id": "9aac4c48-f1e0-80c7-8008-e8e8255ccd4a",
+    "type": "board",
+    "name": "text.titleMedium",
+    "x": 40,
+    "y": 733,
+    "w": 249,
+    "h": 42,
+    "flex": {
+     "dir": "column",
+     "rowGap": 4,
+     "columnGap": 0,
+     "topPadding": 0,
+     "rightPadding": 0,
+     "bottomPadding": 0,
+     "leftPadding": 0,
+     "alignItems": "start",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto"
+    },
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto",
+     "zIndex": 0
+    },
+    "children": [
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e82560af8a",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 733,
+      "w": 249,
+      "h": 24,
+      "fills": [
+       {
+        "fillColor": "#1f1f1f",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "The quick brown alpaca jumps",
+       "fontFamily": "Figtree",
+       "fontSize": "18",
+       "fontWeight": "500",
+       "lineHeight": "1.3333333333333333",
+       "letterSpacing": "0.15",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     },
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e82564a308",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 761,
+      "w": 237,
+      "h": 14,
+      "fills": [
+       {
+        "fillColor": "#7c7c7c",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "text.titleMedium \u00b7 Figtree \u00b7 18/24 \u00b7 w500 \u00b7 ls 0.15",
+       "fontFamily": "Figtree",
+       "fontSize": "11",
+       "fontWeight": "400",
+       "lineHeight": "1.2",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     }
+    ]
+   },
+   {
+    "id": "9aac4c48-f1e0-80c7-8008-e8e8256848b8",
+    "type": "board",
+    "name": "text.titleSmall",
+    "x": 40,
+    "y": 799,
+    "w": 221,
+    "h": 42,
+    "flex": {
+     "dir": "column",
+     "rowGap": 4,
+     "columnGap": 0,
+     "topPadding": 0,
+     "rightPadding": 0,
+     "bottomPadding": 0,
+     "leftPadding": 0,
+     "alignItems": "start",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto"
+    },
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto",
+     "zIndex": 0
+    },
+    "children": [
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e8256c31d7",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 799,
+      "w": 221,
+      "h": 24,
+      "fills": [
+       {
+        "fillColor": "#1f1f1f",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "The quick brown alpaca jumps",
+       "fontFamily": "Figtree",
+       "fontSize": "16",
+       "fontWeight": "500",
+       "lineHeight": "1.5",
+       "letterSpacing": "0.1",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     },
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e8257012e0",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 827,
+      "w": 217,
+      "h": 14,
+      "fills": [
+       {
+        "fillColor": "#7c7c7c",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "text.titleSmall \u00b7 Figtree \u00b7 16/24 \u00b7 w500 \u00b7 ls 0.1",
+       "fontFamily": "Figtree",
+       "fontSize": "11",
+       "fontWeight": "400",
+       "lineHeight": "1.2",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     }
+    ]
+   },
+   {
+    "id": "9aac4c48-f1e0-80c7-8008-e8e82573472f",
+    "type": "board",
+    "name": "text.bodyLarge",
+    "x": 40,
+    "y": 865,
+    "w": 257,
+    "h": 46,
+    "flex": {
+     "dir": "column",
+     "rowGap": 4,
+     "columnGap": 0,
+     "topPadding": 0,
+     "rightPadding": 0,
+     "bottomPadding": 0,
+     "leftPadding": 0,
+     "alignItems": "start",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto"
+    },
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto",
+     "zIndex": 0
+    },
+    "children": [
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e82577a4b8",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 865,
+      "w": 257,
+      "h": 28,
+      "fills": [
+       {
+        "fillColor": "#1f1f1f",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "The quick brown alpaca jumps",
+       "fontFamily": "Figtree",
+       "fontSize": "18",
+       "fontWeight": "400",
+       "lineHeight": "1.5555555555555556",
+       "letterSpacing": "0.5",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     },
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e8257b4950",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 897,
+      "w": 227,
+      "h": 14,
+      "fills": [
+       {
+        "fillColor": "#7c7c7c",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "text.bodyLarge \u00b7 Figtree \u00b7 18/28 \u00b7 w400 \u00b7 ls 0.5",
+       "fontFamily": "Figtree",
+       "fontSize": "11",
+       "fontWeight": "400",
+       "lineHeight": "1.2",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     }
+    ]
+   },
+   {
+    "id": "9aac4c48-f1e0-80c7-8008-e8e8257e40da",
+    "type": "board",
+    "name": "text.bodyMedium",
+    "x": 40,
+    "y": 935,
+    "w": 244,
+    "h": 42,
+    "flex": {
+     "dir": "column",
+     "rowGap": 4,
+     "columnGap": 0,
+     "topPadding": 0,
+     "rightPadding": 0,
+     "bottomPadding": 0,
+     "leftPadding": 0,
+     "alignItems": "start",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto"
+    },
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto",
+     "zIndex": 0
+    },
+    "children": [
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e825837ee7",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 935,
+      "w": 223,
+      "h": 24,
+      "fills": [
+       {
+        "fillColor": "#1f1f1f",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "The quick brown alpaca jumps",
+       "fontFamily": "Figtree",
+       "fontSize": "16",
+       "fontWeight": "400",
+       "lineHeight": "1.5",
+       "letterSpacing": "0.25",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     },
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e825892fda",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 963,
+      "w": 244,
+      "h": 14,
+      "fills": [
+       {
+        "fillColor": "#7c7c7c",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "text.bodyMedium \u00b7 Figtree \u00b7 16/24 \u00b7 w400 \u00b7 ls 0.25",
+       "fontFamily": "Figtree",
+       "fontSize": "11",
+       "fontWeight": "400",
+       "lineHeight": "1.2",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     }
+    ]
+   },
+   {
+    "id": "9aac4c48-f1e0-80c7-8008-e8e8258e9819",
+    "type": "board",
+    "name": "text.bodySmall",
+    "x": 40,
+    "y": 1001,
+    "w": 232,
+    "h": 38,
+    "flex": {
+     "dir": "column",
+     "rowGap": 4,
+     "columnGap": 0,
+     "topPadding": 0,
+     "rightPadding": 0,
+     "bottomPadding": 0,
+     "leftPadding": 0,
+     "alignItems": "start",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto"
+    },
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto",
+     "zIndex": 0
+    },
+    "children": [
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e82592be4f",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 1001,
+      "w": 196,
+      "h": 20,
+      "fills": [
+       {
+        "fillColor": "#1f1f1f",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "The quick brown alpaca jumps",
+       "fontFamily": "Figtree",
+       "fontSize": "14",
+       "fontWeight": "400",
+       "lineHeight": "1.4285714285714286",
+       "letterSpacing": "0.25",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     },
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e82595cb21",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 1025,
+      "w": 232,
+      "h": 14,
+      "fills": [
+       {
+        "fillColor": "#7c7c7c",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "text.bodySmall \u00b7 Figtree \u00b7 14/20 \u00b7 w400 \u00b7 ls 0.25",
+       "fontFamily": "Figtree",
+       "fontSize": "11",
+       "fontWeight": "400",
+       "lineHeight": "1.2",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     }
+    ]
+   },
+   {
+    "id": "9aac4c48-f1e0-80c7-8008-e8e825990934",
+    "type": "board",
+    "name": "text.labelLarge",
+    "x": 40,
+    "y": 1063,
+    "w": 222,
+    "h": 42,
+    "flex": {
+     "dir": "column",
+     "rowGap": 4,
+     "columnGap": 0,
+     "topPadding": 0,
+     "rightPadding": 0,
+     "bottomPadding": 0,
+     "leftPadding": 0,
+     "alignItems": "start",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto"
+    },
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto",
+     "zIndex": 0
+    },
+    "children": [
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e8259cdbb9",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 1063,
+      "w": 221,
+      "h": 24,
+      "fills": [
+       {
+        "fillColor": "#1f1f1f",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "The quick brown alpaca jumps",
+       "fontFamily": "Figtree",
+       "fontSize": "16",
+       "fontWeight": "500",
+       "lineHeight": "1.5",
+       "letterSpacing": "0.1",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     },
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e825a11817",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 1091,
+      "w": 222,
+      "h": 14,
+      "fills": [
+       {
+        "fillColor": "#7c7c7c",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "text.labelLarge \u00b7 Figtree \u00b7 16/24 \u00b7 w500 \u00b7 ls 0.1",
+       "fontFamily": "Figtree",
+       "fontSize": "11",
+       "fontWeight": "400",
+       "lineHeight": "1.2",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     }
+    ]
+   },
+   {
+    "id": "9aac4c48-f1e0-80c7-8008-e8e825a4370d",
+    "type": "board",
+    "name": "text.labelMedium",
+    "x": 40,
+    "y": 1129,
+    "w": 236,
+    "h": 38,
+    "flex": {
+     "dir": "column",
+     "rowGap": 4,
+     "columnGap": 0,
+     "topPadding": 0,
+     "rightPadding": 0,
+     "bottomPadding": 0,
+     "leftPadding": 0,
+     "alignItems": "start",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto"
+    },
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto",
+     "zIndex": 0
+    },
+    "children": [
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e825a882ea",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 1129,
+      "w": 205,
+      "h": 20,
+      "fills": [
+       {
+        "fillColor": "#1f1f1f",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "The quick brown alpaca jumps",
+       "fontFamily": "Figtree",
+       "fontSize": "14",
+       "fontWeight": "500",
+       "lineHeight": "1.4285714285714286",
+       "letterSpacing": "0.5",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     },
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e825ac62d9",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 1153,
+      "w": 236,
+      "h": 14,
+      "fills": [
+       {
+        "fillColor": "#7c7c7c",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "text.labelMedium \u00b7 Figtree \u00b7 14/20 \u00b7 w500 \u00b7 ls 0.5",
+       "fontFamily": "Figtree",
+       "fontSize": "11",
+       "fontWeight": "400",
+       "lineHeight": "1.2",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     }
+    ]
+   },
+   {
+    "id": "9aac4c48-f1e0-80c7-8008-e8e825af6634",
+    "type": "board",
+    "name": "text.labelSmall",
+    "x": 40,
+    "y": 1191,
+    "w": 221,
+    "h": 34,
+    "flex": {
+     "dir": "column",
+     "rowGap": 4,
+     "columnGap": 0,
+     "topPadding": 0,
+     "rightPadding": 0,
+     "bottomPadding": 0,
+     "leftPadding": 0,
+     "alignItems": "start",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto"
+    },
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto",
+     "zIndex": 0
+    },
+    "children": [
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e825b3ff81",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 1191,
+      "w": 175,
+      "h": 16,
+      "fills": [
+       {
+        "fillColor": "#1f1f1f",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "The quick brown alpaca jumps",
+       "fontFamily": "Figtree",
+       "fontSize": "12",
+       "fontWeight": "500",
+       "lineHeight": "1.3333333333333333",
+       "letterSpacing": "0.4",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     },
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e825b85782",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 1211,
+      "w": 221,
+      "h": 14,
+      "fills": [
+       {
+        "fillColor": "#7c7c7c",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "text.labelSmall \u00b7 Figtree \u00b7 12/16 \u00b7 w500 \u00b7 ls 0.4",
+       "fontFamily": "Figtree",
+       "fontSize": "11",
+       "fontWeight": "400",
+       "lineHeight": "1.2",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     }
+    ]
+   },
+   {
+    "id": "9aac4c48-f1e0-80c7-8008-e8e825bb4eca",
+    "type": "board",
+    "name": "text.code",
+    "x": 40,
+    "y": 1249,
+    "w": 294,
+    "h": 38,
+    "flex": {
+     "dir": "column",
+     "rowGap": 4,
+     "columnGap": 0,
+     "topPadding": 0,
+     "rightPadding": 0,
+     "bottomPadding": 0,
+     "leftPadding": 0,
+     "alignItems": "start",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto"
+    },
+    "layoutChild": {
+     "absolute": false,
+     "horizontalSizing": "auto",
+     "verticalSizing": "auto",
+     "zIndex": 0
+    },
+    "children": [
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e825bfede6",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 1249,
+      "w": 294,
+      "h": 20,
+      "fills": [
+       {
+        "fillColor": "#1f1f1f",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "const alpaca = await ollama.chat();",
+       "fontFamily": "Geist Mono",
+       "fontSize": "14",
+       "fontWeight": "400",
+       "lineHeight": "1.4285714285714286",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     },
+     {
+      "id": "9aac4c48-f1e0-80c7-8008-e8e825c32f0f",
+      "type": "text",
+      "name": "Text",
+      "x": 40,
+      "y": 1273,
+      "w": 213,
+      "h": 14,
+      "fills": [
+       {
+        "fillColor": "#7c7c7c",
+        "fillOpacity": 1
+       }
+      ],
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "text.code \u00b7 Geist Mono \u00b7 14/20 \u00b7 w400 \u00b7 ls 0",
+       "fontFamily": "Figtree",
+       "fontSize": "11",
+       "fontWeight": "400",
+       "lineHeight": "1.2",
+       "letterSpacing": "0",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {}
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

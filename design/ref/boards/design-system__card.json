@@ -1,0 +1,293 @@
+{
+ "page": "Design System",
+ "boardId": "f2945660-903b-80d5-8008-e8ef622d9ec7",
+ "boardName": "Card",
+ "dumpedAt": "2026-11-07T19:24:33.240Z",
+ "tree": {
+  "id": "f2945660-903b-80d5-8008-e8ef622d9ec7",
+  "type": "board",
+  "name": "Card",
+  "x": 0,
+  "y": 0,
+  "w": 740,
+  "h": 156,
+  "strokes": [
+   {
+    "strokeColor": "#bb97d8",
+    "strokeWidth": 2,
+    "strokeOpacity": 1,
+    "strokeAlignment": "inner",
+    "strokeStyle": "solid"
+   }
+  ],
+  "radius": {
+   "borderRadius": 20,
+   "tl": 20,
+   "tr": 20,
+   "br": 20,
+   "bl": 20
+  },
+  "isVariantContainer": true,
+  "variantProperties": [
+   "Elevation"
+  ],
+  "variantValues": {
+   "Elevation": [
+    "Default",
+    "Elevated"
+   ]
+  },
+  "children": [
+   {
+    "id": "f2945660-903b-80d5-8008-e8ef61f0bda9",
+    "type": "board",
+    "name": "Card",
+    "x": 390,
+    "y": 30,
+    "w": 320,
+    "h": 88,
+    "tokens": {
+     "borderRadiusBottomRight": "radius.md",
+     "fill": "color.surface",
+     "borderRadiusTopRight": "radius.md",
+     "paddingRight": "spacing.lg",
+     "columnGap": "spacing.xs",
+     "paddingTop": "spacing.lg",
+     "paddingLeft": "spacing.lg",
+     "paddingBottom": "spacing.lg",
+     "shadow": "elevation.level2",
+     "borderRadiusBottomLeft": "radius.md",
+     "rowGap": "spacing.xs",
+     "borderRadiusTopLeft": "radius.md"
+    },
+    "shadows": {
+     "count": 2
+    },
+    "radius": {
+     "borderRadius": 12,
+     "tl": 12,
+     "tr": 12,
+     "br": 12,
+     "bl": 12
+    },
+    "flex": {
+     "dir": "column",
+     "rowGap": 4,
+     "columnGap": 4,
+     "topPadding": 20,
+     "rightPadding": 20,
+     "bottomPadding": 20,
+     "leftPadding": 20,
+     "alignItems": "start",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "fix",
+     "verticalSizing": "auto"
+    },
+    "isMainComponent": true,
+    "componentName": "Card",
+    "variantProps": {
+     "Elevation": "Elevated"
+    },
+    "children": [
+     {
+      "id": "f2945660-903b-80d5-8008-e8ef61fb7d20",
+      "type": "text",
+      "name": "Title",
+      "x": 410,
+      "y": 50,
+      "w": 78,
+      "h": 24,
+      "tokens": {
+       "fill": "color.textPrimary",
+       "typography": "text.titleMedium"
+      },
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "Card title",
+       "fontFamily": "Figtree",
+       "fontSize": "18",
+       "fontWeight": "500",
+       "lineHeight": 1.3333,
+       "letterSpacing": "0.15",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {
+        "fill": "color.textPrimary",
+        "typography": "text.titleMedium"
+       }
+      }
+     },
+     {
+      "id": "f2945660-903b-80d5-8008-e8ef61ffa629",
+      "type": "text",
+      "name": "Subtitle",
+      "x": 410,
+      "y": 78,
+      "w": 183,
+      "h": 20,
+      "tokens": {
+       "fill": "color.textTertiary",
+       "typography": "text.bodySmall"
+      },
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "Supporting text for the card",
+       "fontFamily": "Figtree",
+       "fontSize": "14",
+       "fontWeight": "400",
+       "lineHeight": 1.4286,
+       "letterSpacing": "0.25",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {
+        "fill": "color.textTertiary",
+        "typography": "text.bodySmall"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "id": "f2945660-903b-80d5-8008-e8ef61db6976",
+    "type": "board",
+    "name": "Card",
+    "x": 30,
+    "y": 30,
+    "w": 320,
+    "h": 88,
+    "tokens": {
+     "borderRadiusBottomRight": "radius.md",
+     "fill": "color.surface",
+     "borderRadiusTopRight": "radius.md",
+     "paddingRight": "spacing.lg",
+     "columnGap": "spacing.xs",
+     "paddingTop": "spacing.lg",
+     "paddingLeft": "spacing.lg",
+     "paddingBottom": "spacing.lg",
+     "shadow": "elevation.level1",
+     "borderRadiusBottomLeft": "radius.md",
+     "rowGap": "spacing.xs",
+     "borderRadiusTopLeft": "radius.md"
+    },
+    "shadows": {
+     "count": 2
+    },
+    "radius": {
+     "borderRadius": 12,
+     "tl": 12,
+     "tr": 12,
+     "br": 12,
+     "bl": 12
+    },
+    "flex": {
+     "dir": "column",
+     "rowGap": 4,
+     "columnGap": 4,
+     "topPadding": 20,
+     "rightPadding": 20,
+     "bottomPadding": 20,
+     "leftPadding": 20,
+     "alignItems": "start",
+     "justifyContent": "start",
+     "alignContent": "stretch",
+     "wrap": "nowrap",
+     "horizontalSizing": "fix",
+     "verticalSizing": "auto"
+    },
+    "isMainComponent": true,
+    "componentName": "Card",
+    "variantProps": {
+     "Elevation": "Default"
+    },
+    "children": [
+     {
+      "id": "f2945660-903b-80d5-8008-e8ef61e7ab01",
+      "type": "text",
+      "name": "Title",
+      "x": 50,
+      "y": 50,
+      "w": 78,
+      "h": 24,
+      "tokens": {
+       "fill": "color.textPrimary",
+       "typography": "text.titleMedium"
+      },
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "Card title",
+       "fontFamily": "Figtree",
+       "fontSize": "18",
+       "fontWeight": "500",
+       "lineHeight": 1.3333,
+       "letterSpacing": "0.15",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {
+        "fill": "color.textPrimary",
+        "typography": "text.titleMedium"
+       }
+      }
+     },
+     {
+      "id": "f2945660-903b-80d5-8008-e8ef61eb935d",
+      "type": "text",
+      "name": "Subtitle",
+      "x": 50,
+      "y": 78,
+      "w": 183,
+      "h": 20,
+      "tokens": {
+       "fill": "color.textTertiary",
+       "typography": "text.bodySmall"
+      },
+      "layoutChild": {
+       "absolute": false,
+       "horizontalSizing": "fix",
+       "verticalSizing": "fix",
+       "zIndex": 0
+      },
+      "text": {
+       "characters": "Supporting text for the card",
+       "fontFamily": "Figtree",
+       "fontSize": "14",
+       "fontWeight": "400",
+       "lineHeight": 1.4286,
+       "letterSpacing": "0.25",
+       "align": "left",
+       "growType": "auto-width",
+       "textTransform": "none",
+       "textDecoration": "none",
+       "tokens": {
+        "fill": "color.textTertiary",
+        "typography": "text.bodySmall"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ }
+}
