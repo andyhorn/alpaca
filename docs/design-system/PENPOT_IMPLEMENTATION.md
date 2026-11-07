@@ -15,9 +15,9 @@ The plugin API cannot rename a file (`penpot.currentFile.name` is read-only). Re
 
 | Page | Contents |
 |------|----------|
-| `Design System` | `Colors` (light), `Colors (Dark)`, `Typography`, `Spacing, Radius & Elevation`, and the components `Button` (Type x State), `Text Field`, `Search Bar`, `Card` (Elevation), `Message` (Role) |
-| `Screens` | `Chat`, `Models`, `Servers` (390x844, built from component instances) |
-| `Cover` | empty |
+| `Design System` | Foundations (`Colors`, `Colors (Dark)`, `Typography`, `Spacing, Radius & Elevation`), the component library, the `ic_*` icon grid, and `Components (Dark)`. Section labels sit above each area. |
+| `Screens` | 17 light screens (left four columns) and their 17 dark clones (right four columns), 390x844, with row and column labels. |
+| `Cover` | Title board: name, brand swatches, fonts, tokens, update date. |
 
 Token sets, all always active: `color/light` (44, names `color.*`), `color/dark` (44, names `colorDark.*`), `core` (spacing, radius, elevation, typography). There are no theme presets: light boards bind `color.*` and dark boards bind `colorDark.*`, so both can be shown at once.
 
