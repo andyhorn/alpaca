@@ -66,7 +66,7 @@ CONFIRMED in those sources:
 | Not yet Figma-compatible: library variables, extended collections, variable bindings on layout grids | docs |
 | `eval` is its own environment: do not assume editor internals or package imports exist in it | docs |
 
-Also CONFIRMED in the docs (UI features; scripting access per the spikes): component properties of type TEXT, BOOLEAN, INSTANCE_SWAP and slots, behaviours with live Preview, statuses, Iconify icon picker, lint presets Recommended / Strict / Accessibility (`openpencil lint --preset`).
+Also CONFIRMED in the docs (UI features; scripting access per the spikes): component properties of type TEXT, BOOLEAN, INSTANCE_SWAP and slots, behaviours with live Preview, statuses, Iconify icon picker, lint presets Recommended / Strict / Accessibility (`openpencil lint --preset`; the docs show `--preset strict` only, so WP0.1 confirms the exact value for the Accessibility preset with `openpencil lint --help`).
 
 The Iconify set `ic` is "Google Material Icons", licence Apache-2.0 (`https://api.iconify.design/collections?prefixes=ic`, fetched 2026-11-07). Icon placement needs network access to the Iconify API (docs).
 
@@ -179,8 +179,10 @@ Standard commands (all run from the repo root; `FILE` is the scratch or output `
   - S7 Effect style with two drop shadows.
   - S8 Icons, both routes, each **headless** (through `eval`, or `openpencil tool call <tool> FILE --args-file x.json --write`; the `render` JSX tool is documented for AI chat and MCP, so test whether the headless `tool call` route reaches it): (a) Iconify `Icon` by name (`ic:baseline-...` / `ic:outline-...`; network required): do all 29 names resolve, and can the colour bind to a variable; (b) `createNodeFromSvg` for a one-path and a two-path icon with fill bound and resize scaling. Pick (a) only if it works headlessly, all 29 resolve and colour binds; record the choice.
   - S10 Component properties and slots, each headless. Try the documented routes first: the JSX `property()` helper (`text={property('Message', 'Hi')}` makes a TEXT property, `visible={property('Pinned', true)}` a BOOLEAN one, `of={property('Icon', 'Star')}` on an `Instance` an INSTANCE_SWAP one) and `openpencil.createSlot(frame)` / `component.createSlot()`; then the Plugin API (`addComponentProperty` with TEXT, BOOLEAN, INSTANCE_SWAP, `componentPropertyReferences`; its documented form is for `VARIANT`). Assign per-instance values, expose a nested instance's properties. If no headless route works, N2 and N3 fall back to plain text overrides and separate dialogs.
+  - S9 Scale: one script builds about 3,000 nodes (frames, text, instances, bound fills) in a scratch file; record wall time, whether `eval` finishes, and the largest stdin payload that works. Failure means phase scripts are split further (they already are per phase); record the ceiling.
   - S11 Status: `openpencil.setStatus(node, name)` in `eval`; check that a "Ready for dev" status exists in a new document or can be created.
-- **Gate G0:** S1, S2, S4, S5, S6 and S9 must pass (S8, S10 and S11 select between native and fallback routes and do not block); S3 must pass headless, or the build moves to the stdio MCP `eval` against the open app and Phase 2 becomes serial-only (state which). If S2 fails, stop and tell the user: D2 changes to duplicated colour variables. If S4 fails, stop. Phase 1 does not start before G0.
+  - S12 Behaviours: whether `openpencil.getBehaviour` / `set_behaviour` is reachable headlessly (`eval` or `tool call`). Informs Tier 3 only.
+- **Gate G0:** S1, S2, S4, S5, S6 and S9 must pass (S8, S10, S11 and S12 select between native and fallback routes and do not block); S3 must pass headless, or the build moves to the stdio MCP `eval` against the open app and Phase 2 becomes serial-only (state which). S3's headless check is the exported PNG only: `get_font_status` is an MCP tool with no CLI equivalent, so it needs the app or stdio MCP. If S2 fails, stop and tell the user: D2 changes to duplicated colour variables. If S4 fails, stop. Phase 1 does not start before G0.
 - Write what the spikes found (field names, traps) into `design/SPIKES.md`; every later brief points to it.
 
 ### Phase 1: reference material from Penpot (all read-only)
@@ -216,13 +218,13 @@ Each WP's agent writes the build script with its data inline, runs it headlessly
 - WP3.1 Binding audit, stronger than "something is bound": `design/verify/audit.js` loads the raw dump of each board and checks that the node's bound variable or style **name equals the dumped token name** (mapping `.` to `/`; in dumps of dark boards `colorDark.X` maps to `color/X` and the node or an ancestor must have explicit mode `Dark`), that no fill/stroke/padding/gap/radius/shadow is literal, every text has a text style and a bound fill, no placeholder nodes remain, instance and component counts match. Also `openpencil lint design/out/alpaca.fig --preset strict` (report only). Agent: `test-runner` (runs the scripts written in WP2.1b; it cannot edit them).
 - WP3.2 Contact sheet: one export of 6 to 8 key boards (Button set, Message set, Server card set, Home, Chat, one dialog, plus the dark versions of two of them) next to their Penpot baselines. The user reviews it by eye; no numeric threshold (renderers differ). Agent: `builder` (headless export, Read).
 - WP3.3 Parity, in two parts. Source parity: `python3 design/verify/parity.py`. **Built-file parity:** `file-check.js` against `design/out/alpaca.fig` compares every variable (both modes), text style and effect style with `design/ref/tokens.json`, so the Dart constants, the tokens file and the built file all agree. Plus `./scripts/verify.sh` (proves Flutter did not move). Agent: `test-runner`.
-- WP3.4 Open check: `alpaca.fig` opens in the desktop app and `get_font_status` shows no substituted face. Agent: `general-purpose` (MCP).
+- WP3.4 Open check: `alpaca.fig` opens in the desktop app and `get_font_status` (MCP only, no CLI equivalent) shows no substituted face. Agent: `general-purpose` (MCP).
 - WP3.5 Native polish (builder + test-runner): run `openpencil lint FILE --preset accessibility` and `--preset strict`, and `openpencil analyze colors|typography|spacing FILE`; write the findings to `design/README.md` (report only); set status Ready for dev (N7) on every component and screen that passed WP3.1 and its baseline comparison; export tokens (N10) with `openpencil tokens design/out/alpaca.fig --format dtcg --out design/out/tokens`; verify that one token file per `Color` mode exists and `openpencil tokens design/out/alpaca.fig --json` reports `issues` empty. Status (N7) is set with `openpencil.setStatus` in `eval` (S11).
 - **Gate G3:** audit zero failures, parity zero mismatches, contact sheet accepted by the user.
 
 ### Tier 3 (optional, only after Phase 4 and on the user's request)
 
-WP5.1 Behaviours and Preview (N8): `Button`, `Text Field`, `Field`, `Search field`, `Segmented backend` (as a toggle or radio group) as live controls; agent `general-purpose` (MCP `get_behaviour`) or `builder` through `openpencil.getBehaviour` in `eval` if S-spike confirms it; verify that `get_behaviour` lists nothing missing. Not needed for Flutter.
+WP5.1 Behaviours and Preview (N8): `Button`, `Text Field`, `Field`, `Search field`, `Segmented backend` (as a toggle or radio group) as live controls; agent `general-purpose` (MCP `get_behaviour`) or `builder` through `openpencil.getBehaviour` in `eval` if S12 confirms it; verify that `get_behaviour` lists nothing missing. Not needed for Flutter.
 
 ### Phase 4: cutover
 
@@ -242,7 +244,7 @@ Rollback: before Phase 4 the only change outside `design/` is one line in the ro
 |------|------------|
 | Mode inheritance fails (S2) | G0 before Phase 1; fallback is duplicated colour variables, decided with the user |
 | Headless fonts fall back to Inter (S3) | Test headless in S3; otherwise run serially against the app through stdio MCP |
-| `eval` stdin size or time limits (S1, S9) | Measured in G0; split phase scripts further if needed |
+| `eval` stdin size or time limits (S1, S9) | Measured in G0 (S9 builds about 3,000 nodes); split phase scripts further if needed |
 | Raw dumps miss something | Per-component visual comparison against the baseline during Phase 2; audit compares against dumped token names |
 | Penpot tab freezes | Phase 1 chunking, checkpoint file, stop-and-ask; Phase 1 only reads |
 | 0.x tool drift | Version pinned in WP0.1; scripts keep OpenPencil specifics in `prelude.js` |

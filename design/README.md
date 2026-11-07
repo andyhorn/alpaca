@@ -1,0 +1,23 @@
+# Alpaca design system (OpenPencil)
+
+Plan: `docs/alignment/2026-11-07-chore-openpencil-migration.md`. Spike results: `SPIKES.md`.
+
+## Pinned versions
+
+| Tool | Version | Checked |
+|------|---------|---------|
+| `@open-pencil/cli` | 0.16.0 (npm latest, 2026-11-07) | not installed yet |
+| `@open-pencil/mcp` / `openpencil-mcp` | 0.16.0 | installed |
+| Desktop app | OpenPencil.app in /Applications | build not recorded (WP0.1) |
+
+## Push delivery test (WP0.1)
+
+Not run.
+
+## Native choices
+
+None yet (D8: record each deviation from the Penpot structure here, with its reason).
+
+## Known gaps
+
+- Dark shadows: Penpot used the light shadows on dark boards; `darkElevation1`-`3` in `shared/ui_kit/lib/src/shadows/app_shadows.dart` differ and are not built.
