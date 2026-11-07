@@ -58,4 +58,4 @@ Required spikes S1, S2, S4, S5, S6, S9 and headless S3 pass. Standing consequenc
 4. Font checks: judge by exported PNG; run `get_font_status` in the app (WP3.4).
 5. Seed a blank file with the `import` trick and delete the stray frame.
 6. Dark clones and the scrim rule use `graph.updateNode(..., {variableModes})`, and the audit reads `explicitVariableModes`.
-7. Not probed: INSTANCE_SWAP properties, `Dialog` slot filling per instance, whether `variableModes` survive a save/reload cycle (the bindings did), headless `import_design_tokens` with 44+ tokens.
+7. Not probed: INSTANCE_SWAP properties, `Dialog` slot filling per instance, headless `import_design_tokens` with 44+ tokens.
