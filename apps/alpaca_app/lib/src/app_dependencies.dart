@@ -48,7 +48,7 @@ class AppDependencies {
       chatRepository: ChatRepositoryImpl(
         baseUrl: active.url,
         prefs: prefs,
-        client: client,
+        backend: OllamaChatBackend(client),
       ),
       modelRepository: ModelRepositoryImpl(client),
       chatTools: [

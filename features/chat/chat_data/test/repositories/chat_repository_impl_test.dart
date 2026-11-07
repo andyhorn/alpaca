@@ -1,4 +1,5 @@
 import 'package:chat_data/src/data_sources/local_storage.dart';
+import 'package:chat_data/src/data_sources/ollama_chat_backend.dart';
 import 'package:chat_data/src/repositories/chat_repository_impl.dart';
 import 'package:chat_domain/chat_domain.dart' as domain;
 import 'package:flutter_test/flutter_test.dart';
@@ -35,7 +36,7 @@ void main() {
       final repository = ChatRepositoryImpl(
         baseUrl: 'http://localhost',
         prefs: prefs,
-        client: _FakeOllamaClient(),
+        backend: OllamaChatBackend(_FakeOllamaClient()),
       );
 
       final models = await repository.listModels();
@@ -57,7 +58,7 @@ void main() {
       final repository = ChatRepositoryImpl(
         baseUrl: 'http://localhost',
         prefs: prefs,
-        client: client,
+        backend: OllamaChatBackend(client),
       );
 
       final updates = await repository
@@ -73,13 +74,11 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final client = _FakeOllamaClient()
-        ..chunks = [
-          const ChatChunkDto(model: 'llama3', done: true),
-        ];
+        ..chunks = [const ChatChunkDto(model: 'llama3', done: true)];
       final repository = ChatRepositoryImpl(
         baseUrl: 'http://localhost',
         prefs: prefs,
-        client: client,
+        backend: OllamaChatBackend(client),
       );
 
       await repository
@@ -136,7 +135,7 @@ void main() {
       final repository = ChatRepositoryImpl(
         baseUrl: 'http://localhost',
         prefs: prefs,
-        client: client,
+        backend: OllamaChatBackend(client),
       );
 
       final updates = await repository
@@ -146,51 +145,54 @@ void main() {
       expect(updates.first.type, equals(domain.ChatUpdateType.tool));
       expect(updates.first.toolCallId, equals('call-1'));
       expect(updates.first.toolName, equals('web_fetch'));
-      expect(updates.first.toolArguments, equals('{"url":"https://example.com"}'));
-      expect(updates.last.type, equals(domain.ChatUpdateType.complete));
-    });
-
-    test('tool-call chunks with decoded object arguments are normalized',
-        () async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final client = _FakeOllamaClient()
-        ..chunks = [
-          const ChatChunkDto(
-            model: 'llama3',
-            message: ChatMessageDto(
-              role: 'assistant',
-              toolCalls: [
-                ToolCallDto(
-                  id: 'call-1',
-                  type: 'function',
-                  function: FunctionCallDto(
-                    name: 'web_fetch',
-                    arguments: {
-                      'url': 'https://example.com',
-                    },
-                  ),
-                ),
-              ],
-            ),
-            done: true,
-          ),
-        ];
-      final repository = ChatRepositoryImpl(
-        baseUrl: 'http://localhost',
-        prefs: prefs,
-        client: client,
-      );
-
-      final updates = await repository
-          .sendMessage(message: 'Hi', modelName: 'llama3')
-          .toList();
-
       expect(
         updates.first.toolArguments,
         equals('{"url":"https://example.com"}'),
       );
+      expect(updates.last.type, equals(domain.ChatUpdateType.complete));
     });
+
+    test(
+      'tool-call chunks with decoded object arguments are normalized',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final client = _FakeOllamaClient()
+          ..chunks = [
+            const ChatChunkDto(
+              model: 'llama3',
+              message: ChatMessageDto(
+                role: 'assistant',
+                toolCalls: [
+                  ToolCallDto(
+                    id: 'call-1',
+                    type: 'function',
+                    function: FunctionCallDto(
+                      name: 'web_fetch',
+                      arguments: {'url': 'https://example.com'},
+                    ),
+                  ),
+                ],
+              ),
+              done: true,
+            ),
+          ];
+        final repository = ChatRepositoryImpl(
+          baseUrl: 'http://localhost',
+          prefs: prefs,
+          backend: OllamaChatBackend(client),
+        );
+
+        final updates = await repository
+            .sendMessage(message: 'Hi', modelName: 'llama3')
+            .toList();
+
+        expect(
+          updates.first.toolArguments,
+          equals('{"url":"https://example.com"}'),
+        );
+      },
+    );
 
     test('parses a native Ollama tool-call chunk without id or type', () async {
       // The payload that crashed parsing: native /api/chat tool calls carry
@@ -205,9 +207,10 @@ void main() {
               role: 'assistant',
               toolCalls: [
                 ToolCallDto(
-                  function: FunctionCallDto(name: 'web_fetch', arguments: {
-                    'url': 'https://en.wikipedia.org/wiki/Flutter',
-                  }),
+                  function: FunctionCallDto(
+                    name: 'web_fetch',
+                    arguments: {'url': 'https://en.wikipedia.org/wiki/Flutter'},
+                  ),
                 ),
               ],
             ),
@@ -218,7 +221,7 @@ void main() {
       final repository = ChatRepositoryImpl(
         baseUrl: 'http://localhost',
         prefs: prefs,
-        client: client,
+        backend: OllamaChatBackend(client),
       );
 
       final updates = await repository
@@ -237,59 +240,59 @@ void main() {
       expect(updates.last.type, equals(domain.ChatUpdateType.complete));
     });
 
-    test('sendMessage surfaces thinking chunks from thinking-capable models',
-        () async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final client = _FakeOllamaClient()
-        ..chunks = [
-          const ChatChunkDto(
-            model: 'llama3',
-            message: ChatMessageDto(role: 'assistant', thinking: 'Let me'),
-            done: false,
-          ),
-          const ChatChunkDto(
-            model: 'llama3',
-            message: ChatMessageDto(role: 'assistant', thinking: ' think.'),
-            done: false,
-          ),
-          const ChatChunkDto(
-            model: 'llama3',
-            message: ChatMessageDto(role: 'assistant', content: 'Answer'),
-            done: true,
-          ),
-          const ChatChunkDto(model: 'llama3', done: true),
-        ];
-      final repository = ChatRepositoryImpl(
-        baseUrl: 'http://localhost',
-        prefs: prefs,
-        client: client,
-      );
+    test(
+      'sendMessage surfaces thinking chunks from thinking-capable models',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final client = _FakeOllamaClient()
+          ..chunks = [
+            const ChatChunkDto(
+              model: 'llama3',
+              message: ChatMessageDto(role: 'assistant', thinking: 'Let me'),
+              done: false,
+            ),
+            const ChatChunkDto(
+              model: 'llama3',
+              message: ChatMessageDto(role: 'assistant', thinking: ' think.'),
+              done: false,
+            ),
+            const ChatChunkDto(
+              model: 'llama3',
+              message: ChatMessageDto(role: 'assistant', content: 'Answer'),
+              done: true,
+            ),
+            const ChatChunkDto(model: 'llama3', done: true),
+          ];
+        final repository = ChatRepositoryImpl(
+          baseUrl: 'http://localhost',
+          prefs: prefs,
+          backend: OllamaChatBackend(client),
+        );
 
-      final updates = await repository
-          .sendMessage(message: 'Hi', modelName: 'llama3')
-          .toList();
+        final updates = await repository
+            .sendMessage(message: 'Hi', modelName: 'llama3')
+            .toList();
 
-      expect(updates, hasLength(4));
-      expect(updates[0].thinking, equals('Let me'));
-      expect(updates[0].content, isNull);
-      expect(updates[1].thinking, equals(' think.'));
-      expect(updates[2].content, equals('Answer'));
-      expect(updates[2].thinking, isNull);
-      expect(updates.last.type, equals(domain.ChatUpdateType.complete));
-    });
+        expect(updates, hasLength(4));
+        expect(updates[0].thinking, equals('Let me'));
+        expect(updates[0].content, isNull);
+        expect(updates[1].thinking, equals(' think.'));
+        expect(updates[2].content, equals('Answer'));
+        expect(updates[2].thinking, isNull);
+        expect(updates.last.type, equals(domain.ChatUpdateType.complete));
+      },
+    );
 
     test('sendMessage replays tool-call and tool-result turns', () async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final client = _FakeOllamaClient()
-        ..chunks = [
-          const ChatChunkDto(model: 'llama3', done: true),
-        ];
+        ..chunks = [const ChatChunkDto(model: 'llama3', done: true)];
       final repository = ChatRepositoryImpl(
         baseUrl: 'http://localhost',
         prefs: prefs,
-        client: client,
+        backend: OllamaChatBackend(client),
       );
 
       await repository
@@ -336,7 +339,7 @@ void main() {
       final repository = ChatRepositoryImpl(
         baseUrl: 'http://localhost',
         prefs: prefs,
-        client: client,
+        backend: OllamaChatBackend(client),
       );
 
       await repository
@@ -368,7 +371,7 @@ void main() {
         final repository = ChatRepositoryImpl(
           baseUrl: 'http://localhost',
           prefs: prefs,
-          client: client,
+          backend: OllamaChatBackend(client),
         );
 
         await repository
@@ -395,15 +398,17 @@ void main() {
       });
 
       for (final prompt in <String?>[null, '', '   ']) {
-        test('adds no system message for ${prompt == null ? 'null' : "'$prompt'"}',
-            () async {
-          final messages = await sentMessages(prompt);
+        test(
+          'adds no system message for ${prompt == null ? 'null' : "'$prompt'"}',
+          () async {
+            final messages = await sentMessages(prompt);
 
-          expect(
-            messages?.map((message) => message.role),
-            equals(['user', 'user']),
-          );
-        });
+            expect(
+              messages?.map((message) => message.role),
+              equals(['user', 'user']),
+            );
+          },
+        );
       }
     });
 
@@ -413,7 +418,7 @@ void main() {
       final repository = ChatRepositoryImpl(
         baseUrl: 'http://localhost',
         prefs: prefs,
-        client: _FakeOllamaClient(),
+        backend: OllamaChatBackend(_FakeOllamaClient()),
       );
 
       final sessions = await repository.getChatHistory();
@@ -427,7 +432,7 @@ void main() {
       final repository = ChatRepositoryImpl(
         baseUrl: 'http://localhost',
         prefs: prefs,
-        client: _FakeOllamaClient(),
+        backend: OllamaChatBackend(_FakeOllamaClient()),
       );
       final session = domain.ChatSession(
         id: 's1',
@@ -446,7 +451,7 @@ void main() {
       final repository = ChatRepositoryImpl(
         baseUrl: 'http://localhost',
         prefs: prefs,
-        client: _FakeOllamaClient(),
+        backend: OllamaChatBackend(_FakeOllamaClient()),
       );
 
       await expectLater(repository.deleteChatSession('s1'), completes);
@@ -458,7 +463,7 @@ void main() {
       final repository = ChatRepositoryImpl(
         baseUrl: 'http://localhost',
         prefs: prefs,
-        client: _FakeOllamaClient(),
+        backend: OllamaChatBackend(_FakeOllamaClient()),
       );
 
       await expectLater(repository.selectModel('llama3'), completes);
@@ -470,7 +475,7 @@ void main() {
       final repository = ChatRepositoryImpl(
         baseUrl: 'http://localhost',
         prefs: prefs,
-        client: _FakeOllamaClient(),
+        backend: OllamaChatBackend(_FakeOllamaClient()),
       );
 
       final selected = await repository.getSelectedModel();
@@ -478,34 +483,36 @@ void main() {
       expect(selected, isNull);
     });
 
-    test('clearChatHistory removes sessions but keeps other preferences',
-        () async {
-      SharedPreferences.setMockInitialValues({
-        'some-key': 'value',
-        'ollama_server_url': 'http://localhost:11434',
-      });
-      final prefs = await SharedPreferences.getInstance();
-      final repository = ChatRepositoryImpl(
-        baseUrl: 'http://localhost',
-        prefs: prefs,
-        client: _FakeOllamaClient(),
-      );
-      await repository.saveChatSession(
-        domain.ChatSession(
-          id: 's1',
-          model: 'llama3',
-          title: 'Chat',
-          messages: [],
-          createdAt: DateTime.utc(2026, 1, 1),
-        ),
-      );
+    test(
+      'clearChatHistory removes sessions but keeps other preferences',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          'some-key': 'value',
+          'ollama_server_url': 'http://localhost:11434',
+        });
+        final prefs = await SharedPreferences.getInstance();
+        final repository = ChatRepositoryImpl(
+          baseUrl: 'http://localhost',
+          prefs: prefs,
+          backend: OllamaChatBackend(_FakeOllamaClient()),
+        );
+        await repository.saveChatSession(
+          domain.ChatSession(
+            id: 's1',
+            model: 'llama3',
+            title: 'Chat',
+            messages: [],
+            createdAt: DateTime.utc(2026, 1, 1),
+          ),
+        );
 
-      await repository.clearChatHistory();
+        await repository.clearChatHistory();
 
-      expect(await repository.getChatHistory(), isEmpty);
-      expect(prefs.getString('some-key'), 'value');
-      expect(prefs.getString('ollama_server_url'), 'http://localhost:11434');
-    });
+        expect(await repository.getChatHistory(), isEmpty);
+        expect(prefs.getString('some-key'), 'value');
+        expect(prefs.getString('ollama_server_url'), 'http://localhost:11434');
+      },
+    );
 
     test('deleteChatSession removes the stored session', () async {
       SharedPreferences.setMockInitialValues({});
@@ -513,7 +520,7 @@ void main() {
       final repository = ChatRepositoryImpl(
         baseUrl: 'http://localhost',
         prefs: prefs,
-        client: _FakeOllamaClient(),
+        backend: OllamaChatBackend(_FakeOllamaClient()),
       );
       final session = domain.ChatSession(
         id: 's1',
@@ -529,52 +536,54 @@ void main() {
       expect(await repository.getChatHistory(), isEmpty);
     });
 
-    test('getChatHistory returns own and legacy sessions but not foreign ones',
-        () async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final repository = ChatRepositoryImpl(
-        baseUrl: 'http://localhost',
-        prefs: prefs,
-        client: _FakeOllamaClient(),
-      );
-      final storage = LocalStorage(prefs);
-      await storage.saveChatSession(
-        domain.ChatSession(
-          id: 'foreign',
-          model: 'llama3',
-          title: 'Foreign',
-          messages: [],
-          createdAt: DateTime.utc(2026, 1, 1),
-          serverUrl: 'http://other:11434',
-        ),
-      );
-      await storage.saveChatSession(
-        domain.ChatSession(
-          id: 'legacy',
-          model: 'llama3',
-          title: 'Legacy',
-          messages: [],
-          createdAt: DateTime.utc(2026, 1, 2),
-        ),
-      );
-      await repository.saveChatSession(
-        domain.ChatSession(
-          id: 'own',
-          model: 'llama3',
-          title: 'Own',
-          messages: [],
-          createdAt: DateTime.utc(2026, 1, 3),
-        ),
-      );
+    test(
+      'getChatHistory returns own and legacy sessions but not foreign ones',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final repository = ChatRepositoryImpl(
+          baseUrl: 'http://localhost',
+          prefs: prefs,
+          backend: OllamaChatBackend(_FakeOllamaClient()),
+        );
+        final storage = LocalStorage(prefs);
+        await storage.saveChatSession(
+          domain.ChatSession(
+            id: 'foreign',
+            model: 'llama3',
+            title: 'Foreign',
+            messages: [],
+            createdAt: DateTime.utc(2026, 1, 1),
+            serverUrl: 'http://other:11434',
+          ),
+        );
+        await storage.saveChatSession(
+          domain.ChatSession(
+            id: 'legacy',
+            model: 'llama3',
+            title: 'Legacy',
+            messages: [],
+            createdAt: DateTime.utc(2026, 1, 2),
+          ),
+        );
+        await repository.saveChatSession(
+          domain.ChatSession(
+            id: 'own',
+            model: 'llama3',
+            title: 'Own',
+            messages: [],
+            createdAt: DateTime.utc(2026, 1, 3),
+          ),
+        );
 
-      final sessions = await repository.getChatHistory();
+        final sessions = await repository.getChatHistory();
 
-      expect(
-        sessions.map((session) => session.id),
-        unorderedEquals(['own', 'legacy']),
-      );
-    });
+        expect(
+          sessions.map((session) => session.id),
+          unorderedEquals(['own', 'legacy']),
+        );
+      },
+    );
 
     test('getChatHistory orders sessions most recent first', () async {
       SharedPreferences.setMockInitialValues({});
@@ -582,7 +591,7 @@ void main() {
       final repository = ChatRepositoryImpl(
         baseUrl: 'http://localhost',
         prefs: prefs,
-        client: _FakeOllamaClient(),
+        backend: OllamaChatBackend(_FakeOllamaClient()),
       );
       final storage = LocalStorage(prefs);
       await storage.saveChatSession(
@@ -623,29 +632,31 @@ void main() {
       );
     });
 
-    test('saveChatSession backfills a null serverUrl with the base url',
-        () async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final repository = ChatRepositoryImpl(
-        baseUrl: 'http://localhost',
-        prefs: prefs,
-        client: _FakeOllamaClient(),
-      );
-      await repository.saveChatSession(
-        domain.ChatSession(
-          id: 's1',
-          model: 'llama3',
-          title: 'Chat',
-          messages: [],
-          createdAt: DateTime.utc(2026, 1, 1),
-        ),
-      );
+    test(
+      'saveChatSession backfills a null serverUrl with the base url',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final repository = ChatRepositoryImpl(
+          baseUrl: 'http://localhost',
+          prefs: prefs,
+          backend: OllamaChatBackend(_FakeOllamaClient()),
+        );
+        await repository.saveChatSession(
+          domain.ChatSession(
+            id: 's1',
+            model: 'llama3',
+            title: 'Chat',
+            messages: [],
+            createdAt: DateTime.utc(2026, 1, 1),
+          ),
+        );
 
-      final stored = await repository.getChatSession('s1');
+        final stored = await repository.getChatSession('s1');
 
-      expect(stored?.serverUrl, equals('http://localhost'));
-    });
+        expect(stored?.serverUrl, equals('http://localhost'));
+      },
+    );
 
     test('saveChatSession keeps a non-null serverUrl unchanged', () async {
       SharedPreferences.setMockInitialValues({});
@@ -653,7 +664,7 @@ void main() {
       final repository = ChatRepositoryImpl(
         baseUrl: 'http://localhost',
         prefs: prefs,
-        client: _FakeOllamaClient(),
+        backend: OllamaChatBackend(_FakeOllamaClient()),
       );
       await repository.saveChatSession(
         domain.ChatSession(
@@ -677,7 +688,7 @@ void main() {
       final repository = ChatRepositoryImpl(
         baseUrl: 'http://localhost',
         prefs: prefs,
-        client: _FakeOllamaClient(),
+        backend: OllamaChatBackend(_FakeOllamaClient()),
       );
       final storage = LocalStorage(prefs);
       await storage.saveChatSession(
@@ -713,7 +724,7 @@ void main() {
       final repository = ChatRepositoryImpl(
         baseUrl: 'http://localhost',
         prefs: prefs,
-        client: _FakeOllamaClient(),
+        backend: OllamaChatBackend(_FakeOllamaClient()),
       );
 
       final session = await repository.getChatSession('unknown');
@@ -727,7 +738,7 @@ void main() {
       final repository = ChatRepositoryImpl(
         baseUrl: 'http://localhost',
         prefs: prefs,
-        client: _FakeOllamaClient(),
+        backend: OllamaChatBackend(_FakeOllamaClient()),
       );
       final storage = LocalStorage(prefs);
       await storage.saveChatSession(

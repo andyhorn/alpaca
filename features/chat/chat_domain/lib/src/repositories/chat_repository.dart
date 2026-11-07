@@ -15,6 +15,11 @@ class ChatUpdate {
   final String? error;
   final bool done;
 
+  /// The id of the model that actually served the response, when the backend
+  /// reports it. Set on content and thinking updates so the caller can warn
+  /// when it differs from the model it asked for.
+  final String? servedBy;
+
   /// The id of the model-issued tool call, when [type] is
   /// [ChatUpdateType.tool].
   final String? toolCallId;
@@ -32,6 +37,7 @@ class ChatUpdate {
     this.toolResult,
     this.error,
     this.done = false,
+    this.servedBy,
     this.toolCallId,
     this.toolSuccess,
   });

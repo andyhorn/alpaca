@@ -33,6 +33,10 @@ class FakeChatRepository implements ChatRepository {
   /// repository does.
   String? baseUrl;
 
+  /// The model id stamped on every content and thinking update as
+  /// [ChatUpdate.servedBy]; null leaves it unset.
+  String? servedBy;
+
   /// Reasoning-trace deltas yielded before [chunks], as thinking-capable
   /// models stream them.
   List<String> thinkingChunks = const [];
@@ -106,7 +110,11 @@ class FakeChatRepository implements ChatRepository {
       for (final chunk in chunks) {
         if (isCancelled()) return;
         controller.add(
-          ChatUpdate(type: ChatUpdateType.response, content: chunk),
+          ChatUpdate(
+            type: ChatUpdateType.response,
+            content: chunk,
+            servedBy: servedBy,
+          ),
         );
         if (chunkGate case final gate?) {
           await gate.future;
@@ -118,7 +126,11 @@ class FakeChatRepository implements ChatRepository {
       if (isCancelled()) return;
       for (final delta in thinkingChunks) {
         controller.add(
-          ChatUpdate(type: ChatUpdateType.response, thinking: delta),
+          ChatUpdate(
+            type: ChatUpdateType.response,
+            thinking: delta,
+            servedBy: servedBy,
+          ),
         );
       }
       for (final update in toolUpdates) {

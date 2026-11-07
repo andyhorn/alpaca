@@ -176,7 +176,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           systemPrompt: systemPrompt,
         ),
       ),
-      onData: _applyUpdate,
+      onData: (update) => _applyUpdate(update, requestedModel: model),
       onError: (error, stackTrace) => state.copyWith(
         status: ChatConversationStatus.error,
         error: Value(describeBackendError(error)),
@@ -231,7 +231,16 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     return message.content.isEmpty && !hasToolCalls && !hasThinking;
   }
 
-  ChatState _applyUpdate(ChatUpdate update) {
+  ChatState _applyUpdate(ChatUpdate update, {required String requestedModel}) {
+    final next = _applyTranscriptUpdate(update);
+    if (update.servedBy case final servedBy? when servedBy != requestedModel) {
+      final note = _servedByNote(requestedModel, servedBy);
+      return next.copyWith(modelFallbackNote: Value(note));
+    }
+    return next;
+  }
+
+  ChatState _applyTranscriptUpdate(ChatUpdate update) {
     if (update.isError) {
       return state.copyWith(
         status: ChatConversationStatus.error,
@@ -361,5 +370,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   static String _fallbackNote(String unavailable, String replacement) {
     return '"$unavailable" is no longer available on this server. '
         'Using "$replacement" instead.';
+  }
+
+  static String _servedByNote(String requested, String servedBy) {
+    return 'The server answered with "$servedBy" instead of "$requested". '
+        'The reply may not come from the model you chose.';
   }
 }

@@ -128,7 +128,11 @@ class SendMessage {
           toolCalls: calls,
         ),
         for (final result in results)
-          Message(role: Role.tool, content: result.content),
+          Message(
+            role: Role.tool,
+            content: result.content,
+            toolResults: [result],
+          ),
       ];
       message = '';
     }
