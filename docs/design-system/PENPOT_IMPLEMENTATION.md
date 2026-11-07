@@ -19,7 +19,7 @@ The plugin API cannot rename a file (`penpot.currentFile.name` is read-only). Re
 | `Screens` | `Chat`, `Models`, `Servers` (390x844, built from component instances) |
 | `Cover` | empty |
 
-Token sets: `color/light` (44), `color/dark` (44), `core` (spacing, radius, elevation, typography). Themes `Mode/Light` and `Mode/Dark` each include `core`.
+Token sets, all always active: `color/light` (44, names `color.*`), `color/dark` (44, names `colorDark.*`), `core` (spacing, radius, elevation, typography). There are no theme presets: light boards bind `color.*` and dark boards bind `colorDark.*`, so both can be shown at once.
 
 ## Design rules
 
@@ -34,19 +34,19 @@ Token sets: `color/light` (44), `color/dark` (44), `core` (spacing, radius, elev
 - Typography value object, all strings: `fontFamilies`, `fontSizes`, `fontWeight`, `lineHeight`, `letterSpacing`, `textCase`, `textDecoration`. When read back, `token.value` uses `fontFamily` (array) and `fontSize`, while `resolvedValue` uses `fontFamilies` and `fontSizes`.
 - **`lineHeight` is a ratio, not pixels.** Store `1.5` for 16/24. A value of `24` renders text 24 times taller. Compute `lineHeightPx / fontSizePx`. Flutter uses the same ratio (`height: lineHeight / fontSize`).
 - Shadow value: an array of objects with `offsetX`, `offsetY`, `blur`, `spread`, `color`, `inset` (strings and a boolean). Alpha is kept even though `resolvedValue` can show `#000000`.
-- `resolvedValue` follows the active sets. With `color/light` active, `color/dark` tokens still report their raw `value` correctly but a `resolvedValue` of the light colour. Read `value` for the real number.
 - Changing a token's value does not update shapes that are already bound. See Binding.
 
 ## API gotchas
 
 - `tokens.addTheme({ group, name })` takes one object. `penpot.createPage()` takes no name; set `page.name`.
-- A theme only activates the sets it includes, so each theme includes `core`.
+- Theme presets are not used (they would switch sets off). Activate or deactivate sets directly with `set.toggleActive()`.
 - A page is not current until you `await penpot.openPage(page)`; `penpot.root` is the current page's root.
 - Create text with `penpot.createText(str)`, then `parent.appendChild(t)`, then set font properties. Apply a font with `font.applyToText(t, variant)` where `variant = font.variants.find(v => v.fontWeight === '500' && v.fontStyle === 'normal')`. Set `fontSize` as a string.
 - Set a text's colour with `t.fills = [{ fillColor: '#1F1F1F', fillOpacity: 1 }]`. There is no `t.fill`, and `'transparent'` is not a colour (use `fills = []`).
 - Text width: `growType = 'auto-width'` for one line. For wrapping text use `resize(w, h)`, then `growType = 'auto-height'` and `t.layoutChild.horizontalSizing = 'fill'`.
 - Flex layout: `board.addFlexLayout()`, then `board.flex.dir`, `alignItems`, `justifyContent`, `rowGap`, `columnGap`, `horizontalPadding`, `verticalPadding`. A board's own sizing is `board.flex.horizontalSizing` / `verticalSizing` (`'fix' | 'auto' | 'fill'`). A child's fill sizing is `child.layoutChild.horizontalSizing`. Set `auto` after `resize()`, which resets it to fixed.
 - `clipContent = false` on any board that holds shadowed children.
+- A text whose `characters` you overrode on an instance can keep a stale width (for example 50 px under a 123 px label), which shifts it off-centre in a centred layout. Assign the string with a trailing space, wait, then assign it back to force a re-measure.
 - Heights can read stale right after creation; `await` a short sleep or export to check.
 - Shape objects are snapshots. Re-fetch with `penpotUtils.findShapeById(id)` before changing a shape after other edits.
 - `export_shape` takes a shape id, not a name.
@@ -161,7 +161,7 @@ Building blocks used to make them (run in one `execute_code` call each, keep the
 
 ## Dark mode
 
-Binding follows the active sets, so one bound board shows light or dark depending on the theme, never both. To show both side by side and stay on tokens, the file has an always-active set `color/dark-preview` with the 44 dark values named `colorDark.<name>` (for example `colorDark.primary`). Both themes include it. It is only for dark boards: the real dark values live in `color/dark`, so a colour change needs editing in both sets, and the preview set must be kept in step (Flutter parity is checked against `color/dark`).
+Binding resolves by token name against the active sets, so a name can only mean one colour at a time. Dark values therefore have their own names: the set `color/dark` holds the 44 dark colours as `colorDark.<name>` (for example `colorDark.primary`), always active next to `color/light`. That is the single source for dark colours, and Flutter parity (`AppDarkColors`) is checked against it. There is no theme switch; to preview a new light design in dark, build its dark board as below.
 
 Dark boards are built by cloning a light board and rebinding every `color.X` fill and stroke to `colorDark.X`:
 
