@@ -39,3 +39,9 @@ None yet (D8: record each deviation from the Penpot structure here, with its rea
 - Model selector: the set's variants are spaced tighter than Penpot's stray gap.
 - Field Error helper text wraps `e.g. http://` / `localhost:11434` where Penpot broke before `http` (renderer line breaking).
 - FAB has a variant property `Label` and a TEXT property also called `Label`; consider renaming the text one.
+- Model card: `Meta` text is fixed at 195 px wide (our measured natural width; Penpot's dump says 189) so the No variant does not wrap.
+- Proxy editor: the nested Field is FILL width (266 px) where Penpot had a stale fixed 250.
+- `Show chip` (Server card) and `Show retry` (Banner) BOOLEAN properties exist only on the variants that have the part.
+- Text inside nested instances (Button, Chip, Status line, Field labels) is set with `instanceTextProp`; stable 0.16.0 cannot expose a nested instance's TEXT property on the parent.
+- Pull progress bar is a fixed 80 px node (width cannot bind to a component property); screens resize it.
+- `audit.js` reports about 59 `dumpNodesUnmatched`: Penpot icon `path` children (named `Vector` in OpenPencil instances); bindings on those vectors are checked separately.
