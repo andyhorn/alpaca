@@ -161,7 +161,7 @@ class SendMessage {
     }
   }
 
-  /// Decodes the JSON-encoded arguments Ollama sends; `null` when they are
+  /// Decodes the JSON-encoded arguments the server sends; `null` when they are
   /// not a JSON object.
   static Map<String, Object?>? _decodeArguments(String arguments) {
     try {

@@ -296,7 +296,11 @@ These defaults are in the plan. Say so if you want any changed.
 
 **Deviations:** `LmStudioClientFactory` is `(Uri, {String? unreachableHint})`. Stage 4 adds `tokenProvider`. The dialog strips a pasted `/v1` for both backends, so the widget has no backend check.
 
-**Added behaviour:** a chat stream that closes with no `finish_reason` and no `[DONE]` fails with "ended early", and a 200 stream with no events fails as an unexpected shape. Tool calls that never reach a `finish_reason` are dropped. A served-by note is set once per send and clears on the next submit and on model selection; the restore note is unchanged.
+**Added behaviour:** a chat stream that closes with no `finish_reason` and no `[DONE]` fails with "ended early", and a 200 stream with no events fails as an unexpected shape. Tool calls that never reach a `finish_reason` are dropped. A served-by note is set once per send and clears on the next submit and on model selection; the restore note is unchanged. A 404 on `GET /api/v1/models`, which is also the connection test, reports that the server did not answer like LM Studio, in place of the server's error text.
+
+**Tidy-ups:** `SseParser` is no longer exported from the `lm_studio_client` barrel, and that package uses `flutter_lints` in place of `very_good_analysis`.
+
+**Known limitation:** the served-by and restore notes share `modelFallbackNote`, so a mismatch replaces a visible restore note, and the next submit clears it.
 
 **Deferred to Stage 3:** aborting a timed-out `loadModel`, because a late finish raises the `key:2` risk; closing transient `LmStudioClient` instances.
 
