@@ -26,5 +26,5 @@ None yet (D8: record each deviation from the Penpot structure here, with its rea
 
 - Data is injected, not inline (D1): `design/build/run.sh` prepends `const TOKENS` and `const ICONS` (from `design/ref/`) to each script, because `eval` has no `require` or `fs`.
 - `.gitignore` carries two lines for `design/`: `design/baseline/` and a negation `!design/build/` (the repo ignores `**/build/`).
-- `prelude.js` keeps `DEFAULT_STROKE_WEIGHT = 1` as a literal (no stroke-weight token exists); pass `strokeWeight` to override. Pending a ruling.
+- Stroke weight is a bound variable (user ruling): the prelude adds a design-only `Border` collection with `border/width` = 1 and `border/widthFocus` = 2 (the Flutter theme hard-codes 1 and 2 px outlines, so `tokens.json` has no entry); `frame()` binds `strokeWeight` to it.
 - Spacing, Radius and Typography collections keep the default mode name `Mode 1`; only Color has Light and Dark.

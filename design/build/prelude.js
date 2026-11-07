@@ -48,7 +48,9 @@ const WEIGHT_STYLE = { 400: 'Regular', 500: 'Medium', 700: 'Bold' };
 const MODE_COLLECTION = 'Color';
 const ICON_FILL = 'color/textTertiary';
 const ICON_PREFIX = 'Icon/';
-const DEFAULT_STROKE_WEIGHT = 1;
+const DEFAULT_STROKE_WEIGHT = 'border/width';
+// Design-only tokens: the Flutter theme hard-codes 1 and 2 px outlines, so tokens.json has no entry for them.
+const BORDER_WIDTHS = { 'border/width': 1, 'border/widthFocus': 2 };
 const TYPE_BY_KIND = { color: 'COLOR', spacing: 'FLOAT', radius: 'FLOAT', typography: 'FLOAT' };
 
 function hexToRgba(hex, alpha = 1) {
@@ -169,11 +171,15 @@ function buildTokens() {
       setValue(v, modeNameOf('Typography'), value);
     }
   }
+  for (const [name, px] of Object.entries(BORDER_WIDTHS)) {
+    setValue(variable('Border', name, 'FLOAT', px), modeNameOf('Border'), px);
+  }
   return {
     color: colorCollection,
     spacing: collection('Spacing'),
     radius: collection('Radius'),
     typography: collection('Typography'),
+    border: collection('Border'),
   };
 }
 
@@ -271,7 +277,9 @@ function frame(opts = {}) {
   }
   if (stroke) {
     f.strokes = [solid(stroke)];
-    f.strokeWeight = strokeWeight ?? DEFAULT_STROKE_WEIGHT;
+    const weightToken = strokeWeight ?? DEFAULT_STROKE_WEIGHT;
+    f.strokeWeight = BORDER_WIDTHS[weightToken];
+    bind(f, 'strokeWeight', weightToken);
     bindStroke(f, stroke);
   }
   if (opts.clip !== undefined) f.clipsContent = opts.clip;
