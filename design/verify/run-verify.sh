@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Usage: run-verify.sh file-check|audit FILE [--only BOARD]... [--subset|--subset-names FILE.json] [--dumps FILE.json]
+# Injects design/ref data into the script because eval has no fs/require.
+# --subset            compare only token names present in the file (fixture runs)
+# --subset-names FILE JSON array of variable names to compare exactly (missing ones fail)
+# --dumps   use a {boardName: {tree}} JSON instead of design/ref/boards/*.json
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+exec node - "$here" "$@" <<'JS'
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const [, , here, mode, file, ...rest] = process.argv;
+const die = (msg) => {
+  console.log(JSON.stringify({ failures: [msg], counts: {} }, null, 2));
+  process.exit(2);
+};
+if (!['file-check', 'audit'].includes(mode) || !file) {
+  die('usage: run-verify.sh file-check|audit FILE [--only BOARD]... [--subset|--subset-names FILE.json] [--dumps FILE.json]');
+}
+if (!fs.existsSync(file)) die(`file not found: ${file}`);
+
+const only = [];
+let subset = false;
+let subsetNames = null;
+let dumpsFile = null;
+for (let i = 0; i < rest.length; i++) {
+  if (rest[i] === '--only') only.push(rest[++i]);
+  else if (rest[i] === '--subset') subset = true;
+  else if (rest[i] === '--subset-names') subsetNames = JSON.parse(fs.readFileSync(rest[++i], 'utf8'));
+  else if (rest[i] === '--dumps') dumpsFile = rest[++i];
+  else die(`unknown argument: ${rest[i]}`);
+}
+
+const ref = path.join(here, '..', 'ref');
+const tokens = fs.readFileSync(path.join(ref, 'tokens.json'), 'utf8');
+let prelude = `const TOKENS = ${tokens};\n`;
+if (subsetNames) prelude += `const TOKEN_SUBSET = ${JSON.stringify(subsetNames)};\n`;
+else if (subset) prelude += 'const TOKEN_SUBSET = true;\n';
+
+const droppedKeys = ['id', 'x', 'y', 'w', 'h', 'layoutChild', 'radius', 'strokes', 'fills', 'shadows', 'opacity', 'text'];
+const slimNode = (key, value) => {
+  if (droppedKeys.includes(key)) return undefined;
+  if (key === 'flex') return { dir: value.dir };
+  return value;
+};
+if (mode === 'audit') {
+  let dumps;
+  if (dumpsFile) {
+    dumps = JSON.parse(fs.readFileSync(dumpsFile, 'utf8'));
+  } else {
+    dumps = {};
+    const dir = path.join(ref, 'boards');
+    for (const name of fs.readdirSync(dir).sort()) {
+      if (!name.endsWith('.json') || name.startsWith('_')) continue;
+      const dump = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8'));
+      dumps[dump.boardName] = { tree: dump.tree };
+    }
+  }
+  const slim = JSON.stringify(dumps, slimNode);
+  prelude += `const DUMPS = ${slim};\n`;
+  prelude += `const ONLY = ${JSON.stringify(only)};\n`;
+}
+
+const body = fs.readFileSync(path.join(here, `${mode}.js`), 'utf8');
+const run = spawnSync('openpencil', ['eval', file, '--stdin', '--json'], {
+  input: prelude + body,
+  encoding: 'utf8',
+  maxBuffer: 256 * 1024 * 1024,
+});
+if (run.error) die(`could not run openpencil: ${run.error.message}`);
+if (run.status !== 0) die(`openpencil eval failed (${run.status}): ${(run.stdout + run.stderr).trim()}`);
+
+let result;
+try {
+  result = JSON.parse(run.stdout);
+  if (typeof result === 'string') result = JSON.parse(result);
+} catch (e) {
+  die(`unparseable eval output: ${run.stdout.slice(0, 500)}`);
+}
+if (!result || !Array.isArray(result.failures)) die(`eval returned no failures list: ${run.stdout.slice(0, 500)}`);
+console.log(JSON.stringify(result, null, 2));
+process.exit(result.failures.length ? 1 : 0);
+JS
