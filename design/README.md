@@ -6,9 +6,9 @@ Plan: `docs/alignment/2026-11-07-chore-openpencil-migration.md`. Spike results: 
 
 | Tool | Version | Checked |
 |------|---------|---------|
-| `@open-pencil/cli` | 0.16.0 (npm latest, 2026-11-07) | not installed yet |
+| `@open-pencil/cli` | 0.16.0 | installed globally 2026-11-07 |
 | `@open-pencil/mcp` / `openpencil-mcp` | 0.16.0 | installed |
-| Desktop app | OpenPencil.app in /Applications | build not recorded (WP0.1) |
+| Desktop app | OpenPencil.app 0.16.0, bundle id `net.dannote.open-pencil` (upstream author; matches CLI version) | checked 2026-11-07 |
 
 ## Push delivery test (WP0.1)
 
