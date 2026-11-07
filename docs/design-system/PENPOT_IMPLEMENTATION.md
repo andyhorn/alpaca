@@ -135,9 +135,50 @@ inst.layoutChild.horizontalSizing = 'fill';
 - A component instance cannot take children (`Cannot change the structure of a component copy`). To add children, `inst.detach()` first, and rebind the card tokens on the detached board.
 - Set `flex.verticalSizing = 'auto'` on an instance whose text wraps, or the container will not grow.
 
+## Component library
+
+All on the `Design System` page, light, bound to tokens. Icons are placeholder circles named after the Material icon (`icon check_circle_outline`); replace them with real exports later.
+
+| Group | Components (variant properties) |
+|-------|---------------------------------|
+| Primitives | `Icon` (Size 14/16/20/24/48), `Spinner` (Size 14/20/24), `Chip`, `Status line` (Reachable/Unreachable/Testing), `Banner` (Error/Info), `Empty state` |
+| Controls | `Button` (Type x State), `Icon button filled` (Enabled/Disabled), `FAB` (label), `Segmented backend`, `Field` (Default/Error), `Text Field`, `Search Bar`, `Search field`, `Pull bar`, `Proxy editor`, `Chat input`, `Model selector` (Closed/Open) |
+| Bars and tiles | `App bar` (Home/Detail/Refresh), `Home tile`, `Chat session card` |
+| Cards | `Card` (Elevation), `Server card` (Active x Status), `Model card` (Loaded), `Discovered server card` (Ollama/Other), `Pull progress` |
+| Messages | `Message` (User/Assistant/Streaming/Thinking) |
+| Dialogs | `Dialog confirm delete`, `Dialog server edit`, `Dialog system prompt`, `Dialog model load` |
+
+Screens (390x844): Home; Chat sessions (list, empty, error); Chat (conversation, empty, no models); Models (list, pulling, empty); Servers (list, discovered, empty); four dialog boards over their parent screen. The web-only proxy editor appears as a footer on Servers.
+
+Building blocks used to make them (run in one `execute_code` call each, keep the helpers in `storage`):
+
+- Create a board with `penpot.createBoard()` and `addFlexLayout()`, read spacing and radius numbers from the tokens (`Number(token.value)`), and queue a binding for each property.
+- Bind each shape's properties in one tick (idempotent, see Binding tokens), then audit.
+- A variant property whose value is a state (`Loaded: Yes`) is easiest to build as separate mains that are combined with `penpotUtils.createVariantContainer`. To add variants to an existing container later, `container.appendChild(main)`, then `variantComponent.setVariantProperty(0, 'Streaming')`.
+- Resize a variant container with a fit helper after its text has settled, or text is clipped.
+- A nested instance inside an instance can be switched with `inst.switchVariant(0, 'Disabled')`.
+- Absolute-positioned children of a layout board (FABs, scrims): `child.layoutChild.absolute = true`, then set `x`/`y`.
+
 ## Dark mode
 
-Binding follows the active sets, so one bound board shows light or dark depending on the theme. `Colors (Dark)` is a clone of `Colors` with fixed values taken from `color/dark` `value`, so both modes can sit side by side. To check dark mode for a component, activate `Mode/Dark` and export.
+Binding follows the active sets, so one bound board shows light or dark depending on the theme, never both. To show both side by side and stay on tokens, the file has an always-active set `color/dark-preview` with the 44 dark values named `colorDark.<name>` (for example `colorDark.primary`). Both themes include it. It is only for dark boards: the real dark values live in `color/dark`, so a colour change needs editing in both sets, and the preview set must be kept in step (Flutter parity is checked against `color/dark`).
+
+Dark boards are built by cloning a light board and rebinding every `color.X` fill and stroke to `colorDark.X`:
+
+- Instances accept overrides, so nested component children rebind too (`shape.applyToken(token, ['fill'])` on a child of an instance).
+- Keep scrims dark in both modes: bind them to `colorDark.surfaceContainerLowest` at 0.45 opacity, not `colorDark.textPrimary`.
+- Rebind in bulk, not shape by shape (see Large files). Audit afterwards: no shape in a dark board may still have a `color.*` binding.
+
+Where they are: `Colors (Dark)` and `Components (Dark)` on `Design System`, and one `... (Dark)` clone of every screen, four columns to the right of its light twin, on `Screens`.
+
+## Large files
+
+Once the file holds a few thousand bound shapes, every `applyToken` blocks Penpot for about 3 seconds, and `findShapeById` takes about 0.7 seconds. A loop of per-shape applies then runs for many minutes, and the plugin tab stops sending heartbeats (the MCP reports it as suspended even if the tab is in front).
+
+- Apply one token to many shapes in a single call: `token.applyToShapes(shapes, ['fill'])`. Group the work by token and property, and keep each `execute_code` call under about 45 seconds.
+- Collect shapes once (`penpotUtils.findShapes`) and reuse them; avoid `findShapeById` in loops.
+- When a call is moved to the background or times out, check `storage` before re-running it; the work may have partly applied.
+- Text shapes can lose a binding when fill and typography are applied separately (`applyToShapes` for fill, then typography, in separate calls). After any pass, audit that every text has both `typography` and `fill`.
 
 ## Verifying
 
