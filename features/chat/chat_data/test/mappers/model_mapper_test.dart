@@ -1,5 +1,4 @@
 import 'package:chat_data/src/mappers/model_mapper.dart';
-import 'package:chat_domain/chat_domain.dart' as domain;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ollama_client/ollama_client.dart';
 
@@ -46,40 +45,6 @@ void main() {
       final domainModel = mapper.fromApiModel(apiModel);
 
       expect(domainModel.details, isNull);
-    });
-
-    test('maps domain model to api model with details', () {
-      final domainModel = domain.OllamaModel(
-        name: 'llama3',
-        model: 'llama3:latest',
-        modifiedAt: DateTime.utc(2026, 1, 1),
-        size: 1234,
-        digest: 'abc',
-        details: const domain.ModelDetails(
-          family: 'llama',
-          parameterSize: '8B',
-        ),
-      );
-
-      final apiModel = mapper.toApiModel(domainModel);
-
-      expect(apiModel.name, equals('llama3'));
-      expect(apiModel.details?.family, equals('llama'));
-      expect(apiModel.details?.parameterSize, equals('8B'));
-    });
-
-    test('maps domain model without details to null details', () {
-      final domainModel = domain.OllamaModel(
-        name: 'mistral',
-        model: 'mistral:latest',
-        modifiedAt: DateTime.utc(2026, 1, 2),
-        size: 5678,
-        digest: 'def',
-      );
-
-      final apiModel = mapper.toApiModel(domainModel);
-
-      expect(apiModel.details, isNull);
     });
   });
 }

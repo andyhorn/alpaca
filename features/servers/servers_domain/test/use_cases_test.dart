@@ -18,6 +18,8 @@ class _FakeServerRepository implements ServerRepository {
   String? deletedId;
   String? activatedId;
   String? testedUrl;
+  BackendType? testedBackendType;
+  BackendType? addedBackendType;
   ConnectionTest nextTestResult = ConnectionTest.success(
     version: '0.40.11',
     latency: const Duration(milliseconds: 5),
@@ -31,14 +33,17 @@ class _FakeServerRepository implements ServerRepository {
   Future<ServerProfile> addServer({
     required String name,
     required String url,
+    BackendType backendType = .ollama,
   }) async {
     addedName = name;
     addedUrl = url;
+    addedBackendType = backendType;
     final profile = ServerProfile(
       id: 'new-${profiles.length}',
       name: name,
       url: url,
       addedAt: DateTime.utc(2026, 11, 6),
+      backendType: backendType,
     );
     profiles.add(profile);
     return profile;
@@ -78,8 +83,12 @@ class _FakeServerRepository implements ServerRepository {
   }
 
   @override
-  Future<ConnectionTest> testConnection(String url) async {
+  Future<ConnectionTest> testConnection({
+    required String url,
+    required BackendType backendType,
+  }) async {
     testedUrl = url;
+    testedBackendType = backendType;
     return nextTestResult;
   }
 
@@ -132,12 +141,29 @@ void main() {
     test('forwards name and url and returns the stored profile', () async {
       final useCase = AddServer(repository);
 
-      final result = await useCase(name: 'LAN box', url: 'http://10.0.0.5:11434');
+      final result = await useCase(
+        name: 'LAN box',
+        url: 'http://10.0.0.5:11434',
+      );
 
       expect(repository.addedName, equals('LAN box'));
       expect(repository.addedUrl, equals('http://10.0.0.5:11434'));
       expect(result.name, equals('LAN box'));
       expect(result.id, isNotEmpty);
+      expect(repository.addedBackendType, equals(BackendType.ollama));
+    });
+
+    test('forwards the backend type', () async {
+      final useCase = AddServer(repository);
+
+      final result = await useCase(
+        name: 'Studio',
+        url: 'http://10.0.0.5:1234',
+        backendType: .lmStudio,
+      );
+
+      expect(repository.addedBackendType, equals(BackendType.lmStudio));
+      expect(result.backendType, equals(BackendType.lmStudio));
     });
   });
 
@@ -224,19 +250,27 @@ void main() {
     test('forwards the url and returns the result', () async {
       final useCase = TestServerConnection(repository);
 
-      final result = await useCase('http://localhost:11434');
+      final result = await useCase(
+        url: 'http://localhost:11434',
+        backendType: .ollama,
+      );
 
       expect(repository.testedUrl, equals('http://localhost:11434'));
+      expect(repository.testedBackendType, equals(BackendType.ollama));
       expect(result.reachable, isTrue);
       expect(result.version, equals('0.40.11'));
     });
 
     test('returns failure results unchanged', () async {
-      repository.nextTestResult =
-          ConnectionTest.failure('Failed to reach Ollama server');
+      repository.nextTestResult = ConnectionTest.failure(
+        'Failed to reach Ollama server',
+      );
       final useCase = TestServerConnection(repository);
 
-      final result = await useCase('http://nope:11434');
+      final result = await useCase(
+        url: 'http://nope:11434',
+        backendType: .ollama,
+      );
 
       expect(result.reachable, isFalse);
       expect(result.error, contains('Failed to reach'));

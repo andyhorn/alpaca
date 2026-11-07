@@ -2,7 +2,7 @@
 title: "feat: Alpaca - LM Studio Backend Support (Phase 4)"
 type: feat
 date: 2026-11-06
-status: draft-stress-tested
+status: in-progress
 ---
 
 # Alpaca - LM Studio Backend Support (Phase 4)
@@ -12,6 +12,31 @@ status: draft-stress-tested
 **Runs before:** [Per-Model Context Window Setting](./2026-11-06-feat-model-context.md), which is revised after Stage 3.
 **Branch:** `feat/lm-studio-support`
 **Wire captures:** [`fixtures/lm-studio/`](./fixtures/lm-studio/), recorded from a real server on 2026-11-06.
+
+## Handoff (2026-11-06)
+
+**Where it stands:** Stages 0, 1 and 2 are committed on `feat/lm-studio-support`, and `./scripts/verify.sh` passes there. Graded scores: Stage 0 was 97, Stage 1 was 92, and Stage 2 was 96. The manual chat pass and manual web pass have not been run, so real server behaviour is unconfirmed. Stages 3 and 4 are not started.
+
+**Next step:** you run the two manual passes (they are the last verify lines in Success Criteria, plus Stage 2's Exit). Fix what they turn up, then start Stage 3. Stage 3 starts only after the passes are reported.
+
+**What to watch in the passes:** pick the model that is already loaded, because an unloaded one can evict it. The `web_fetch` round is the first live test of `tool_call_id` and of string `content` on assistant tool turns, so suspect those first if it returns a 400.
+
+**Rules for any session or worker on this plan:**
+- Nothing contacts `bigmac.local`, a LAN host or a local model port without the user's approval, read only requests included. Unknown wire behaviour is a stop and report. A builder broke this in Stage 1 (see Spike Results).
+- There is no git remote, so everything is a commit on this branch. The PR Map and the `/create-pr` step do not apply.
+- Stage with explicit paths. `.claude/` holds live nested worktrees, so never use `git add -A`. In zsh, pass file lists through `xargs`.
+- Direct `flutter test` is blocked by a hook. Use `./scripts/verify.sh` or the very_good_cli `test` tool. Builders cannot run `dart format`, so the main session formats only the files it changed.
+- The full VERIFICATION COMMAND names Stage 3 and 4 test files, so it fails until those exist.
+
+**Open decisions:** FFCA Rule 2 (the written rule bans shared packages depending on shared packages, the validator allows it, and both clients depend on `shared/utils`). The user left this open, and Stage 3 adds no such dependency. Open Questions 8 to 11 below are also still unanswered.
+
+**Stage 3 must pick up:** take context from the re-list, not the load response. Abort a timed out `loadModel`, and close transient `LmStudioClient` instances. Set `canManageLoad` to true on `LmStudioModelRepository`. Confirm a successful load with `context_length`. After Stage 3, revise the model context plan as Documentation says.
+
+**Deferred review items (the report was deleted, so they are listed here):** move the `httpClient` test seam out of `AppDependencies.create`; share the tool call mapping and the two LM Studio model mappers, which also differ in method name; simplify `_streamChat`; replace the two note flags in `ChatBloc` with one value; drop the no host rule in `stripV1Suffix`; split `lm_studio_client_test.dart`; drop the Flutter dependency from `utils` and `lm_studio_client`.
+
+**Noticed, not changed:** the root lint include does not resolve in `ollama_client`, `utils` or `chat_data`, so no lint rules run there. `ui_kit` is not in `verify.sh`. The FFCA audit found 9 existing items, such as unused `ui_kit` and `utils` in the app, and use cases named `call`. The design doc still describes Ollama only, and Documentation updates it after the last shipped stage.
+
+---
 
 ## Success Criteria
 
@@ -82,6 +107,8 @@ Everything here was observed live unless marked otherwise. The docs do not cover
 | CORS | `OPTIONS` returned 400 with no `Access-Control-*` headers | Web needs "Enable CORS" on, and the app must say so (L9) |
 | Missing features | `DELETE` on a model path is a routing 404, and no delete appears in the docs read | `canDelete` is false |
 
+**Load and unload request fields:** `POST /api/v1/models/load` takes `model`, and `POST /api/v1/models/unload` takes `instance_id`. Both were observed from error responses to three probes with made-up ids, sent to the test server during Stage 1 without the user's approval. The LM Studio REST docs (`/docs/developer/rest/load`, `/rest/unload`) list the same fields plus an optional `context_length` on load; a successful load with it is UNCONFIRMED until Stage 3's manual pass. Per those docs `load_config` is returned only when the request sets `echo_load_config`, which the client does not send, so Stage 3 takes the context from the re-list and not from the load response.
+
 **From the docs, not exercised live:** auth is off by default and uses `Authorization: Bearer`; download status is polled by job id. Download is out of scope here.
 
 **UNCONFIRMED:** the status and body of a rejected token, and whether auth covers `/v1`; CORS behaviour with the setting on; whether a client disconnect stops generation; whether a stream sends anything during a cold load, and how long the first chunk takes (14.2 s was measured on a non-stream request; a streamed JIT capture succeeded, but its timing was not recorded); which instance serves a chat when two exist; whether unloading during a stream fails it; whether an explicit load evicts another model; why an explicitly loaded instance with no idle timeout was later found unloaded on the test server (cause unknown; nothing in this work unloaded it); whether an in-progress load appears in `loaded_instances`; behaviour with JIT off; whether `/models/load` accepts `parallel` (not in the docs read, so this plan does not send it).
@@ -90,7 +117,7 @@ Everything here was observed live unless marked otherwise. The docs do not cover
 
 ## Bugs This Work Fixes Along the Way
 
-- `getVersion` on a server that answers 200 without a version throws `TypeError` (reproduced by running the current client against the real server; output in the planning findings). `testConnection` catches only `OllamaException`, so it escapes.
+- `getVersion` on a server that answers 200 without a version throws `TypeError` (reproduced by running the current client against the real server: `_TypeError: type 'Null' is not a subtype of type 'String' in type cast`). `testConnection` catches only `OllamaException`, so it escapes.
 - `selected_model` is one key shared by all servers (`chat_repository_impl.dart`).
 
 ---
@@ -285,6 +312,36 @@ These defaults are in the plan. Say so if you want any changed.
 **Applied:** `ServerTokenStore` in `servers_data`; `:n` normalized in the backend; a JSON-annotated `ModelInstance`; capabilities through bloc state; a `ChangeModelContext` use case; `abstract interface class` for neutral types; one long timeout; the `/v1` helper in `server_url.dart`; a complete `sse_content.txt` capture; the PR map.
 
 **Rejected:** dropping the per-test clauses from the verification command, because `verify.sh` passes while the named files do not exist; moving `describeBackendError` to `ui_kit`, which would add three dependencies for no behaviour.
+
+---
+
+## Build Notes (2026-11-06, Stages 0-2)
+
+**Delivery:** there is no git remote, so all stages are commits on `feat/lm-studio-support`, not the six stacked PRs in the PR Map.
+
+**Deviations:** `LmStudioClientFactory` is `(Uri, {String? unreachableHint})`. Stage 4 adds `tokenProvider`. The dialog strips a pasted `/v1` for both backends, so the widget has no backend check.
+
+**Added behaviour:** a chat stream that closes with no `finish_reason` and no `[DONE]` fails with "ended early", and a 200 stream with no events fails as an unexpected shape. Tool calls that never reach a `finish_reason` are dropped. A served-by note is set once per send and clears on the next submit and on model selection; the restore note is unchanged. A 404 on `GET /api/v1/models`, which is also the connection test, reports that the server did not answer like LM Studio, in place of the server's error text.
+
+**Tidy-ups:** `SseParser` is no longer exported from the `lm_studio_client` barrel, and that package uses `flutter_lints` in place of `very_good_analysis`.
+
+**Known limitation:** the served-by and restore notes share `modelFallbackNote`, so a mismatch replaces a visible restore note, and the next submit clears it.
+
+**Deferred to Stage 3:** aborting a timed-out `loadModel`, because a late finish raises the `key:2` risk; closing transient `LmStudioClient` instances. Both are done in Stage 3.
+
+---
+
+## Build Notes (2026-11-06, Stage 3)
+
+**Delivery:** three commits on `feat/lm-studio-support`: the client abort and `close()`, closing transient clients in `ServerRepositoryImpl`, and the models domain, data and presentation work. Graded 62, then 86 with the gate failing on the then-unrun live pass.
+
+**Live load pass (user approved, 2026-11-06, `bigmac.local:1234`, nothing was loaded beforehand):** `loadModel('qwen/qwen3.5-9b', 8192)` returned an instance at 8,192 and the re-list agreed. A context change to 16,384 left one instance at 16,384. Unload left none. This confirms that `context_length` on load is honoured. Not run: the idle check (step 4).
+
+**Deviations:** `loadModel` returns `ModelInstance`, with the context from the re-list, and `ModelInstance.contextLength` is nullable. Stage 3's bloc tests live in `models_load_test.dart`, the file the Success Criteria command names. `LoadModelResponseDto.instanceId` is required.
+
+**Added behaviour:** each bloc action re-lists first and skips with a message when the list shows it no longer applies (a load of an already-loaded model, an unload of a gone instance). The bloc remembers the last context asked for per model so the dialog reopens at it after a failed load or change. The fresh-load default is 4,096, below the 8,192 JIT default.
+
+**Known limitation:** one load lists three times (bloc pre-list, repository re-list, bloc post-list). The repository re-list stays because it supplies the returned context; it is documented on `ModelRepository.loadModel`.
 
 ---
 

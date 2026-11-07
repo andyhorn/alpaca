@@ -7,10 +7,7 @@ import 'package:patch/patch.dart';
 void main() {
   group('Message', () {
     test('creates a message with default values', () {
-      final message = Message(
-        role: Role.user,
-        content: 'Hello',
-      );
+      final message = Message(role: Role.user, content: 'Hello');
 
       expect(message.id, isNotEmpty);
       expect(message.role, equals(Role.user));
@@ -38,10 +35,7 @@ void main() {
     });
 
     test('copyWith updates fields correctly', () {
-      final message = Message(
-        role: Role.user,
-        content: 'Hello',
-      );
+      final message = Message(role: Role.user, content: 'Hello');
 
       final updated = message.copyWith(content: 'Updated');
 
@@ -87,15 +81,9 @@ void main() {
         role: Role.assistant,
         content: 'Using tool',
         toolCalls: [
-          ToolCall(
-            id: 'tc-1',
-            name: 'search',
-            arguments: '{"q":"x"}',
-          ),
+          ToolCall(id: 'tc-1', name: 'search', arguments: '{"q":"x"}'),
         ],
-        toolResults: [
-          ToolResult.ok('tc-1', 'found'),
-        ],
+        toolResults: [ToolResult.ok('tc-1', 'found')],
       );
 
       final json = message.toJson();
@@ -210,10 +198,7 @@ void main() {
         createdAt: DateTime.now(),
       );
 
-      final message = Message(
-        role: Role.user,
-        content: 'Hello',
-      );
+      final message = Message(role: Role.user, content: 'Hello');
 
       final updated = session.addMessage(message);
 
@@ -365,10 +350,7 @@ void main() {
         modifiedAt: modifiedAt,
         size: 1234,
         digest: 'abc',
-        details: const ModelDetails(
-          family: 'llama',
-          parameterSize: '8B',
-        ),
+        details: const ModelDetails(family: 'llama', parameterSize: '8B'),
       );
 
       final restored = OllamaModel.fromJson(model.toJson());
@@ -391,6 +373,55 @@ void main() {
 
       expect(restored.details, isNull);
       expect(restored.size, equals(5678));
+    });
+
+    test('copyWith leaves modifiedAt and digest unchanged by default', () {
+      final model = OllamaModel(
+        name: 'llama3',
+        model: 'llama3:latest',
+        modifiedAt: DateTime.utc(2026, 3, 4),
+        size: 1234,
+        digest: 'abc',
+      );
+
+      final updated = model.copyWith(size: 9999);
+
+      expect(updated.modifiedAt, equals(model.modifiedAt));
+      expect(updated.digest, equals('abc'));
+    });
+
+    test('copyWith can replace and clear modifiedAt and digest', () {
+      final model = OllamaModel(
+        name: 'llama3',
+        model: 'llama3:latest',
+        modifiedAt: DateTime.utc(2026, 3, 4),
+        size: 1234,
+        digest: 'abc',
+      );
+      final replacement = DateTime.utc(2026, 3, 5);
+
+      final replaced = model.copyWith(
+        modifiedAt: Value(replacement),
+        digest: const Value('def'),
+      );
+      final cleared = model.copyWith(
+        modifiedAt: const Clear(),
+        digest: const Clear(),
+      );
+
+      expect(replaced.modifiedAt, equals(replacement));
+      expect(replaced.digest, equals('def'));
+      expect(cleared.modifiedAt, isNull);
+      expect(cleared.digest, isNull);
+    });
+
+    test('round-trips a model with no date or digest', () {
+      const model = OllamaModel(name: 'qwen', model: 'qwen', size: 1234);
+
+      final restored = OllamaModel.fromJson(model.toJson());
+
+      expect(restored.modifiedAt, isNull);
+      expect(restored.digest, isNull);
     });
 
     test('copyWith updates non-nullable fields', () {

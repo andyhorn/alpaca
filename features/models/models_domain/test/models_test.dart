@@ -12,10 +12,7 @@ void main() {
         modifiedAt: modifiedAt,
         size: 1234,
         digest: 'abc',
-        details: const ModelDetails(
-          family: 'llama',
-          parameterSize: '8B',
-        ),
+        details: const ModelDetails(family: 'llama', parameterSize: '8B'),
       );
 
       final restored = OllamaModel.fromJson(model.toJson());
@@ -42,6 +39,55 @@ void main() {
 
       expect(restored.details, isNull);
       expect(restored.size, equals(5678));
+    });
+
+    test('copyWith leaves modifiedAt and digest unchanged by default', () {
+      final model = OllamaModel(
+        name: 'llama3',
+        model: 'llama3:latest',
+        modifiedAt: DateTime.utc(2026, 3, 4),
+        size: 1234,
+        digest: 'abc',
+      );
+
+      final updated = model.copyWith(size: 9999);
+
+      expect(updated.modifiedAt, equals(model.modifiedAt));
+      expect(updated.digest, equals('abc'));
+    });
+
+    test('copyWith can replace and clear modifiedAt and digest', () {
+      final model = OllamaModel(
+        name: 'llama3',
+        model: 'llama3:latest',
+        modifiedAt: DateTime.utc(2026, 3, 4),
+        size: 1234,
+        digest: 'abc',
+      );
+      final replacement = DateTime.utc(2026, 3, 5);
+
+      final replaced = model.copyWith(
+        modifiedAt: Value(replacement),
+        digest: const Value('def'),
+      );
+      final cleared = model.copyWith(
+        modifiedAt: const Clear(),
+        digest: const Clear(),
+      );
+
+      expect(replaced.modifiedAt, equals(replacement));
+      expect(replaced.digest, equals('def'));
+      expect(cleared.modifiedAt, isNull);
+      expect(cleared.digest, isNull);
+    });
+
+    test('round-trips a model with no date or digest', () {
+      const model = OllamaModel(name: 'qwen', model: 'qwen', size: 1234);
+
+      final restored = OllamaModel.fromJson(model.toJson());
+
+      expect(restored.modifiedAt, isNull);
+      expect(restored.digest, isNull);
     });
 
     test('copyWith updates non-nullable fields', () {
@@ -92,6 +138,53 @@ void main() {
       );
 
       expect(updated.details?.family, equals('llama'));
+    });
+
+    test('reads no instances when the key is missing', () {
+      final restored = OllamaModel.fromJson({
+        'name': 'qwen',
+        'model': 'qwen',
+        'size': 1,
+      });
+
+      expect(restored.instances, isEmpty);
+      expect(restored.maxContextLength, isNull);
+    });
+
+    test('round-trips instances and the maximum context', () {
+      const model = OllamaModel(
+        name: 'qwen',
+        model: 'qwen',
+        size: 1,
+        instances: [ModelInstance(id: 'qwen:2', contextLength: 8192)],
+        maxContextLength: 262144,
+      );
+
+      final restored = OllamaModel.fromJson(model.toJson());
+
+      expect(restored.instances, [
+        const ModelInstance(id: 'qwen:2', contextLength: 8192),
+      ]);
+      expect(restored.maxContextLength, 262144);
+    });
+
+    test('copyWith can clear the maximum context', () {
+      const model = OllamaModel(
+        name: 'qwen',
+        model: 'qwen',
+        size: 1,
+        maxContextLength: 4096,
+      );
+
+      expect(model.copyWith().maxContextLength, 4096);
+      expect(
+        model.copyWith(maxContextLength: const Clear()).maxContextLength,
+        isNull,
+      );
+      expect(
+        model.copyWith(maxContextLength: const Value(8192)).maxContextLength,
+        8192,
+      );
     });
   });
 
@@ -169,12 +262,14 @@ void main() {
       expect(progress.fractionComplete, isNull);
     });
 
-    test('fractionComplete is zero when total is set but completed missing',
-        () {
-      const progress = PullProgress(status: 'downloading', total: 100);
+    test(
+      'fractionComplete is zero when total is set but completed missing',
+      () {
+        const progress = PullProgress(status: 'downloading', total: 100);
 
-      expect(progress.fractionComplete, equals(0));
-    });
+        expect(progress.fractionComplete, equals(0));
+      },
+    );
 
     test('fractionComplete is completed over total', () {
       const progress = PullProgress(

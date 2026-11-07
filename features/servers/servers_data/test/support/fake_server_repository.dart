@@ -1,22 +1,26 @@
 import 'dart:async';
+
 import 'package:servers_domain/servers_domain.dart';
 
 /// Fake implementation of ServerRepository for testing
 class FakeServerRepository implements ServerRepository {
   final List<ServerProfile> _servers = [];
   String? _activeId;
-  
-  final StreamController<DiscoveredServer> _discoveryController = StreamController<DiscoveredServer>();
+
+  final StreamController<DiscoveredServer> _discoveryController =
+      StreamController<DiscoveredServer>();
   final List<DiscoveredServer> _discoveredServers = [];
 
   FakeServerRepository() {
     // Add a default server
-    _servers.add(ServerProfile(
-      id: 'id-1',
-      name: 'Local',
-      url: 'http://localhost:11434',
-      addedAt: DateTime.utc(2026, 11, 5),
-    ));
+    _servers.add(
+      ServerProfile(
+        id: 'id-1',
+        name: 'Local',
+        url: 'http://localhost:11434',
+        addedAt: DateTime.utc(2026, 11, 5),
+      ),
+    );
     _activeId = 'id-1';
   }
 
@@ -26,13 +30,18 @@ class FakeServerRepository implements ServerRepository {
   }
 
   @override
-  Future<ServerProfile> addServer({required String name, required String url}) async {
+  Future<ServerProfile> addServer({
+    required String name,
+    required String url,
+    BackendType backendType = .ollama,
+  }) async {
     final id = 'id-${_servers.length + 1}';
     final server = ServerProfile(
       id: id,
       name: name,
       url: url,
       addedAt: DateTime.now(),
+      backendType: backendType,
     );
     _servers.add(server);
     return server;
@@ -74,7 +83,10 @@ class FakeServerRepository implements ServerRepository {
   Future<List<String>> listModelNames(String serverId) async => const [];
 
   @override
-  Future<ConnectionTest> testConnection(String url) async {
+  Future<ConnectionTest> testConnection({
+    required String url,
+    required BackendType backendType,
+  }) async {
     // Simulate a successful connection
     return ConnectionTest.success(
       version: '0.40.11',

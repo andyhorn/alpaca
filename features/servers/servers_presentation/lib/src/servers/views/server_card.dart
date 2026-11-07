@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:servers_domain/servers_domain.dart';
 
 import '../bloc/servers.dart';
+import 'connection_summary.dart';
 
 /// One saved server: its address, connection status, and row actions.
 class ServerCard extends StatelessWidget {
@@ -61,7 +62,7 @@ class ServerCard extends StatelessWidget {
           children: [
             Text(server.url, style: urlStyle, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 4),
-            _StatusLine(status: status),
+            _StatusLine(status: status, backendType: server.backendType),
           ],
         ),
         trailing: Row(
@@ -120,20 +121,21 @@ class _ActiveChip extends StatelessWidget {
       ),
       child: Text(
         'Active',
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: colors.onPrimaryContainer,
-            ),
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: colors.onPrimaryContainer),
       ),
     );
   }
 }
 
-/// "Ollama 0.40.11 · 23 ms" on success, the client's own message on failure,
-/// and a spinner while checking (S9: no third copy of the error text).
+/// "Ollama 0.40.11 · 23 ms" (or "LM Studio · 23 ms") on success, the
+/// client's own message on failure, and a spinner while checking (S9: no
+/// third copy of the error text).
 class _StatusLine extends StatelessWidget {
-  const _StatusLine({required this.status});
+  const _StatusLine({required this.status, required this.backendType});
 
   final ConnectionStatus status;
+  final BackendType backendType;
 
   @override
   Widget build(BuildContext context) {
@@ -158,7 +160,6 @@ class _StatusLine extends StatelessWidget {
     }
 
     if (status.test case final test? when test.reachable) {
-      final latency = test.latency?.inMilliseconds ?? 0;
       return Row(
         mainAxisSize: MainAxisSize.max,
         children: [
@@ -169,7 +170,7 @@ class _StatusLine extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Expanded(
-            child: Text('Ollama ${test.version} · $latency ms', style: style),
+            child: Text(connectionSummary(test, backendType), style: style),
           ),
         ],
       );

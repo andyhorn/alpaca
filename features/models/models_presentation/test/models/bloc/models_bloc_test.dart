@@ -27,6 +27,10 @@ void main() {
       listModels: ListModels(repository),
       pullModel: PullModel(repository),
       deleteModel: DeleteModel(repository),
+      loadModel: LoadModel(repository),
+      unloadModel: UnloadModel(repository),
+      changeModelContext: ChangeModelContext(repository),
+      capabilities: repository.capabilities,
     );
     addTearDown(bloc.close);
   });
@@ -35,6 +39,42 @@ void main() {
     bloc.add(const ModelsLoadRequested());
     await bloc.stream.firstWhere((state) => !state.isLoading);
   }
+
+  group('capabilities', () {
+    ModelsBloc blocWith(ModelCapabilities capabilities) {
+      final created = ModelsBloc(
+        listModels: ListModels(repository),
+        pullModel: PullModel(repository),
+        deleteModel: DeleteModel(repository),
+        loadModel: LoadModel(repository),
+        unloadModel: UnloadModel(repository),
+        changeModelContext: ChangeModelContext(repository),
+        capabilities: capabilities,
+      );
+      addTearDown(created.close);
+      return created;
+    }
+
+    test('seeds the state with a full capability set', () {
+      const full = ModelCapabilities(
+        canPull: true,
+        canDelete: true,
+        canManageLoad: true,
+      );
+
+      expect(blocWith(full).state.capabilities, full);
+    });
+
+    test('seeds the state with an empty capability set', () {
+      const none = ModelCapabilities(
+        canPull: false,
+        canDelete: false,
+        canManageLoad: false,
+      );
+
+      expect(blocWith(none).state.capabilities, none);
+    });
+  });
 
   group('ModelsLoadRequested', () {
     test('loads the model list', () async {
@@ -104,38 +144,44 @@ void main() {
   });
 
   group('PullRequested', () {
-    test('streams progress into activePull and reloads the list on success',
-        () async {
-      final controller = StreamController<PullProgress>();
-      addTearDown(controller.close);
-      repository.pullStream = (_) => controller.stream;
-      await load();
+    test(
+      'streams progress into activePull and reloads the list on success',
+      () async {
+        final controller = StreamController<PullProgress>();
+        addTearDown(controller.close);
+        repository.pullStream = (_) => controller.stream;
+        await load();
 
-      bloc.add(const PullRequested('phi3'));
-      await bloc.stream.firstWhere((state) => state.activePull != null);
-      expect(bloc.state.activePull!.modelName, 'phi3');
-      expect(repository.pulledModels, ['phi3']);
+        bloc.add(const PullRequested('phi3'));
+        await bloc.stream.firstWhere((state) => state.activePull != null);
+        expect(bloc.state.activePull!.modelName, 'phi3');
+        expect(repository.pulledModels, ['phi3']);
 
-      controller.add(
-        const PullProgress(status: 'downloading', total: 1000, completed: 250),
-      );
-      await bloc.stream.firstWhere(
-        (state) => state.activePull?.progress.completed == 250,
-      );
-      expect(bloc.state.activePull!.fractionComplete, 0.25);
+        controller.add(
+          const PullProgress(
+            status: 'downloading',
+            total: 1000,
+            completed: 250,
+          ),
+        );
+        await bloc.stream.firstWhere(
+          (state) => state.activePull?.progress.completed == 250,
+        );
+        expect(bloc.state.activePull!.fractionComplete, 0.25);
 
-      repository.models = [...repository.models, testModel('phi3')];
-      controller.add(const PullProgress(status: 'success'));
-      await controller.close();
-      await bloc.stream.firstWhere(
-        (state) => state.models.length == 3 && !state.isLoading,
-      );
+        repository.models = [...repository.models, testModel('phi3')];
+        controller.add(const PullProgress(status: 'success'));
+        await controller.close();
+        await bloc.stream.firstWhere(
+          (state) => state.models.length == 3 && !state.isLoading,
+        );
 
-      expect(bloc.state.models, hasLength(3));
-      expect(bloc.state.activePull, isNull);
-      expect(repository.listCallCount, 2);
-      expect(bloc.state.error, isNull);
-    });
+        expect(bloc.state.models, hasLength(3));
+        expect(bloc.state.activePull, isNull);
+        expect(repository.listCallCount, 2);
+        expect(bloc.state.error, isNull);
+      },
+    );
 
     test('ignores a blank model name', () async {
       bloc.add(const PullRequested('   '));
@@ -169,7 +215,9 @@ void main() {
       bloc.add(const PullRequested('nope'));
       await bloc.stream.firstWhere((state) => state.activePull != null);
       controller.addError(
-        const OllamaApiException("model 'nope' not found, try pulling it first"),
+        const OllamaApiException(
+          "model 'nope' not found, try pulling it first",
+        ),
       );
       await bloc.stream.firstWhere((state) => state.error != null);
 
@@ -324,10 +372,7 @@ void main() {
       expect(pull.fractionComplete, closeTo(650 / 1500, 1e-9));
       // (650 - 100) bytes over the 400ms window anchored at the first sample.
       expect(pull.speedBytesPerSecond, closeTo(1375, 1e-9));
-      expect(
-        pull.estimatedTimeRemaining,
-        const Duration(microseconds: 618182),
-      );
+      expect(pull.estimatedTimeRemaining, const Duration(microseconds: 618182));
     });
 
     test('counts announced layer totals before their bytes arrive', () {

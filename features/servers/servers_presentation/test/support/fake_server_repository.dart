@@ -3,16 +3,23 @@ import 'dart:async';
 import 'package:servers_domain/servers_domain.dart';
 
 /// Builds a [ServerProfile] for tests.
-ServerProfile _testServer(
-  String id, {
-  String? name,
-  String? url,
-}) {
+ServerProfile _testServer(String id, {String? name, String? url}) {
   return ServerProfile(
     id: id,
     name: name ?? id,
     url: url ?? 'http://$id:11434',
     addedAt: DateTime.utc(2026, 11, 5),
+  );
+}
+
+/// The default `lan` profile, but pointing at an LM Studio server.
+ServerProfile testLmStudioLanServer() {
+  return ServerProfile(
+    id: 'lan',
+    name: 'LAN box',
+    url: 'http://192.168.1.10:11434',
+    addedAt: DateTime.utc(2026, 11, 5),
+    backendType: .lmStudio,
   );
 }
 
@@ -24,20 +31,22 @@ class FakeServerRepository implements ServerRepository {
   FakeServerRepository({
     List<ServerProfile>? servers,
     ConnectionTest? fallbackResult,
-  })  : servers = servers ??
-            [
-              _testServer('local', name: 'Local', url: 'http://localhost:11434'),
-              _testServer(
-                'lan',
-                name: 'LAN box',
-                url: 'http://192.168.1.10:11434',
-              ),
-            ],
-        defaultTestResult = fallbackResult ??
-            ConnectionTest.success(
-              version: '0.40.11',
-              latency: const Duration(milliseconds: 12),
-            );
+  }) : servers =
+           servers ??
+           [
+             _testServer('local', name: 'Local', url: 'http://localhost:11434'),
+             _testServer(
+               'lan',
+               name: 'LAN box',
+               url: 'http://192.168.1.10:11434',
+             ),
+           ],
+       defaultTestResult =
+           fallbackResult ??
+           ConnectionTest.success(
+             version: '0.40.11',
+             latency: const Duration(milliseconds: 12),
+           );
 
   List<ServerProfile> servers;
 
@@ -64,6 +73,7 @@ class FakeServerRepository implements ServerRepository {
   Completer<ConnectionTest>? heldTest;
 
   final List<String> testedUrls = [];
+  final List<BackendType> testedBackendTypes = [];
   final List<String> activatedIds = [];
   final List<String> deletedIds = [];
 
@@ -77,6 +87,7 @@ class FakeServerRepository implements ServerRepository {
   Future<ServerProfile> addServer({
     required String name,
     required String url,
+    BackendType backendType = .ollama,
   }) async {
     if (addError case final error?) throw error;
     final profile = ServerProfile(
@@ -84,6 +95,7 @@ class FakeServerRepository implements ServerRepository {
       name: name,
       url: url,
       addedAt: DateTime.utc(2026, 11, 6),
+      backendType: backendType,
     );
     servers.add(profile);
     return profile;
@@ -147,9 +159,13 @@ class FakeServerRepository implements ServerRepository {
   }
 
   @override
-  Future<ConnectionTest> testConnection(String url) async {
+  Future<ConnectionTest> testConnection({
+    required String url,
+    required BackendType backendType,
+  }) async {
     if (testError case final error?) throw error;
     testedUrls.add(url);
+    testedBackendTypes.add(backendType);
     if (heldTest case final held?) return held.future;
     if (testResultsByURL[url] case final result?) return result;
     return defaultTestResult;

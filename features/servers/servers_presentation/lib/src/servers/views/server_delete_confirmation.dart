@@ -22,7 +22,7 @@ class ServerDeleteConfirmation extends StatelessWidget {
       title: const Text('Delete server?'),
       content: Text(
         '"${server.name}" (${server.url}) will be removed from this app. '
-        'The Ollama server itself is not affected.',
+        'The server itself is not affected.',
       ),
       actions: [
         TextButton(

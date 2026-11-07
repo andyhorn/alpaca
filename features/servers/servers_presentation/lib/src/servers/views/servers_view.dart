@@ -19,10 +19,14 @@ class ServersView extends StatelessWidget {
     this.onOpenPrompts,
   });
 
-  /// Pings the Ollama server at [url]; powers the edit dialog's inline
-  /// test.
-  final Future<ConnectionTest> Function(String url) testConnection;
-  
+  /// Pings the [backendType] server at [url]; powers the edit dialog's
+  /// inline test.
+  final Future<ConnectionTest> Function({
+    required String url,
+    required BackendType backendType,
+  })
+  testConnection;
+
   /// Repository for server operations
   final ServerRepository repository;
 
@@ -53,8 +57,7 @@ class ServersView extends StatelessWidget {
             ],
           ),
           floatingActionButton: FloatingActionButton.extended(
-            onPressed:
-                state.isLoading ? null : () => _showEditDialog(context),
+            onPressed: state.isLoading ? null : () => _showEditDialog(context),
             icon: const Icon(Icons.add),
             label: const Text('Add server'),
           ),
@@ -75,11 +78,7 @@ class ServersView extends StatelessWidget {
     );
   }
 
-  Widget _body(
-    BuildContext context,
-    ServersState state,
-    ServersBloc bloc,
-  ) {
+  Widget _body(BuildContext context, ServersState state, ServersBloc bloc) {
     if (state.isLoading && state.servers.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -87,7 +86,7 @@ class ServersView extends StatelessWidget {
       return const _EmptyState(
         icon: Icons.dns_outlined,
         title: 'No servers yet',
-        message: 'Add an Ollama server to get started.',
+        message: 'Add a server to get started.',
       );
     }
     return ListView.builder(
@@ -100,8 +99,7 @@ class ServersView extends StatelessWidget {
           status: state.statuses[server.id] ?? ConnectionStatus.checking,
           isActive: state.isActive(server.id),
           isDeleting: state.deletingId == server.id,
-          onActivate: () =>
-              bloc.add(ServerActivateRequested(server.id)),
+          onActivate: () => bloc.add(ServerActivateRequested(server.id)),
           onTest: () => bloc.add(ServerTestRequested(server.id)),
           onEdit: () => _showEditDialog(context, server: server),
           onDelete: () => _confirmDelete(context, bloc, server),
@@ -113,18 +111,21 @@ class ServersView extends StatelessWidget {
     );
   }
 
-  Future<void> _showEditDialog(
-    BuildContext context, {
-    ServerProfile? server,
-  }) {
+  Future<void> _showEditDialog(BuildContext context, {ServerProfile? server}) {
     return ServerEditDialog.show(
       context,
       profile: server,
-      onTest: testConnection,
-      onSubmitted: (name, url) {
-        context
-            .read<ServersBloc>()
-            .add(ServerSubmitted(id: server?.id, name: name, url: url));
+      onTest: (url, backendType) =>
+          testConnection(url: url, backendType: backendType),
+      onSubmitted: (name, url, backendType) {
+        final bloc = context.read<ServersBloc>();
+        if (server?.id case final id?) {
+          bloc.add(ServerEditSubmitted(id: id, name: name, url: url));
+        } else {
+          bloc.add(
+            ServerAddSubmitted(name: name, url: url, backendType: backendType),
+          );
+        }
       },
     );
   }
@@ -225,10 +226,7 @@ class _DiscoverySection extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(
-            color: Theme.of(context).dividerColor,
-            width: 1,
-          ),
+          bottom: BorderSide(color: Theme.of(context).dividerColor, width: 1),
         ),
       ),
       child: Column(

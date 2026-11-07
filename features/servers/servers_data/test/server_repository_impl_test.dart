@@ -10,12 +10,10 @@ import 'package:servers_data/servers_data.dart';
 import 'package:servers_domain/servers_domain.dart';
 
 /// The default test server answers `GET /api/version` successfully.
-MockClient _versionClient([Map<String, dynamic> body = const {
-  'version': '0.40.11',
-}]) {
-  return MockClient(
-    (_) async => http.Response(jsonEncode(body), 200),
-  );
+MockClient _versionClient([
+  Map<String, dynamic> body = const {'version': '0.40.11'},
+]) {
+  return MockClient((_) async => http.Response(jsonEncode(body), 200));
 }
 
 Future<ServerRepositoryImpl> _createRepository({
@@ -85,8 +83,11 @@ void main() {
 
         final profiles = await repository.listServers();
 
-        expect(profiles.single.url, defaultServerUrl,
-            reason: 'legacy value "$invalid"');
+        expect(
+          profiles.single.url,
+          defaultServerUrl,
+          reason: 'legacy value "$invalid"',
+        );
       }
     });
 
@@ -101,20 +102,22 @@ void main() {
       expect(profiles.single.url, defaultServerUrl);
     });
 
-    test('treats well-formed wrong-shape values as empty and re-seeds',
-        () async {
-      // JSON that parses but is not a list of profiles must heal, not
-      // crash the app's startup path (getActiveServer → create).
-      for (final bad in const ['null', '{}', '[1, "x"]', '{"id": 1}']) {
-        final repository = await _createRepository(
-          values: {serverListKey: bad},
-        );
+    test(
+      'treats well-formed wrong-shape values as empty and re-seeds',
+      () async {
+        // JSON that parses but is not a list of profiles must heal, not
+        // crash the app's startup path (getActiveServer → create).
+        for (final bad in const ['null', '{}', '[1, "x"]', '{"id": 1}']) {
+          final repository = await _createRepository(
+            values: {serverListKey: bad},
+          );
 
-        final active = await repository.getActiveServer();
+          final active = await repository.getActiveServer();
 
-        expect(active.url, defaultServerUrl, reason: 'stored value "$bad"');
-      }
-    });
+          expect(active.url, defaultServerUrl, reason: 'stored value "$bad"');
+        }
+      },
+    );
 
     test('never writes the legacy pref', () async {
       const legacy = 'http://10.0.0.9:11434';
@@ -167,7 +170,10 @@ void main() {
 
       final profiles = await repository.listServers();
 
-      expect(profiles.single.prompts, equals(const SystemPromptConfiguration()));
+      expect(
+        profiles.single.prompts,
+        equals(const SystemPromptConfiguration()),
+      );
     });
   });
 
@@ -176,8 +182,10 @@ void main() {
       final repository = await _createRepository();
       final seed = (await repository.listServers()).single;
 
-      final added =
-          await repository.addServer(name: 'LAN box', url: 'http://10.0.0.5:11434');
+      final added = await repository.addServer(
+        name: 'LAN box',
+        url: 'http://10.0.0.5:11434',
+      );
 
       final profiles = await repository.listServers();
       expect(profiles.map((profile) => profile.id), [seed.id, added.id]);
@@ -186,21 +194,23 @@ void main() {
       expect(added.url, 'http://10.0.0.5:11434');
     });
 
-    test('updateServer replaces name and url, preserving id and addedAt',
-        () async {
-      final repository = await _createRepository();
-      final seed = (await repository.listServers()).single;
+    test(
+      'updateServer replaces name and url, preserving id and addedAt',
+      () async {
+        final repository = await _createRepository();
+        final seed = (await repository.listServers()).single;
 
-      await repository.updateServer(
-        seed.copyWith(name: 'Renamed', url: 'http://192.168.0.2:11434'),
-      );
+        await repository.updateServer(
+          seed.copyWith(name: 'Renamed', url: 'http://192.168.0.2:11434'),
+        );
 
-      final profiles = await repository.listServers();
-      expect(profiles.single.name, 'Renamed');
-      expect(profiles.single.url, 'http://192.168.0.2:11434');
-      expect(profiles.single.id, seed.id);
-      expect(profiles.single.addedAt, seed.addedAt);
-    });
+        final profiles = await repository.listServers();
+        expect(profiles.single.name, 'Renamed');
+        expect(profiles.single.url, 'http://192.168.0.2:11434');
+        expect(profiles.single.id, seed.id);
+        expect(profiles.single.addedAt, seed.addedAt);
+      },
+    );
 
     test('updateServer with an unknown id leaves the list unchanged', () async {
       final repository = await _createRepository();
@@ -209,10 +219,14 @@ void main() {
       await repository.updateServer(_profile(id: 'nope'));
 
       final after = await repository.listServers();
-      expect(after.map((profile) => profile.id),
-          before.map((profile) => profile.id));
-      expect(after.map((profile) => profile.url),
-          before.map((profile) => profile.url));
+      expect(
+        after.map((profile) => profile.id),
+        before.map((profile) => profile.id),
+      );
+      expect(
+        after.map((profile) => profile.url),
+        before.map((profile) => profile.url),
+      );
     });
 
     test('deleteServer removes the profile', () async {
@@ -288,20 +302,21 @@ void main() {
       expect(prefs.getString(activeServerIdKey), active.id);
     });
 
-    test('deleting the active profile activates the first remaining one',
-        () async {
-      final repository = await _createRepository();
-      final seed = (await repository.listServers()).single;
-      await repository.addServer(name: 'Second', url: 'http://second:11434');
-      await repository.addServer(name: 'Third', url: 'http://third:11434');
+    test(
+      'deleting the active profile activates the first remaining one',
+      () async {
+        final repository = await _createRepository();
+        final seed = (await repository.listServers()).single;
+        await repository.addServer(name: 'Second', url: 'http://second:11434');
+        await repository.addServer(name: 'Third', url: 'http://third:11434');
 
-      await repository.deleteServer(seed.id);
+        await repository.deleteServer(seed.id);
 
-      expect((await repository.getActiveServer()).name, 'Second');
-    });
+        expect((await repository.getActiveServer()).name, 'Second');
+      },
+    );
 
-    test('deleting the last profile re-seeds the localhost default',
-        () async {
+    test('deleting the last profile re-seeds the localhost default', () async {
       final repository = await _createRepository();
       final seed = (await repository.listServers()).single;
       await repository.deleteServer(seed.id);
@@ -382,7 +397,10 @@ void main() {
     test('reports the version and latency on success', () async {
       final repository = await _createRepository(httpClient: _versionClient());
 
-      final result = await repository.testConnection('http://localhost:11434');
+      final result = await repository.testConnection(
+        url: 'http://localhost:11434',
+        backendType: .ollama,
+      );
 
       expect(result.reachable, isTrue);
       expect(result.version, '0.40.11');
@@ -398,7 +416,10 @@ void main() {
         ),
       );
 
-      final result = await repository.testConnection('http://localhost:11434');
+      final result = await repository.testConnection(
+        url: 'http://localhost:11434',
+        backendType: .ollama,
+      );
 
       expect(result.reachable, isFalse);
       expect(result.error, contains('Failed to reach Ollama server'));
@@ -406,17 +427,34 @@ void main() {
       expect(result.latency, isNull);
     });
 
-    test('reports API errors with the server message', () async {
+    test('reports a 200 without a version as a readable failure', () async {
       final repository = await _createRepository(
         httpClient: MockClient(
-          (_) async => http.Response(
-            jsonEncode({'error': 'service unavailable'}),
-            503,
-          ),
+          (_) async => http.Response('{"error":"Unexpected endpoint"}', 200),
         ),
       );
 
-      final result = await repository.testConnection('http://localhost:11434');
+      final result = await repository.testConnection(
+        url: 'http://localhost:1234',
+        backendType: .ollama,
+      );
+
+      expect(result.reachable, isFalse);
+      expect(result.error, contains('did not answer like Ollama'));
+    });
+
+    test('reports API errors with the server message', () async {
+      final repository = await _createRepository(
+        httpClient: MockClient(
+          (_) async =>
+              http.Response(jsonEncode({'error': 'service unavailable'}), 503),
+        ),
+      );
+
+      final result = await repository.testConnection(
+        url: 'http://localhost:11434',
+        backendType: .ollama,
+      );
 
       expect(result.reachable, isFalse);
       expect(result.error, 'service unavailable');
@@ -428,7 +466,10 @@ void main() {
         testTimeout: const Duration(milliseconds: 50),
       );
 
-      final result = await repository.testConnection('http://localhost:11434');
+      final result = await repository.testConnection(
+        url: 'http://localhost:11434',
+        backendType: .ollama,
+      );
 
       expect(result.reachable, isFalse);
       expect(result.error, contains('did not respond within'));

@@ -1,0 +1,10 @@
+{
+  "type": "llm",
+  "instance_id": "qwen/qwen3.5-9b",
+  "load_time_seconds": 6.623,
+  "status": "loaded",
+  "load_config": {
+    "context_length": 8192,
+    "parallel": 4
+  }
+}

@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:servers_domain/servers_domain.dart';
 
+import 'backend_selector.dart';
+import 'connection_summary.dart';
+
 /// Adds or edits a server profile, with an inline connection test (S7):
-/// the Test button reports version + latency, or the failure, without
-/// requiring the save.
+/// the Test button reports latency (and version, when the backend has one),
+/// or the failure, without requiring the save. The backend type is chosen
+/// on add and read-only on edit.
 class ServerEditDialog extends StatefulWidget {
   const ServerEditDialog({
     super.key,
@@ -15,18 +19,26 @@ class ServerEditDialog extends StatefulWidget {
   /// The profile being edited; null when adding a new one.
   final ServerProfile? profile;
 
-  /// Pings the Ollama server at [url] for the inline test.
-  final Future<ConnectionTest> Function(String url) onTest;
+  /// Pings the [backendType] server at [url] for the inline test.
+  final Future<ConnectionTest> Function(String url, BackendType backendType)
+  onTest;
 
-  /// Called with the validated name/URL when the user saves.
-  final void Function(String name, String url) onSubmitted;
+  /// Called with the validated name, URL and backend type when the user
+  /// saves.
+  final void Function(String name, String url, BackendType backendType)
+  onSubmitted;
 
   /// Shows the dialog for [profile] (add when null).
   static Future<void> show(
     BuildContext context, {
     required ServerProfile? profile,
-    required Future<ConnectionTest> Function(String url) onTest,
-    required void Function(String name, String url) onSubmitted,
+    required Future<ConnectionTest> Function(
+      String url,
+      BackendType backendType,
+    )
+    onTest,
+    required void Function(String name, String url, BackendType backendType)
+    onSubmitted,
   }) {
     return showDialog<void>(
       context: context,
@@ -49,6 +61,7 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
   String? _urlError;
   bool _testing = false;
   ConnectionTest? _lastResult;
+  BackendType _backendType = .ollama;
 
   @override
   void initState() {
@@ -57,6 +70,7 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
     if (profile case final profile?) {
       _nameController.text = profile.name;
       _urlController.text = profile.url;
+      _backendType = profile.backendType;
     }
   }
 
@@ -72,11 +86,33 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
   String? _validateUrl(String value) {
     return isValidServerUrl(value)
         ? null
-        : 'Enter an absolute http(s) address, e.g. http://localhost:11434';
+        : 'Enter an absolute http(s) address, e.g. ${_backendType.defaultUrl}';
+  }
+
+  /// The URL field's text without a pasted `/v1`, written back so the user
+  /// sees what is tested and saved.
+  String _normalizedUrl() {
+    final url = stripV1Suffix(_urlController.text);
+    _urlController.text = url;
+    return url;
+  }
+
+  void _selectBackend(BackendType next) {
+    if (next == _backendType) return;
+    setState(() {
+      _urlController.text = urlAfterBackendSwitch(
+        current: _urlController.text,
+        from: _backendType,
+        to: next,
+      );
+      _backendType = next;
+      _urlError = null;
+      _lastResult = null;
+    });
   }
 
   Future<void> _test() async {
-    final url = _urlController.text.trim();
+    final url = _normalizedUrl();
     if (_validateUrl(url) case final error?) {
       setState(() => _urlError = error);
       return;
@@ -86,7 +122,7 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
       _lastResult = null;
     });
     try {
-      final result = await widget.onTest(url);
+      final result = await widget.onTest(url, _backendType);
       if (!mounted) return;
       setState(() {
         _testing = false;
@@ -105,7 +141,7 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
 
   void _save() {
     final name = _nameController.text.trim();
-    final url = _urlController.text.trim();
+    final url = _normalizedUrl();
     final urlError = _validateUrl(url);
     setState(() {
       _nameError = name.isEmpty ? 'Enter a name' : null;
@@ -113,13 +149,14 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
     });
     if (_nameError != null || _urlError != null) return;
     Navigator.of(context).pop();
-    widget.onSubmitted(name, url);
+    widget.onSubmitted(name, url, _backendType);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final result = _lastResult;
+    final backendType = _backendType;
     return AlertDialog(
       title: Text(widget.profile == null ? 'Add server' : 'Edit server'),
       content: SingleChildScrollView(
@@ -127,6 +164,12 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            BackendSelector(
+              value: backendType,
+              onChanged: widget.profile == null ? _selectBackend : null,
+              enabled: !_testing,
+            ),
+            const SizedBox(height: 16),
             TextField(
               key: const Key('server-name-field'),
               controller: _nameController,
@@ -143,8 +186,8 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
               key: const Key('server-url-field'),
               controller: _urlController,
               decoration: InputDecoration(
-                labelText: 'Ollama server URL',
-                hintText: 'http://localhost:11434',
+                labelText: 'Server URL',
+                hintText: backendType.defaultUrl,
                 errorText: _urlError,
               ),
               keyboardType: TextInputType.url,
@@ -179,10 +222,7 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
                       color: theme.colorScheme.primary,
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      'Ollama ${test.version} · '
-                      '${test.latency?.inMilliseconds ?? 0} ms',
-                    ),
+                    Text(connectionSummary(test, backendType)),
                   ],
                 ),
               )

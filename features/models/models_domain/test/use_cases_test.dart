@@ -9,6 +9,13 @@ class _FakeModelRepository implements ModelRepository {
   String? pulledModelName;
 
   @override
+  ModelCapabilities get capabilities => const ModelCapabilities(
+    canPull: true,
+    canDelete: true,
+    canManageLoad: false,
+  );
+
+  @override
   Future<List<OllamaModel>> listModels() async => modelsToReturn;
 
   @override
@@ -22,6 +29,16 @@ class _FakeModelRepository implements ModelRepository {
   @override
   Future<void> deleteModel(String name) async {
     deletedModelName = name;
+  }
+
+  @override
+  Future<ModelInstance> loadModel(String name, int contextLength) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> unloadModel(String instanceId) {
+    throw UnimplementedError();
   }
 }
 

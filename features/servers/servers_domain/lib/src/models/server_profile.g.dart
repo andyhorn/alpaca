@@ -17,6 +17,9 @@ ServerProfile _$ServerProfileFromJson(Map<String, dynamic> json) =>
           : SystemPromptConfiguration.fromJson(
               json['prompts'] as Map<String, dynamic>,
             ),
+      backendType:
+          $enumDecodeNullable(_$BackendTypeEnumMap, json['backendType']) ??
+          .ollama,
     );
 
 Map<String, dynamic> _$ServerProfileToJson(ServerProfile instance) =>
@@ -26,4 +29,10 @@ Map<String, dynamic> _$ServerProfileToJson(ServerProfile instance) =>
       'url': instance.url,
       'addedAt': instance.addedAt.toIso8601String(),
       'prompts': instance.prompts.toJson(),
+      'backendType': _$BackendTypeEnumMap[instance.backendType]!,
     };
+
+const _$BackendTypeEnumMap = {
+  BackendType.ollama: 'ollama',
+  BackendType.lmStudio: 'lmStudio',
+};

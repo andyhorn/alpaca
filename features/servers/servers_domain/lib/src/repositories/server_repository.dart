@@ -1,6 +1,6 @@
 import 'package:servers_domain/servers_domain.dart' as domain;
 
-/// Persists Ollama server profiles and records which one is active.
+/// Persists server profiles and records which one is active.
 ///
 /// At least one profile always exists: deleting the active profile activates
 /// the first remaining one, and deleting the last re-seeds the localhost
@@ -9,11 +9,12 @@ abstract interface class ServerRepository {
   /// Lists the saved profiles, in the order they were added.
   Future<List<domain.ServerProfile>> listServers();
 
-  /// Adds a profile and persists it; returns the stored profile (with its
-  /// minted id and timestamp).
+  /// Adds a profile of kind [backendType] and persists it; returns the
+  /// stored profile (with its minted id and timestamp).
   Future<domain.ServerProfile> addServer({
     required String name,
     required String url,
+    domain.BackendType backendType = .ollama,
   });
 
   /// Replaces the stored profile that has the same [domain.ServerProfile.id].
@@ -34,9 +35,15 @@ abstract interface class ServerRepository {
   /// Throws if the profile is unknown or the server cannot be reached.
   Future<List<String>> listModelNames(String serverId);
 
-  /// Pings the Ollama server at [url] (`GET /api/version`) and reports the
-  /// outcome.
-  Future<domain.ConnectionTest> testConnection(String url);
+  /// Pings the [backendType] server at [url] and reports the outcome.
+  ///
+  /// Ollama is asked for its version. LM Studio has no version endpoint, so
+  /// its model list is requested and only latency is reported. A pass never
+  /// claims an API token is valid.
+  Future<domain.ConnectionTest> testConnection({
+    required String url,
+    required domain.BackendType backendType,
+  });
 
   /// Discovers Ollama servers on the local network
   /// Emits discovered servers as they are found and verified

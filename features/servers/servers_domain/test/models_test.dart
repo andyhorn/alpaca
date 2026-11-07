@@ -81,6 +81,16 @@ void main() {
       expect(test.error, isNull);
     });
 
+    test('success factory allows no version', () {
+      final test = ConnectionTest.success(
+        latency: const Duration(milliseconds: 12),
+      );
+
+      expect(test.reachable, isTrue);
+      expect(test.version, isNull);
+      expect(test.latency, equals(const Duration(milliseconds: 12)));
+    });
+
     test('failure factory sets a readable error', () {
       final test = ConnectionTest.failure(
         'Failed to reach Ollama server at http://nope:11434',

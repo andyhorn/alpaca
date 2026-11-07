@@ -42,10 +42,10 @@ void main() {
       expect(state.activeId, 'local');
       expect(state.isLoading, isFalse);
       expect(state.error, isNull);
-      expect(
-        state.statuses.values.map((status) => status.test?.version),
-        ['0.40.11', '0.40.11'],
-      );
+      expect(state.statuses.values.map((status) => status.test?.version), [
+        '0.40.11',
+        '0.40.11',
+      ]);
       expect(repository.testedUrls, hasLength(2));
     });
 
@@ -112,13 +112,17 @@ void main() {
     });
   });
 
-  group('ServerSubmitted', () {
+  group('ServerAddSubmitted and ServerEditSubmitted', () {
     test('adds a new profile and tests its connection', () async {
       await load();
       repository.testedUrls.clear();
 
       bloc.add(
-        const ServerSubmitted(name: 'New box', url: 'http://newbox:11434'),
+        const ServerAddSubmitted(
+          name: 'New box',
+          url: 'http://newbox:11434',
+          backendType: .ollama,
+        ),
       );
       await bloc.stream.firstWhere(
         (state) =>
@@ -138,7 +142,7 @@ void main() {
       repository.testedUrls.clear();
 
       bloc.add(
-        const ServerSubmitted(
+        const ServerEditSubmitted(
           id: 'lan',
           name: 'Renamed',
           url: 'http://10.0.0.5:11434',
@@ -159,7 +163,11 @@ void main() {
       await load();
 
       bloc.add(
-        const ServerSubmitted(id: 'vanished', name: 'Ghost', url: 'http://ghost:11434'),
+        const ServerEditSubmitted(
+          id: 'vanished',
+          name: 'Ghost',
+          url: 'http://ghost:11434',
+        ),
       );
       await bloc.stream.firstWhere((state) => !state.isSaving);
 
@@ -172,7 +180,11 @@ void main() {
       repository.addError = StateError('disk full');
 
       bloc.add(
-        const ServerSubmitted(name: 'X', url: 'http://x:11434'),
+        const ServerAddSubmitted(
+          name: 'X',
+          url: 'http://x:11434',
+          backendType: .ollama,
+        ),
       );
       await bloc.stream.firstWhere((state) => !state.isSaving);
 
@@ -182,12 +194,75 @@ void main() {
       // A later, valid submission still works.
       repository.addError = null;
       bloc.add(
-        const ServerSubmitted(name: 'Retry', url: 'http://retry:11434'),
+        const ServerAddSubmitted(
+          name: 'Retry',
+          url: 'http://retry:11434',
+          backendType: .ollama,
+        ),
       );
       await bloc.stream.firstWhere(
         (state) => state.servers.any((server) => server.id == 'new-3'),
       );
       expect(bloc.state.servers, hasLength(3));
+    });
+  });
+
+  group('backend type routing', () {
+    test('an add event creates a profile of the chosen type and tests it as '
+        'that type', () async {
+      await load();
+      repository.testedUrls.clear();
+      repository.testedBackendTypes.clear();
+
+      bloc.add(
+        const ServerAddSubmitted(
+          name: 'Studio',
+          url: 'http://studio:1234',
+          backendType: .lmStudio,
+        ),
+      );
+      await bloc.stream.firstWhere(
+        (state) =>
+            !state.isSaving &&
+            state.servers.any((server) => server.id == 'new-3'),
+      );
+
+      expect(bloc.state.servers.last.backendType, BackendType.lmStudio);
+      expect(repository.testedBackendTypes, [BackendType.lmStudio]);
+    });
+
+    test(
+      'an edit event keeps the stored type and tests as that type',
+      () async {
+        repository.servers[1] = testLmStudioLanServer();
+        await load();
+        repository.testedBackendTypes.clear();
+
+        bloc.add(
+          const ServerEditSubmitted(
+            id: 'lan',
+            name: 'Renamed',
+            url: 'http://10.0.0.5:1234',
+          ),
+        );
+        await bloc.stream.firstWhere(
+          (state) => !state.isSaving && state.servers[1].name == 'Renamed',
+        );
+
+        expect(bloc.state.servers[1].backendType, BackendType.lmStudio);
+        expect(repository.testedBackendTypes, [BackendType.lmStudio]);
+      },
+    );
+
+    test('loading tests each profile as its own type', () async {
+      repository.servers[1] = testLmStudioLanServer();
+
+      await load();
+
+      expect(
+        repository.testedBackendTypes,
+        unorderedEquals([BackendType.ollama, BackendType.lmStudio]),
+      );
     });
   });
 
@@ -206,8 +281,7 @@ void main() {
       expect(repository.deletedIds, ['lan']);
     });
 
-    test('reloads the active profile when the active one is deleted',
-        () async {
+    test('reloads the active profile when the active one is deleted', () async {
       repository.activeId = 'lan';
       await load();
 

@@ -7,6 +7,8 @@ cd "$(dirname "$0")/.."
 packages=(
   "shared/ollama_client"
   "shared/utils"
+  "shared/lm_studio_client"
+  "shared/ui_kit"
   "features/chat/chat_domain"
   "features/chat/chat_data"
   "features/chat/chat_presentation"

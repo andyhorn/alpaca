@@ -45,6 +45,8 @@ dependency_overrides:
     path: features/servers/servers_presentation
   ollama_client:
     path: shared/ollama_client
+  lm_studio_client:
+    path: shared/lm_studio_client
   models_data:
     path: features/models/models_data
   models_presentation:

@@ -15,6 +15,11 @@ class ChatUpdate {
   final String? error;
   final bool done;
 
+  /// The id of the model that actually served the response, when the backend
+  /// reports it. Set on content and thinking updates so the caller can warn
+  /// when it differs from the model it asked for.
+  final String? servedBy;
+
   /// The id of the model-issued tool call, when [type] is
   /// [ChatUpdateType.tool].
   final String? toolCallId;
@@ -32,6 +37,7 @@ class ChatUpdate {
     this.toolResult,
     this.error,
     this.done = false,
+    this.servedBy,
     this.toolCallId,
     this.toolSuccess,
   });
@@ -48,7 +54,7 @@ abstract interface class ChatRepository {
   /// [history] carries the earlier turns of the conversation so the model has
   /// context. An empty [message] sends no user turn (used to continue a turn
   /// whose tool results are already in [history]). [tools] are advertised to
-  /// the Ollama tools API; the repository states them but does not execute
+  /// the backend's tools API; the repository states them but does not execute
   /// them — the [SendMessage] use case owns the tool loop. A non-blank
   /// [systemPrompt] is sent as the leading system message of the request.
   Stream<domain.ChatUpdate> sendMessage({

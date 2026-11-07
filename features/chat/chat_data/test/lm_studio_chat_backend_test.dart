@@ -1,0 +1,319 @@
+import 'package:chat_data/chat_data.dart';
+import 'package:chat_domain/chat_domain.dart' as domain;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lm_studio_client/lm_studio_client.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _FakeLmStudioClient extends LmStudioClient {
+  _FakeLmStudioClient() : super(Uri.parse('http://localhost:1234'));
+
+  List<LmStudioModelDto> models = [];
+  List<LmStudioChatEvent> events = [];
+  List<ChatMessageDto>? lastMessages;
+  List<ToolDto>? lastTools;
+  String? lastModel;
+
+  @override
+  Future<List<LmStudioModelDto>> listModels() async => models;
+
+  @override
+  Stream<LmStudioChatEvent> chat({
+    required String model,
+    required List<ChatMessageDto> messages,
+    List<ToolDto>? tools,
+  }) async* {
+    lastModel = model;
+    lastMessages = messages;
+    lastTools = tools;
+    yield* Stream.fromIterable(events);
+  }
+}
+
+const _finish = LmStudioChatEvent(finishReason: 'stop');
+
+void main() {
+  late _FakeLmStudioClient client;
+  late LmStudioChatBackend backend;
+
+  setUp(() {
+    client = _FakeLmStudioClient();
+    backend = LmStudioChatBackend(client);
+  });
+
+  group('LmStudioChatBackend', () {
+    test('listModels maps keys, leaving modifiedAt and digest null', () async {
+      client.models = [
+        const LmStudioModelDto(
+          key: 'qwen/qwen3.5-9b',
+          type: 'llm',
+          sizeBytes: 5977257833,
+          paramsString: '9B',
+          architecture: 'qwen3_5',
+          format: 'mlx',
+          quantization: QuantizationDto(name: '4bit'),
+        ),
+      ];
+
+      final models = await backend.listModels();
+
+      expect(models, hasLength(1));
+      expect(models.single.name, 'qwen/qwen3.5-9b');
+      expect(models.single.model, 'qwen/qwen3.5-9b');
+      expect(models.single.size, 5977257833);
+      expect(models.single.modifiedAt, isNull);
+      expect(models.single.digest, isNull);
+      expect(models.single.details?.parameterSize, '9B');
+      expect(models.single.details?.quantizationLevel, '4bit');
+    });
+
+    test('strips the :n instance suffix from servedBy', () async {
+      client.events = [
+        const LmStudioChatEvent(model: 'qwen/qwen3.5-9b:2', content: 'Hi'),
+        _finish,
+      ];
+
+      final updates = await backend
+          .sendMessage(message: 'Hello', modelName: 'qwen/qwen3.5-9b')
+          .toList();
+
+      expect(updates.first.servedBy, 'qwen/qwen3.5-9b');
+      expect(updates.first.content, 'Hi');
+    });
+
+    test('leaves a model id without a suffix unchanged', () async {
+      client.events = [
+        const LmStudioChatEvent(model: 'qwen/qwen3.5-9b', content: 'Hi'),
+      ];
+
+      final updates = await backend
+          .sendMessage(message: 'Hello', modelName: 'qwen/qwen3.5-9b')
+          .toList();
+
+      expect(updates.single.servedBy, 'qwen/qwen3.5-9b');
+    });
+
+    test('maps reasoning to thinking and sets servedBy on it', () async {
+      client.events = [
+        const LmStudioChatEvent(model: 'm:3', reasoning: 'Let me think'),
+        const LmStudioChatEvent(model: 'm:3', content: 'Answer'),
+        _finish,
+      ];
+
+      final updates = await backend
+          .sendMessage(message: 'Hello', modelName: 'm')
+          .toList();
+
+      expect(updates[0].type, domain.ChatUpdateType.response);
+      expect(updates[0].thinking, 'Let me think');
+      expect(updates[0].content, isNull);
+      expect(updates[0].servedBy, 'm');
+      expect(updates[1].content, 'Answer');
+      expect(updates.last.type, domain.ChatUpdateType.complete);
+      expect(updates.last.done, isTrue);
+    });
+
+    test('sends a leading system message for a non-blank prompt', () async {
+      client.events = [_finish];
+
+      await backend
+          .sendMessage(
+            message: 'Hello',
+            modelName: 'm',
+            systemPrompt: 'Be brief.',
+          )
+          .toList();
+
+      expect(client.lastModel, 'm');
+      final messages = client.lastMessages!;
+      expect(messages.map((m) => m.role), ['system', 'user']);
+      expect(messages.first.content, 'Be brief.');
+    });
+
+    test('sends no system message for a blank prompt', () async {
+      client.events = [_finish];
+
+      await backend
+          .sendMessage(message: 'Hello', modelName: 'm', systemPrompt: '  ')
+          .toList();
+
+      expect(client.lastMessages!.map((m) => m.role), ['user']);
+    });
+
+    test('sends no user turn for an empty message', () async {
+      client.events = [_finish];
+
+      await backend.sendMessage(message: '', modelName: 'm').toList();
+
+      expect(client.lastMessages, isEmpty);
+    });
+
+    test('sends string arguments, a string content and tool_call_id', () async {
+      client.events = [_finish];
+      final history = [
+        domain.Message(role: .user, content: 'Fetch it'),
+        domain.Message(
+          role: .assistant,
+          content: '',
+          toolCalls: [
+            domain.ToolCall(
+              id: 'call_1',
+              name: 'web_fetch',
+              arguments: '{"url":"https://example.com"}',
+            ),
+          ],
+        ),
+        domain.Message(
+          role: .tool,
+          content: 'page',
+          toolResults: const [
+            domain.ToolResult(toolCallId: 'call_1', content: 'page'),
+          ],
+        ),
+      ];
+
+      await backend
+          .sendMessage(message: '', modelName: 'm', history: history)
+          .toList();
+
+      final json = [for (final m in client.lastMessages!) m.toJson()];
+      expect(json[1]['content'], '');
+      final calls = json[1]['tool_calls'] as List<dynamic>;
+      final call = calls.single as Map<String, dynamic>;
+      expect(call['id'], 'call_1');
+      final function = call['function'] as Map<String, dynamic>;
+      expect(function['name'], 'web_fetch');
+      expect(function['arguments'], isA<String>());
+      expect(function['arguments'], '{"url":"https://example.com"}');
+      expect(json[2]['role'], 'tool');
+      expect(json[2]['tool_call_id'], 'call_1');
+      expect(json[2]['content'], 'page');
+    });
+
+    test('advertises requested tools and none for a plain call', () async {
+      client.events = [_finish];
+
+      await backend.sendMessage(message: 'Hi', modelName: 'm').toList();
+      expect(client.lastTools, isNull);
+
+      await backend
+          .sendMessage(
+            message: 'Hi',
+            modelName: 'm',
+            tools: const [
+              domain.ToolSpec(
+                name: 'web_fetch',
+                description: 'Fetch a page',
+                parameters: {'type': 'object'},
+              ),
+            ],
+          )
+          .toList();
+      expect(client.lastTools!.single.function.name, 'web_fetch');
+      expect(client.lastTools!.single.function.parameters, {'type': 'object'});
+    });
+
+    test(
+      'yields assembled tool calls with their ids and string arguments',
+      () async {
+        client.events = [
+          const LmStudioChatEvent(
+            model: 'm',
+            toolCalls: [
+              ToolCallDto(
+                id: 'call_9',
+                function: ToolCallFunctionDto(
+                  name: 'web_fetch',
+                  arguments: '{"url":"https://example.com"}',
+                ),
+              ),
+            ],
+            finishReason: 'tool_calls',
+          ),
+        ];
+
+        final updates = await backend
+            .sendMessage(message: 'Hi', modelName: 'm')
+            .toList();
+
+        expect(updates.first.type, domain.ChatUpdateType.tool);
+        expect(updates.first.toolCallId, 'call_9');
+        expect(updates.first.toolName, 'web_fetch');
+        expect(updates.first.toolArguments, '{"url":"https://example.com"}');
+        expect(updates.last.type, domain.ChatUpdateType.complete);
+      },
+    );
+
+    test('mints a tool call id when the server sent none', () async {
+      client.events = [
+        const LmStudioChatEvent(
+          toolCalls: [
+            ToolCallDto(function: ToolCallFunctionDto(name: 'web_fetch')),
+          ],
+          finishReason: 'tool_calls',
+        ),
+      ];
+
+      final updates = await backend
+          .sendMessage(message: 'Hi', modelName: 'm')
+          .toList();
+
+      expect(updates.first.toolCallId, isNotEmpty);
+    });
+  });
+
+  group('ChatRepositoryImpl selected model with LmStudioChatBackend', () {
+    Future<ChatRepositoryImpl> repositoryFor(
+      String baseUrl,
+      SharedPreferences prefs,
+    ) async {
+      return ChatRepositoryImpl(
+        baseUrl: baseUrl,
+        prefs: prefs,
+        backend: backend,
+      );
+    }
+
+    test('isolates the selection by server URL', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final first = await repositoryFor('http://one:1234', prefs);
+      final second = await repositoryFor('http://two:1234', prefs);
+
+      await first.selectModel('model-a');
+
+      expect(await first.getSelectedModel(), 'model-a');
+      expect(await second.getSelectedModel(), isNull);
+
+      await second.selectModel('model-b');
+
+      expect(await first.getSelectedModel(), 'model-a');
+      expect(await second.getSelectedModel(), 'model-b');
+    });
+
+    test('writes the per-URL key and not the legacy key', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final repository = await repositoryFor('http://one:1234', prefs);
+
+      await repository.selectModel('model-a');
+
+      expect(prefs.getString('selected_model:http://one:1234'), 'model-a');
+      expect(prefs.containsKey('selected_model'), isFalse);
+    });
+
+    test('falls back to the legacy key and never rewrites it', () async {
+      SharedPreferences.setMockInitialValues({'selected_model': 'old-model'});
+      final prefs = await SharedPreferences.getInstance();
+      final first = await repositoryFor('http://one:1234', prefs);
+      final second = await repositoryFor('http://two:1234', prefs);
+
+      expect(await first.getSelectedModel(), 'old-model');
+
+      await first.selectModel('model-a');
+
+      expect(await first.getSelectedModel(), 'model-a');
+      expect(await second.getSelectedModel(), 'old-model');
+      expect(prefs.getString('selected_model'), 'old-model');
+    });
+  });
+}

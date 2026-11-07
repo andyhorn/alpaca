@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:models_domain/models_domain.dart';
-import 'package:ollama_client/ollama_client.dart';
 import 'package:patch/patch.dart';
+import 'package:utils/utils.dart';
 
 import 'models_event.dart';
 import 'models_state.dart';
@@ -16,17 +16,27 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
     required this.listModels,
     required this.pullModel,
     required this.deleteModel,
-  }) : super(const ModelsState()) {
+    required this.loadModel,
+    required this.unloadModel,
+    required this.changeModelContext,
+    required ModelCapabilities capabilities,
+  }) : super(ModelsState(capabilities: capabilities)) {
     on<ModelsLoadRequested>(_onLoadRequested);
     on<ModelsSearchChanged>(_onSearchChanged);
     on<PullRequested>(_onPullRequested);
     on<PullCancelled>(_onPullCancelled);
     on<ModelDeleteConfirmed>(_onDeleteConfirmed);
+    on<ModelLoadRequested>(_onModelLoadRequested);
+    on<ModelUnloadRequested>(_onModelUnloadRequested);
+    on<ModelContextChangeRequested>(_onContextChangeRequested);
   }
 
   final ListModels listModels;
   final PullModel pullModel;
   final DeleteModel deleteModel;
+  final LoadModel loadModel;
+  final UnloadModel unloadModel;
+  final ChangeModelContext changeModelContext;
 
   /// Subscription for the in-flight pull. Cancelling it aborts the download
   /// and releases the HTTP connection (D3).
@@ -46,15 +56,15 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
       emit(state.copyWith(isLoading: false, models: models));
     } catch (error) {
       emit(
-        state.copyWith(isLoading: false, error: Value(_describe(error))),
+        state.copyWith(
+          isLoading: false,
+          error: Value(describeBackendError(error)),
+        ),
       );
     }
   }
 
-  void _onSearchChanged(
-    ModelsSearchChanged event,
-    Emitter<ModelsState> emit,
-  ) {
+  void _onSearchChanged(ModelsSearchChanged event, Emitter<ModelsState> emit) {
     emit(state.copyWith(query: event.query));
   }
 
@@ -94,7 +104,7 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
         emit(
           state.copyWith(
             activePull: const Value(null),
-            error: Value(_describe(error)),
+            error: Value(describeBackendError(error)),
           ),
         );
       },
@@ -148,34 +158,121 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
       emit(
         state.copyWith(
           deletingModel: const Value(null),
-          error: Value(_describe(error)),
+          error: Value(describeBackendError(error)),
         ),
       );
     }
+  }
+
+  Future<void> _onModelLoadRequested(
+    ModelLoadRequested event,
+    Emitter<ModelsState> emit,
+  ) {
+    return _runLoadAction(
+      key: event.modelName,
+      requested: (event.modelName, event.contextLength),
+      emit: emit,
+      skipReason: (models) {
+        final isLoaded = models.any(
+          (model) =>
+              model.name == event.modelName && model.instances.isNotEmpty,
+        );
+        return isLoaded ? '${event.modelName} is already loaded.' : null;
+      },
+      action: () => loadModel(event.modelName, event.contextLength),
+    );
+  }
+
+  Future<void> _onModelUnloadRequested(
+    ModelUnloadRequested event,
+    Emitter<ModelsState> emit,
+  ) {
+    return _runLoadAction(
+      key: event.instanceId,
+      emit: emit,
+      skipReason: (models) => _missingInstance(models, event.instanceId),
+      action: () => unloadModel(event.instanceId),
+    );
+  }
+
+  Future<void> _onContextChangeRequested(
+    ModelContextChangeRequested event,
+    Emitter<ModelsState> emit,
+  ) {
+    return _runLoadAction(
+      key: event.instanceId,
+      requested: (event.modelName, event.contextLength),
+      emit: emit,
+      skipReason: (models) => _missingInstance(models, event.instanceId),
+      action: () => changeModelContext(
+        name: event.modelName,
+        instanceId: event.instanceId,
+        contextLength: event.contextLength,
+      ),
+    );
+  }
+
+  String? _missingInstance(List<OllamaModel> models, String instanceId) {
+    final exists = models.any(
+      (model) => model.instances.any((instance) => instance.id == instanceId),
+    );
+    return exists ? null : '$instanceId is no longer loaded.';
+  }
+
+  /// Runs a load, unload or context change for [key]. The list is refreshed
+  /// before, and the action is skipped with the message from [skipReason]
+  /// when the fresh list shows it no longer applies, such as a load that
+  /// finished after the client timed out. The list is refreshed again after,
+  /// so the screen shows what the server really holds even when the action
+  /// failed.
+  Future<void> _runLoadAction({
+    required String key,
+    required Emitter<ModelsState> emit,
+    required String? Function(List<OllamaModel> models) skipReason,
+    required Future<Object?> Function() action,
+    (String modelName, int contextLength)? requested,
+  }) async {
+    if (!state.capabilities.canManageLoad || state.isBusy(key)) return;
+
+    emit(
+      state.copyWith(
+        busy: {...state.busy, key},
+        error: const Value(null),
+        requestedContext: switch (requested) {
+          (final modelName, final length) => {
+            ...state.requestedContext,
+            modelName: length,
+          },
+          null => state.requestedContext,
+        },
+      ),
+    );
+    String? error;
+    try {
+      await _refresh(emit);
+      error = skipReason(state.models);
+      if (error == null) await action();
+    } catch (caught) {
+      error = describeBackendError(caught);
+    }
+    try {
+      await _refresh(emit);
+    } catch (caught) {
+      error ??= describeBackendError(caught);
+    }
+    emit(
+      state.copyWith(busy: {...state.busy}..remove(key), error: Value(error)),
+    );
+  }
+
+  Future<void> _refresh(Emitter<ModelsState> emit) async {
+    final models = await listModels();
+    emit(state.copyWith(models: models));
   }
 
   @override
   Future<void> close() {
     _pullSubscription?.cancel();
     return super.close();
-  }
-
-  /// Maps failures to what the user should do about them. Server-provided
-  /// API errors are shown as-is: they are usually actionable ("model 'x' not
-  /// found, try pulling it first").
-  static String _describe(Object error) {
-    if (error is OllamaNetworkException) {
-      return 'Could not reach the Ollama server. Check that it is running '
-          'and that the server URL in settings is correct.';
-    }
-    if (error is OllamaApiException) {
-      final detail = error.message.trim();
-      return detail.isNotEmpty ? detail : 'The server returned an error.';
-    }
-    if (error is TimeoutException) {
-      return 'The server took too long to respond.';
-    }
-    final message = error.toString().trim();
-    return message.isEmpty ? 'Something went wrong.' : message;
   }
 }

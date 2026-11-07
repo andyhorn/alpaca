@@ -13,12 +13,14 @@ dependencies:
   patch: ^1.0.1
   models_domain:
     path: ../models_domain
-  ollama_client:
-    path: ../../../shared/ollama_client
+  utils:
+    path: ../../../shared/utils
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  ollama_client:
+    path: ../../../shared/ollama_client
   flutter_lints: ^5.0.0
 
 flutter:

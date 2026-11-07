@@ -44,22 +44,53 @@ class ModelDetails {
   }
 }
 
+/// A loaded copy of a model, with the context length it was loaded with.
+@JsonSerializable()
+class ModelInstance {
+  final String id;
+  final int? contextLength;
+
+  const ModelInstance({required this.id, this.contextLength});
+
+  factory ModelInstance.fromJson(Map<String, dynamic> json) =>
+      _$ModelInstanceFromJson(json);
+  Map<String, dynamic> toJson() => _$ModelInstanceToJson(this);
+
+  @override
+  bool operator ==(Object other) =>
+      other is ModelInstance &&
+      other.id == id &&
+      other.contextLength == contextLength;
+
+  @override
+  int get hashCode => Object.hash(id, contextLength);
+}
+
 @JsonSerializable()
 class OllamaModel {
   final String name;
   final String model;
-  final DateTime modifiedAt;
+  final DateTime? modifiedAt;
   final int size;
-  final String digest;
+  final String? digest;
   final ModelDetails? details;
+
+  /// The loaded instances of this model. Empty when it is not loaded, and
+  /// always empty on backends that do not report loading.
+  final List<ModelInstance> instances;
+
+  /// The largest context length the model supports, when the backend says.
+  final int? maxContextLength;
 
   const OllamaModel({
     required this.name,
     required this.model,
-    required this.modifiedAt,
+    this.modifiedAt,
     required this.size,
-    required this.digest,
+    this.digest,
     this.details,
+    this.instances = const [],
+    this.maxContextLength,
   });
 
   factory OllamaModel.fromJson(Map<String, dynamic> json) =>
@@ -69,18 +100,22 @@ class OllamaModel {
   OllamaModel copyWith({
     String? name,
     String? model,
-    DateTime? modifiedAt,
+    Patch<DateTime?> modifiedAt = const Unchanged(),
     int? size,
-    String? digest,
+    Patch<String?> digest = const Unchanged(),
     Patch<ModelDetails?> details = const Unchanged(),
+    List<ModelInstance>? instances,
+    Patch<int?> maxContextLength = const Unchanged(),
   }) {
     return OllamaModel(
       name: name ?? this.name,
       model: model ?? this.model,
-      modifiedAt: modifiedAt ?? this.modifiedAt,
+      modifiedAt: modifiedAt.resolve(this.modifiedAt),
       size: size ?? this.size,
-      digest: digest ?? this.digest,
+      digest: digest.resolve(this.digest),
       details: details.resolve(this.details),
+      instances: instances ?? this.instances,
+      maxContextLength: maxContextLength.resolve(this.maxContextLength),
     );
   }
 }
