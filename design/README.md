@@ -61,3 +61,14 @@ None yet (D8: record each deviation from the Penpot structure here, with its rea
 - `Components (Dark)` (`50-dark-and-labels.js`): at (5000, 3000), right of the foundations row; a Dark-mode column board (`spacing/xxl` padding and gap, `color/background`) of five `row` frames of instances in the dump's order (every variant the dump shows, 53 instances). 4164 x 1452 (baseline 4164 x 1404 plus 48 px, cause not investigated).
 - Cover (`60-cover.js`): at (3400, 0), 1280 x 720, built from tokens exactly as the dump (eyebrow, title, subtitle, five brand swatches, four facts).
 - Section labels: stable 0.16.0 has `figma.createSection()`, and the build uses it, but as header strips only (320 x 40, no fill, named `Section: <label>` as in the dump); boards are not moved into them, because re-parenting would hide them from `find()` and make re-runs duplicate boards. The dump's two pages are remapped onto the one page: `Icons` (0, -50), `Components` (0, 270), `Foundations` (0, 2950), `Components (dark)` (5000, 2950); screen rows at x -340 beside Tier 1 (`Home and chat sessions` y 5260, `Chat` 6160, `Models` 7060, `Servers` 7960, `Dialogs` 8860); `Light` (40, 9600) and `Dark` (480, 9600) above the Tier 2 grid. The Tier 1 area has no Light/Dark header (its columns are not light/dark pure) and the Tier 2 screen rows are not labelled.
+
+## Phase 3 results (2026-11-07)
+
+Built from clean into `design/out/alpaca.fig` (untracked until cutover).
+
+- Audit: 70 boards, 0 failures. `file-check`: 0 failures. `parity.py`: 0 mismatches. `./scripts/verify.sh`: exit 0 (15 packages, analyze clean, all tests pass).
+- Dark clones: all 17 compared side by side with the Penpot dark baselines. One real defect found and fixed: `Chat (empty) (Dark)` lost its swapped icon on save (now rebuilt like the other Empty state clones).
+- Tokens export: `openpencil tokens design/out/alpaca.fig --format dtcg --out design/out/tokens` wrote Border, Color (`Light` and `Dark` files), Radius, Spacing, Typography and a resolver; `--json` reports `issues: []`.
+- Lint (report only, strict): 82 `color-contrast` errors, 14 `touch-target-size`, 295 `no-default-names`, 110 `effect-style-required` (no effect styles on stable), 18 `no-detached-instances`, 10 `pixel-perfect`, 2 `prefer-auto-layout`, 1 `consistent-radius`. Accessibility preset: the same 82 contrast and 14 touch-target errors. Contrast failures are mostly 4.00:1 and 3.84:1 (secondary and tertiary text on tinted surfaces), inherited from the Dart palette, not introduced by the build.
+- `openpencil analyze` runs (colors, typography, spacing) give usage histograms only.
+- Not run: WP3.4 desktop open check (`get_font_status` needs the OpenPencil MCP, not connected here); the emoji tool-call render check; the contact sheet review by the user (Gate G3).

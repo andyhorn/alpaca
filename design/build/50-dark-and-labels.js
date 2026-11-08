@@ -75,6 +75,7 @@ function restoreDisabledSend(clone) {
 
 // The same save-time loss hits the icon swapped inside the Empty state of these screens, so the clone gets a fresh Empty state (as swapIcon in 41-screens-tier2.js does).
 const FRESH_EMPTY_ICON_SCREENS = {
+  'Chat (empty)': 'chat_bubble_outline',
   'Chat (no models)': 'dns_outlined',
   'Models (empty)': 'dns_outlined',
   'Servers (empty)': 'dns_outlined',
