@@ -1,5 +1,7 @@
 # Alpaca design system (OpenPencil)
 
+This is the project's design file (user ruling, 2026-11-07). The Penpot file is retired; `design/ref/` keeps its dumps only as the audit baseline.
+
 Plan: `docs/alignment/2026-11-07-chore-openpencil-migration.md`. Spike results: `SPIKES.md`.
 
 ## Pinned versions
