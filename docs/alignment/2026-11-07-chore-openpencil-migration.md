@@ -1,7 +1,17 @@
 # Migrate the Alpaca design system from Penpot to OpenPencil
 
-Status: draft v5 (stable 0.16.0 amendments, section 2a). Stress-tested (Appendix C), graded (Appendix D), and updated with the user's decisions of 2026-11-07 (section 1) and the native-first rule (D8, section 4a). Date: 2026-11-07. Branch: `main`.
+Status: COMPLETE on 2026-11-07 (Tier 1, Tier 2, Phase 3 and Phase 4 done; Tier 3 not started; see "Outcome" below). 
+
+History: draft v5 (stable 0.16.0 amendments, section 2a). Stress-tested (Appendix C), graded (Appendix D), and updated with the user's decisions of 2026-11-07 (section 1) and the native-first rule (D8, section 4a). Date: 2026-11-07. Branch: `main`.
 Owner: Andrew. Executor: a fresh Claude Code session plus scoped sub-agents.
+
+## Outcome (2026-11-07)
+
+- Built: 117 variables in 5 collections, 33 icons (the plan's 29 plus the 4 Flutter icons the Penpot design lacked), 30 components, 4 foundations boards, 17 light screens and 17 dark clones, `Components (Dark)`, the cover and section labels. Source is `design/build/*.js`; `design/out/alpaca.fig` is the generated snapshot. How to use it: `docs/design-system/OPENPENCIL_IMPLEMENTATION.md`; deviations, accepted visual differences and Phase 3 results: `design/README.md`.
+- Verified on the final build: audit 0 failures on all 70 audited boards (icon components are not audited), `file-check` 0 failures, `parity.py` 0 mismatches, `./scripts/verify.sh` exit 0 (re-run after the icon rebuild: 15 packages, analyze clean, all tests pass). Gate G3 (contact sheet) accepted by the user.
+- Decisions made along the way: stay on stable 0.16.0 (so no text or effect styles, N4 and N7 dropped); stroke weight bound to a `Border` width token; dark mode as variable modes (D2).
+- D5 resolved: the user ruled the Penpot file no longer relevant and OpenPencil is the design file. Penpot was only read, apart from one export setting added to a board while diagnosing the exporter and reverted (`exports=[]`).
+- Not done: WP0.1's push delivery test (no Remote Control in this session; questions were asked in chat instead). Tier 3 (WP5.1 behaviours and Preview) is optional and not started.
 
 Out of scope: Flutter changes. `shared/ui_kit` is already verified against the design tokens and stays untouched except for the read-only parity check in WP3.3.
 

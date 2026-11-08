@@ -33,7 +33,7 @@ Contains:
 Describes the generated design file `design/out/alpaca.fig`:
 1. Build scripts in `design/build/` (tokens, icons, components, foundations boards, screens, dark clones, cover)
 2. Verify scripts in `design/verify/` (file check, binding audit, Dart parity, negative tests)
-3. Structure: variable collections (Color with Light and Dark modes, Spacing, Radius, Typography, Border), 29 icons, 30 components, 17 screens and 17 dark clones
+3. Structure: variable collections (Color with Light and Dark modes, Spacing, Radius, Typography, Border), 33 icons, 30 components, 17 screens and 17 dark clones
 4. Dark mode through an explicit `Dark` mode on the clone root
 5. The stable 0.16.0 API traps and how to change a token
 
@@ -262,8 +262,8 @@ The build covers:
 ## Accessibility
 
 The design system includes:
-- **Color Contrast**: All text meets WCAG AA (4.5:1 for body, 3:1 for large text)
-- **Touch Targets**: Minimum 44px x 44px for all interactive elements
+- **Color Contrast**: Targets WCAG AA (4.5:1 for body, 3:1 for large text). Known failures (light `textTertiary`, dark `onPrimary` on `primary`) are listed in `DESIGN_SYSTEM.md` section 9.1
+- **Touch Targets**: Target 44px x 44px for interactive elements. Known shortfalls (40px icon buttons, close and card action icons, chips) are listed by the lint results in `design/README.md`
 - **Keyboard Navigation**: Focus states defined for all interactive components
 - **Reduced Motion**: Support for users who prefer reduced motion
 

@@ -1,5 +1,7 @@
 # WP1.4 progress
 
+Historical: the Penpot extraction log from Phase 1. The Penpot file is retired (2026-11-07); these dumps remain as the audit baseline.
+
 Dumped 2026-11-07 from Penpot file 'Alpaca Design System' (read-only). Files: `design/ref/boards/<page>__<board>.json` plus `_labels.json`.
 
 ## Counts
