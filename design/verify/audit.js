@@ -2,12 +2,14 @@
 // `const TOKENS`, `const DUMPS` and optionally `const ONLY = [...]`.
 (() => {
   const only = typeof ONLY === 'undefined' ? [] : ONLY;
+  const overrideList = typeof OVERRIDES === 'undefined' ? [] : OVERRIDES.overrides;
+  const wrapperList = typeof OVERRIDES === 'undefined' ? [] : (OVERRIDES.hitWrappers || []);
   const g = figma.graph;
   const failures = [];
-  const info = { unmatchedBoards: [], missingBoards: [] };
+  const info = { unmatchedBoards: [], missingBoards: [], overrides: [], hitWrappers: [] };
   const counts = {
     boardsAudited: 0, nodesChecked: 0, bindingsChecked: 0, literalChecks: 0,
-    dumpNodesUnmatched: 0, boardsUnmatched: 0, failures: 0,
+    dumpNodesUnmatched: 0, boardsUnmatched: 0, overridesListed: overrideList.length, hitWrappersListed: wrapperList.length, hitWrappersApplied: 0, overridesApplied: 0, failures: 0,
   };
   const fail = (path, msg) => failures.push(`${path}: ${msg}`);
 
@@ -94,10 +96,36 @@
     borderRadiusBottomRight: 'bottomRightRadius', borderRadiusBottomLeft: 'bottomLeftRadius',
   };
 
+  const overrideKeys = ['board', 'path', 'dumpToken', 'expectedToken', 'reason'];
+  const overrideHits = overrideList.map(() => 0);
+  const overrideValid = overrideList.map(() => true);
+  overrideList.forEach((o, i) => {
+    const bad = overrideKeys.filter((k) => typeof o[k] !== 'string' || !o[k]);
+    const extra = Object.keys(o).filter((k) => !overrideKeys.includes(k));
+    if (bad.length || extra.length) {
+      overrideValid[i] = false;
+      fail(`overrides[${i}]`, `malformed entry (missing or empty: ${bad.join(', ') || 'none'}; unknown keys: ${extra.join(', ') || 'none'})`);
+    }
+  });
+
+  // Exact match on board, full audit path and the dump's own token; the binding is then
+  // checked against expectedToken, so literal and Dark-mode checks still apply.
+  const expectedFor = (path, dumpToken) => {
+    const board = path.split('/')[0];
+    const i = overrideList.findIndex((o, k) => overrideValid[k] && o.board === board && o.path === path && o.dumpToken === dumpToken);
+    if (i < 0) return dumpToken;
+    overrideHits[i]++;
+    counts.overridesApplied++;
+    return overrideList[i].expectedToken;
+  };
+
   const checkDumpTokens = (path, dump, node) => {
     const tokens = dump.tokens || {};
     const dark = (t) => t.startsWith('colorDark.');
-    if (tokens.fill) checkBinding(path, node, 'fills/0/color', tokenToVariable(tokens.fill), dark(tokens.fill));
+    if (tokens.fill) {
+      const want = expectedFor(path, tokens.fill);
+      checkBinding(path, node, 'fills/0/color', tokenToVariable(want), dark(want));
+    }
     if (tokens.strokeColor) {
       checkBinding(path, node, 'strokes/0/color', tokenToVariable(tokens.strokeColor), dark(tokens.strokeColor));
     }
@@ -175,6 +203,35 @@
     return propOrder.map((p) => `${p}=${dump.variantProps[p]}`).join(', ');
   };
 
+  const wrapperKeys = ['path', 'reason'];
+  const wrapperHits = wrapperList.map(() => 0);
+  const wrapperValid = wrapperList.map(() => true);
+  wrapperList.forEach((w, i) => {
+    const bad = wrapperKeys.filter((k) => typeof w[k] !== 'string' || !w[k]);
+    const extra = Object.keys(w).filter((k) => !wrapperKeys.includes(k));
+    if (bad.length || extra.length) {
+      wrapperValid[i] = false;
+      fail(`hitWrappers[${i}]`, `malformed entry (missing or empty: ${bad.join(', ') || 'none'}; unknown keys: ${extra.join(', ') || 'none'})`);
+    }
+  });
+
+  // A listed wrapper is a transparent touch-target frame the dump does not have. It is
+  // looked through only if it is a FRAME with no visible fill, stroke or effect and one child.
+  const expandWrappers = (path, fileKids) => fileKids.flatMap((k) => {
+    const wrapperPath = `${path}/${k.name}`;
+    const i = wrapperList.findIndex((w, j) => wrapperValid[j] && w.path === wrapperPath);
+    if (i < 0) return [k];
+    const kids = kidsOf(k.id);
+    const visible = (list) => (list || []).some((x) => x.visible !== false);
+    if (k.type !== 'FRAME' || visible(k.fills) || visible(k.strokes) || visible(k.effects) || kids.length !== 1) {
+      fail(wrapperPath, 'listed hit wrapper is not a transparent single-child frame');
+      return [k];
+    }
+    wrapperHits[i]++;
+    counts.hitWrappersApplied++;
+    return kids;
+  });
+
   const matchChildren = (dumpKids, fileKids, propOrder) => {
     const used = new Set();
     return dumpKids.map((d) => {
@@ -190,7 +247,7 @@
     checkDumpTokens(path, dump, node);
     const dumpKids = dump.children || [];
     const order = dump.isVariantContainer ? dump.variantProperties : propOrder;
-    for (const [d, f] of matchChildren(dumpKids, kidsOf(node.id), order || [])) {
+    for (const [d, f] of matchChildren(dumpKids, expandWrappers(path, kidsOf(node.id)), order || [])) {
       if (f) walkMatched(`${path}/${f.name}`, d, f, order);
       else counts.dumpNodesUnmatched += 1 + countDump(d);
     }
@@ -296,6 +353,16 @@
     info.unmatchedBoards = boards.filter((b) => !only.includes(b.name)).map((b) => b.name);
   }
   counts.boardsUnmatched = info.unmatchedBoards.length;
+  info.overrides = overrideList.map((o, i) => ({ ...o, hits: overrideHits[i] }));
+  info.hitWrappers = wrapperList.map((w, i) => ({ ...w, hits: wrapperHits[i] }));
+  if (!only.length) {
+    wrapperList.forEach((w, i) => {
+      if (wrapperValid[i] && wrapperHits[i] === 0) fail(`hitWrappers[${i}]`, `hit wrapper unused (${w.path})`);
+    });
+    overrideList.forEach((o, i) => {
+      if (overrideHits[i] === 0) fail(`overrides[${i}]`, `override unused (${o.board}: ${o.path}, ${o.dumpToken} -> ${o.expectedToken})`);
+    });
+  }
   if (counts.boardsAudited === 0) fail('audit', 'no board was audited (nothing in the file matches DUMPS or ONLY)');
   counts.failures = failures.length;
   return { failures, counts, info };

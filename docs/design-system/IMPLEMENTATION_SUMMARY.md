@@ -262,8 +262,8 @@ The build covers:
 ## Accessibility
 
 The design system includes:
-- **Color Contrast**: Targets WCAG AA (4.5:1 for body, 3:1 for large text). Known failures (light `textTertiary`, dark `onPrimary` on `primary`) are listed in `DESIGN_SYSTEM.md` section 9.1
-- **Touch Targets**: Target 44px x 44px for interactive elements. Known shortfalls (40px icon buttons, close and card action icons, chips) are listed by the lint results in `design/README.md`
+- **Color Contrast**: WCAG AA (4.5:1 for body, 3:1 for large text), asserted for the text and primary pairs by `shared/ui_kit/test/contrast_test.dart`; remaining gaps are listed in `DESIGN_SYSTEM.md` section 9.1
+- **Touch Targets**: 44px x 44px minimum for interactive elements (icon buttons keep a 48px hit area in the Flutter theme); the design file's remaining lint hits are listed in `design/README.md`
 - **Keyboard Navigation**: Focus states defined for all interactive components
 - **Reduced Motion**: Support for users who prefer reduced motion
 

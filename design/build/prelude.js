@@ -54,6 +54,7 @@ const FIGTREE = 'Figtree';
 const WEIGHT_STYLE = { 400: 'Regular', 500: 'Medium', 700: 'Bold' };
 const MODE_COLLECTION = 'Color';
 const ICON_FILL = 'color/textTertiary';
+const TOUCH_TARGET = 48;
 const ICON_PREFIX = 'Icon/';
 const DEFAULT_STROKE_WEIGHT = 'border/width';
 // Design-only tokens: the Flutter theme hard-codes 1 and 2 px outlines, so tokens.json has no entry for them.

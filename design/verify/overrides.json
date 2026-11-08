@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "overrides": [
+    {
+      "board": "Text Field",
+      "path": "Text Field/Placeholder",
+      "dumpToken": "color.textMuted",
+      "expectedToken": "color.textTertiary",
+      "reason": "Flutter hints use textTertiary (user ruling 2026-11-07); textMuted is for disabled text only. The Penpot dump predates the ruling."
+    },
+    {
+      "board": "Components (Dark)",
+      "path": "Components (Dark)/row/Text Field/Placeholder",
+      "dumpToken": "colorDark.textMuted",
+      "expectedToken": "colorDark.textTertiary",
+      "reason": "Same ruling as Text Field, Dark mode instance."
+    },
+    {
+      "board": "Search Bar",
+      "path": "Search Bar/Placeholder",
+      "dumpToken": "color.textTertiary",
+      "expectedToken": "color.textSecondary",
+      "reason": "Flutter's hint colour on the surfaceVariant search bar is onSurfaceVariant, darker than textTertiary (4.08:1 on surfaceVariant, below 4.5)."
+    },
+    {
+      "board": "Components (Dark)",
+      "path": "Components (Dark)/row/Search Bar/Placeholder",
+      "dumpToken": "colorDark.textTertiary",
+      "expectedToken": "colorDark.textSecondary",
+      "reason": "Same as Search Bar; dark textTertiary is 4.13:1 on dark surfaceVariant, textSecondary is 4.94:1."
+    }
+  ],
+  "hitWrappers": [
+    {
+      "path": "Banner/Kind=Error/Close button",
+      "reason": "Banner dismiss is a 48x48 IconButton in Flutter; the wrapper models its hit area around the 20 px glyph (transparent frame, one child)."
+    },
+    {
+      "path": "Banner/Kind=Info/Close button",
+      "reason": "Banner dismiss is a 48x48 IconButton in Flutter; the wrapper models its hit area around the 20 px glyph (transparent frame, one child)."
+    },
+    {
+      "path": "Chat (no models)/Banner/Close button",
+      "reason": "Banner dismiss is a 48x48 IconButton in Flutter; the wrapper models its hit area around the 20 px glyph (transparent frame, one child)."
+    },
+    {
+      "path": "Chat sessions (error)/Banner/Close button",
+      "reason": "Banner dismiss is a 48x48 IconButton in Flutter; the wrapper models its hit area around the 20 px glyph (transparent frame, one child)."
+    },
+    {
+      "path": "Chat (no models) (Dark)/Banner/Close button",
+      "reason": "Banner dismiss is a 48x48 IconButton in Flutter; the wrapper models its hit area around the 20 px glyph (transparent frame, one child)."
+    },
+    {
+      "path": "Chat sessions (error) (Dark)/Banner/Close button",
+      "reason": "Banner dismiss is a 48x48 IconButton in Flutter; the wrapper models its hit area around the 20 px glyph (transparent frame, one child)."
+    },
+    {
+      "path": "Components (Dark)/row/Banner/Close button",
+      "reason": "Banner dismiss is a 48x48 IconButton in Flutter; the wrapper models its hit area around the 20 px glyph (transparent frame, one child)."
+    }
+  ]
+}

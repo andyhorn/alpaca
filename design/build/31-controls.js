@@ -87,7 +87,16 @@ async function bannerVariant(kind, spec) {
     const labelKey = Object.keys(retry.componentProperties).find((k) => k.startsWith('Label#'));
     retry.setProperties({ [labelKey]: 'Retry' });
   }
-  iconInstance({ parent: banner, icon: 'close', size: 20, fill: spec.onFill, name: 'ic_close' });
+  const closeButton = frame({
+    parent: banner,
+    name: 'Close button',
+    layout: 'H',
+    align: { main: 'MAX', cross: 'CENTER' },
+    width: TOUCH_TARGET,
+    height: TOUCH_TARGET,
+    sizing: { h: 'FIXED', v: 'FIXED' },
+  });
+  iconInstance({ parent: closeButton, icon: 'close', size: 20, fill: spec.onFill, name: 'ic_close' });
 
   const component = figma.createComponentFromNode(banner);
   textProp(component, part(component, 'Message'), 'Message', spec.message);
@@ -224,7 +233,7 @@ if (!find('Text Field')) {
     name: 'Placeholder',
     chars: 'Enter text...',
     style: 'text/bodyMedium',
-    fill: 'color/textMuted',
+    fill: 'color/textTertiary',
   });
   const component = figma.createComponentFromNode(field);
   textProp(component, part(component, 'Placeholder'), 'Placeholder', 'Enter text...');
@@ -259,7 +268,7 @@ if (!find('Search Bar')) {
     name: 'Placeholder',
     chars: 'Search...',
     style: 'text/bodyMedium',
-    fill: 'color/textTertiary',
+    fill: 'color/textSecondary',
   });
   const component = figma.createComponentFromNode(bar);
   textProp(component, part(component, 'Placeholder'), 'Placeholder', 'Search...');

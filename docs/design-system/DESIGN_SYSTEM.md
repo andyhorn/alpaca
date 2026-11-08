@@ -17,7 +17,7 @@ This document defines the comprehensive design system for the Alpaca Ollama Clie
 |-------|-------------|-----------|-------|
 | `color.primary` | `#6B4F36` | `#9E7F62` | Primary brand color, buttons, accents |
 | `color.primaryContainer` | `#E8D5C4` | `#4A3424` | Primary containers, surfaces |
-| `color.onPrimary` | `#FFFFFF` | `#FFFFFF` | Text/icons on primary |
+| `color.onPrimary` | `#FFFFFF` | `#1A120D` | Text/icons on primary (dark text on the lighter dark primary for AA) |
 | `color.onPrimaryContainer` | `#2B180C` | `#E8D5C4` | Text/icons on primary container |
 
 #### Secondary Colors
@@ -52,7 +52,7 @@ This document defines the comprehensive design system for the Alpaca Ollama Clie
 |-------|-------------|-----------|-------|
 | `color.textPrimary` | `#1F1F1F` | `#E8D5C4` | Primary text (body, headings) |
 | `color.textSecondary` | `#4A4A4A` | `#C8B8A8` | Secondary text (subtitles, captions) |
-| `color.textTertiary` | `#7C7C7C` | `#A69686` | Tertiary text (hints, placeholders) |
+| `color.textTertiary` | `#6B6B6B` | `#B8A898` | Tertiary text (hints, placeholders) |
 | `color.textMuted` | `#A0A0A0` | `#847464` | Muted text (disabled, labels) |
 | `color.border` | `#E8E0D8` | `#4C443D` | Borders, dividers |
 | `color.borderStrong` | `#4A4A4A` | `#7C6C5C` | Strong borders |
@@ -398,7 +398,7 @@ Weights: `displayLarge` to `headlineSmall` and `titleLarge` use 700; `titleMediu
 - Radius: `radius.sm2` (8px)
 - Padding: `spacing.md` (12px) horizontal, `spacing.sm` (8px) vertical
 - Typography: `text.bodyMedium` (16px)
-- Placeholder: `color.textMuted`
+- Placeholder: `color.textTertiary` (`color.textSecondary` in the Search Bar, which sits on `color.surfaceVariant`)
 - States:
   - Default: As above
   - Focus: Border 2px `color.primary`, no background change
@@ -692,21 +692,21 @@ Weights: `displayLarge` to `headlineSmall` and `titleLarge` use 700; `titleMediu
 - UI Components: 3:1 (WCAG AA)
 - Target: 7:1 (WCAG AAA) where possible
 
-**Contrast Pairs** (measured from `design/ref/tokens.json`, WCAG relative luminance, on `color.surface`):
+**Contrast Pairs** (measured from `design/ref/tokens.json`, WCAG relative luminance, on `color.surface`; asserted by `shared/ui_kit/test/contrast_test.dart`):
 
 | Pair | Light | Dark | AA body text (4.5:1) |
 |------|-------|------|----------------------|
 | `color.textPrimary` | 15.18:1 | 12.98:1 | pass |
 | `color.textSecondary` | 8.16:1 | 9.57:1 | pass |
-| `color.textTertiary` | 3.84:1 | 6.45:1 | **light fails** |
-| `color.textMuted` | 2.41:1 | 4.10:1 | fails (disabled and hint use only) |
-| `color.onPrimary` on `color.primary` | 7.51:1 | 3.71:1 | **dark fails** |
+| `color.textTertiary` | 4.91:1 | 8.00:1 | pass |
+| `color.textMuted` | 2.41:1 | 4.10:1 | fails: disabled text only, never hints or placeholders |
+| `color.onPrimary` on `color.primary` | 7.51:1 | 4.99:1 | pass |
 
-Known failures (open, not fixed because they change the shipped palette):
-- Light `color.textTertiary` (`#7C7C7C`) is 3.84:1 on `color.surface`, 4.00:1 on `color.background` and 2.93:1 on `color.primaryContainer`. It carries URLs, meta lines, placeholders and subtitles. `#6B6B6B` would give 4.91:1 on `color.surface`.
-- Dark `color.textTertiary` is 4.05:1 on `color.primaryContainer` and 3.39:1 on `color.surfaceContainer`.
-- Dark `color.onPrimary` on `color.primary` is 3.71:1 (buttons).
-- The design file's lint run reports the same failures (`openpencil lint design/out/alpaca.fig --preset accessibility`; results in `design/README.md`). About 60 of its 82 contrast hits are the `Colors` and `Typography` specimen labels on `Colors`, `Colors (Dark)` and `Typography`; on the light boards they put `textTertiary` on `color.background` (the same 4.00:1 failure as above).
+Remaining known gaps:
+- Dark `color.textTertiary` is 4.21:1 on `color.surfaceContainer` (`#5C3D2C`); the Flutter app does not put it there and the design file's lint finds no hit, so it is not asserted.
+- Light `color.textTertiary` is 4.08:1 on `color.surfaceVariant`, so placeholders on `surfaceVariant` (the Search Bar) use `color.textSecondary` (6.79:1 light, 4.94:1 dark).
+- `color.textMuted` is for disabled content, which WCAG exempts.
+- The design file's accessibility lint (`openpencil lint design/out/alpaca.fig --preset accessibility`) reports no `color-contrast` findings; results are in `design/README.md`.
 
 ### 9.2 Touch Targets
 
@@ -715,6 +715,8 @@ Known failures (open, not fixed because they change the shipped palette):
 - Icon buttons: 44px x 44px (icon can be smaller, but touch area must be 44px)
 - List items: 44px height minimum
 - Buttons: 44px height minimum
+
+In the Flutter theme `IconButton` keeps a 40px visual size with a 48px hit area (`tapTargetSize: padded`), text and filled buttons have a 48px minimum, and the Thought process toggle is at least 44px tall. The design file models the 48px hit area on the Server card and Model card actions and the Banner close button; the remaining lint hits are listed in `design/README.md`.
 
 **Spacing:**
 - Touch targets must have at least 8px spacing between them

@@ -293,6 +293,8 @@ async function serverCardVariant(active, status) {
     sizing: { h: 'HUG', v: 'HUG' },
   });
   iconRow(actions, ['refresh', 'chat_outlined', 'edit_outlined', 'delete_outline'], 20, 'color/textSecondary');
+  actions.layoutSizingVertical = 'FIXED';
+  actions.resize(actions.width, TOUCH_TARGET);
 
   const component = figma.createComponentFromNode(card);
   const infoPart = partOf(component, 'info');
@@ -345,6 +347,13 @@ async function modelCardVariant(loaded) {
     instanceTextProp(load, 'Label', 'Load');
   }
   iconRow(actions, ['delete_outline'], 20, 'color/textSecondary');
+  if (isLoaded) {
+    actions.primaryAxisAlignItems = 'MAX';
+    actions.counterAxisAlignItems = 'MIN';
+    actions.layoutSizingHorizontal = 'FIXED';
+    actions.layoutSizingVertical = 'FIXED';
+    actions.resize(TOUCH_TARGET, TOUCH_TARGET);
+  }
   if (isLoaded) {
     const running = frame({
       parent: card,

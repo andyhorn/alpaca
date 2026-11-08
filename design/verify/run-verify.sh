@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Usage: run-verify.sh file-check|audit FILE [--only BOARD]... [--subset|--subset-names FILE.json] [--dumps FILE.json]
+# Usage: run-verify.sh file-check|audit FILE [--only BOARD]... [--subset|--subset-names FILE.json] [--dumps FILE.json] [--overrides FILE.json]
 # Injects design/ref data into the script because eval has no fs/require.
 # --subset            compare only token names present in the file (fixture runs)
 # --subset-names FILE JSON array of variable names to compare exactly (missing ones fail)
 # --dumps   use a {boardName: {tree}} JSON instead of design/ref/boards/*.json
+# --overrides FILE  audit only: deliberate token deviations (default design/verify/overrides.json)
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 exec node - "$here" "$@" <<'JS'
@@ -17,7 +18,7 @@ const die = (msg) => {
   process.exit(2);
 };
 if (!['file-check', 'audit'].includes(mode) || !file) {
-  die('usage: run-verify.sh file-check|audit FILE [--only BOARD]... [--subset|--subset-names FILE.json] [--dumps FILE.json]');
+  die('usage: run-verify.sh file-check|audit FILE [--only BOARD]... [--subset|--subset-names FILE.json] [--dumps FILE.json] [--overrides FILE.json]');
 }
 if (!fs.existsSync(file)) die(`file not found: ${file}`);
 
@@ -25,11 +26,13 @@ const only = [];
 let subset = false;
 let subsetNames = null;
 let dumpsFile = null;
+let overridesFile = path.join(here, 'overrides.json');
 for (let i = 0; i < rest.length; i++) {
   if (rest[i] === '--only') only.push(rest[++i]);
   else if (rest[i] === '--subset') subset = true;
   else if (rest[i] === '--subset-names') subsetNames = JSON.parse(fs.readFileSync(rest[++i], 'utf8'));
   else if (rest[i] === '--dumps') dumpsFile = rest[++i];
+  else if (rest[i] === '--overrides') overridesFile = rest[++i];
   else die(`unknown argument: ${rest[i]}`);
 }
 
@@ -61,6 +64,9 @@ if (mode === 'audit') {
   const slim = JSON.stringify(dumps, slimNode);
   prelude += `const DUMPS = ${slim};\n`;
   prelude += `const ONLY = ${JSON.stringify(only)};\n`;
+  const overrides = JSON.parse(fs.readFileSync(overridesFile, 'utf8'));
+  if (overrides.version !== 1 || !Array.isArray(overrides.overrides) || (overrides.hitWrappers && !Array.isArray(overrides.hitWrappers))) die(`${overridesFile}: expected {"version": 1, "overrides": [...]}`);
+  prelude += `const OVERRIDES = ${JSON.stringify(overrides)};\n`;
 }
 
 const body = fs.readFileSync(path.join(here, `${mode}.js`), 'utf8');

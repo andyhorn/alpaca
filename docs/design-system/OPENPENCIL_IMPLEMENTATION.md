@@ -59,9 +59,11 @@ design/verify/fixtures/run-negative-tests.sh
 | `parity.py` | `tokens.json` against the Dart constants in `shared/ui_kit/lib/src` |
 | `run-negative-tests.sh` | Both scripts against fixture files that must fail (and a clean one that must pass), so the checks cannot go silent |
 
-Options: `--only BOARD` (audit), `--subset`, `--subset-names FILE.json`, `--dumps FILE.json`.
+Options: `--only BOARD` (audit), `--subset`, `--subset-names FILE.json`, `--dumps FILE.json`, `--overrides FILE.json`.
 
-Expected clean result: `file-check` reports 117 variables in 5 collections with no failures; `audit` reports 70 boards audited and 0 failures (`dumpNodesUnmatched` is information only and is 441 on the full file; see `design/README.md`); `parity.py` ends with `mismatches: 0`. Exit code is 0 on success.
+`design/verify/overrides.json` lists the deliberate differences from the Penpot dumps: `overrides` (a board, an exact audit path, the dump's token, the expected token and a reason; the binding is checked against the expected token) and `hitWrappers` (exact paths of transparent single-child hit-area frames the audit looks through). Everything else still has to match the dump. An entry that matches nothing fails the audit (skipped with `--only`), and the audit prints the applied entries in `info`. To record a new deliberate deviation, add an entry with a reason.
+
+Expected clean result: `file-check` reports 117 variables in 5 collections with no failures; `audit` reports 70 boards audited and 0 failures (with `overridesApplied` 4 and `hitWrappersApplied` 8) (`dumpNodesUnmatched` is information only and is 441 on the full file; see `design/README.md`); `parity.py` ends with `mismatches: 0`. Exit code is 0 on success.
 
 ## Structure
 
@@ -97,6 +99,7 @@ The public docs (`openpencil.dev/llms-full.txt`) describe the 0.17 beta and are 
 - **Nested-instance text:** stable cannot expose a nested instance's TEXT property on the parent, so text inside nested Button, Chip, Status line and Field instances is set with `instanceTextProp`.
 - **Variants:** `combineAsVariants` names the set after the first variant (rename it), takes `Type` and `State` properties from the variant names, and stacks variants on top of each other unless positioned.
 - **Overrides are lost:** a text override on an instance is lost on `swapComponent`, which also keeps the old size and fill (rebind by hand), and overrides on nested instances are lost when a clone is saved. A straight clone of `Dialog: add server` fails to write ("Ambiguous instance geometry address"), so the affected dark clones get fresh nested instances. The list is in `design/README.md`.
+- **Second `all`:** do not run `all` again on an existing file. A fresh process re-measures text with fallback fonts and changes geometry on many boards. Rebuild with `fresh` then `all`; two fresh builds can still differ by a pixel or two in text width.
 - **Injected data:** `eval` has no `require` or `fs`, so `run.sh` and `run-verify.sh` inject `TOKENS`, `ICONS` and `DUMPS` as `const` prefixes.
 - **Blank file:** headless has no new-document command. Seed with `echo '<div></div>' > seed.html; openpencil import seed.html -o seed.fig` and delete the stray frame (`run.sh fresh` does this).
 - **Fonts:** a fresh `openpencil fonts FILE` run reports "substituted: Inter" because nothing loaded the fonts in that process, and a new eval session starts with none. Scripts call `figma.loadFontAsync` first. Judge by the exported PNG, and check in the app (below).

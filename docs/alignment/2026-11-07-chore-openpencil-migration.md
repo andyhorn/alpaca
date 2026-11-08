@@ -11,6 +11,7 @@ Owner: Andrew. Executor: a fresh Claude Code session plus scoped sub-agents.
 - Verified on the final build: audit 0 failures on all 70 audited boards (icon components are not audited), `file-check` 0 failures, `parity.py` 0 mismatches, `./scripts/verify.sh` exit 0 (re-run after the icon rebuild: 15 packages, analyze clean, all tests pass). Gate G3 (contact sheet) accepted by the user.
 - Decisions made along the way: stay on stable 0.16.0 (so no text or effect styles, N4 and N7 dropped); stroke weight bound to a `Border` width token; dark mode as variable modes (D2).
 - D5 resolved: the user ruled the Penpot file no longer relevant and OpenPencil is the design file. Penpot was only read, apart from one export setting added to a board while diagnosing the exporter and reverted (`exports=[]`).
+- After the migration: the contrast and touch-target fixes of 2026-11-07 (Flutter palette, design bindings, 48 px hit areas, audit overrides); see `design/README.md`. Accessibility lint went from 82 contrast and 14 touch-target errors to 0 and 7.
 - Not done: WP0.1's push delivery test (no Remote Control in this session; questions were asked in chat instead). Tier 3 (WP5.1 behaviours and Preview) is optional and not started.
 
 Out of scope: Flutter changes. `shared/ui_kit` is already verified against the design tokens and stays untouched except for the read-only parity check in WP3.3.
