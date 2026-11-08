@@ -96,9 +96,27 @@ void main() {
         AppDarkColors.onPrimary,
       );
     });
+  });
 
-    test('chat input hint uses textTertiary, not textMuted', () {
-      expect(AppThemeExtensions.chatTheme.inputHint, AppColors.textTertiary);
+  group('input hint', () {
+    test('light hint is textSecondary and passes AA on the input fill', () {
+      final decoration = AppTheme.lightTheme.inputDecorationTheme;
+
+      expect(decoration.hintStyle?.color, AppColors.textSecondary);
+      expect(
+        contrastRatio(decoration.hintStyle!.color!, decoration.fillColor!),
+        greaterThanOrEqualTo(aa),
+      );
+    });
+
+    test('dark hint is textTertiary and passes AA on the input fill', () {
+      final decoration = AppTheme.darkTheme.inputDecorationTheme;
+
+      expect(decoration.hintStyle?.color, AppDarkColors.textTertiary);
+      expect(
+        contrastRatio(decoration.hintStyle!.color!, decoration.fillColor!),
+        greaterThanOrEqualTo(aa),
+      );
     });
   });
 }

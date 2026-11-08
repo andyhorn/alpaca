@@ -443,7 +443,7 @@ class AppTheme {
         borderSide: BorderSide(color: colorScheme.outlineVariant, width: 1),
       ),
       hintStyle: AppTypography.bodyMedium.copyWith(
-        color: colorScheme.onSurfaceVariant,
+        color: isDark ? AppDarkColors.textTertiary : AppColors.textSecondary,
       ),
       labelStyle: AppTypography.labelMedium.copyWith(
         color: colorScheme.onSurfaceVariant,
@@ -594,7 +594,6 @@ class AppThemeExtensions {
     inputBackground: AppColors.surface,
     inputBorder: AppColors.border,
     inputText: AppColors.textPrimary,
-    inputHint: AppColors.textTertiary,
   );
 }
 
@@ -609,7 +608,6 @@ class ChatTheme {
   final Color inputBackground;
   final Color inputBorder;
   final Color inputText;
-  final Color inputHint;
 
   const ChatTheme({
     required this.userMessageBackground,
@@ -621,6 +619,5 @@ class ChatTheme {
     required this.inputBackground,
     required this.inputBorder,
     required this.inputText,
-    required this.inputHint,
   });
 }
