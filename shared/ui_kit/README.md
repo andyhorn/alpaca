@@ -221,15 +221,15 @@ final textStyle = Theme.of(context).textTheme.bodyMedium;
 
 For complete design system documentation, see:
 - `docs/design-system/DESIGN_SYSTEM.md` - Full specification
-- `docs/design-system/PENPOT_IMPLEMENTATION.md` - Penpot implementation guide
+- `docs/design-system/OPENPENCIL_IMPLEMENTATION.md` - OpenPencil design file guide (`PENPOT_IMPLEMENTATION.md` is archived)
 
-## Penpot Integration
+## Design File Integration
 
-This design system is designed to work with Penpot. See the `PENPOT_IMPLEMENTATION.md` file for instructions on how to create the design system in Penpot.
+The design file is built in OpenPencil from `design/ref/tokens.json`, which `python3 design/verify/parity.py` checks against these Dart constants. See `docs/design-system/OPENPENCIL_IMPLEMENTATION.md`. Token names in the file use slashes (`color/primary`, `spacing/md`).
 
 ### Color Tokens
 
-All colors are available as Penpot color tokens:
+All colors are available as OpenPencil color variables:
 - `color.primary` / `color.primary_dark`
 - `color.secondary` / `color.secondary_dark`
 - `color.surface` / `color.surface_dark`
@@ -237,7 +237,7 @@ All colors are available as Penpot color tokens:
 
 ### Typography Tokens
 
-All typography styles are available as Penpot typography tokens:
+All typography styles are available as OpenPencil typography variables (size, letter spacing and line height):
 - `text.displayLarge`
 - `text.headlineMedium`
 - `text.bodyMedium`
@@ -245,7 +245,7 @@ All typography styles are available as Penpot typography tokens:
 
 ### Spacing Tokens
 
-All spacing values are available as Penpot spacing tokens:
+All spacing values are available as OpenPencil spacing variables:
 - `spacing.xs` (4px)
 - `spacing.sm` (8px)
 - `spacing.md` (12px)
@@ -253,7 +253,7 @@ All spacing values are available as Penpot spacing tokens:
 
 ### Radius Tokens
 
-All border radius values are available as Penpot border radius tokens:
+All border radius values are available as OpenPencil radius variables:
 - `radius.none` (0px)
 - `radius.sm` (6px)
 - `radius.md` (12px)

@@ -10,6 +10,8 @@ flutter analyze           # Run lints and static analysis
 flutter test              # Run app tests
 ```
 
+The design file (OpenPencil) is built from `design/`; see `docs/design-system/OPENPENCIL_IMPLEMENTATION.md`.
+
 Each package under `features/` and `shared/` owns its dependencies and tests:
 
 ```bash

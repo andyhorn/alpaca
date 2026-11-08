@@ -1,3 +1,5 @@
+> **Archived.** The design system now lives in OpenPencil; see `OPENPENCIL_IMPLEMENTATION.md`. This file is kept for history, and the Penpot file is the old reference.
+
 # Penpot Implementation Guide
 
 How the Alpaca design system is built in Penpot with the Plugin API (run through the `penpot-bigmac` MCP `execute_code` tool). Every snippet here was run against a live file. The Flutter side is `shared/ui_kit`; `DESIGN_SYSTEM.md` is the specification.

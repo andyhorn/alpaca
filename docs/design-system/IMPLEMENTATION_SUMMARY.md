@@ -5,7 +5,7 @@
 I've created a comprehensive design system for your Alpaca Ollama Client app. This includes:
 
 1. **Design System Specification** (`DESIGN_SYSTEM.md`) - Complete documentation of colors, typography, spacing, shapes, shadows, animations, and component specifications
-2. **Penpot Implementation Guide** (`PENPOT_IMPLEMENTATION.md`) - How the design system is built in Penpot with the plugin API (verified recipes and gotchas)
+2. **OpenPencil Implementation Guide** (`OPENPENCIL_IMPLEMENTATION.md`) - How the design file is built and verified with scripts (the earlier Penpot guide, `PENPOT_IMPLEMENTATION.md`, is archived)
 3. **Flutter UI Kit Package** (`shared/ui_kit/`) - Ready-to-use Dart classes for your Flutter app
 
 ## What's Been Created
@@ -24,27 +24,20 @@ Contains:
 - **Component Specifications**: Detailed specs for buttons, inputs, cards, dialogs, navigation, lists, chips, badges, progress indicators, tooltips, and empty states
 - **Animation & Motion**: Duration scale, easing curves, and animation patterns
 - **Accessibility**: Color contrast, touch targets, keyboard navigation, and screen reader support
-- **Implementation Guidelines**: Flutter and Penpot implementation instructions
+- **Implementation Guidelines**: Flutter and OpenPencil implementation instructions
 
-### 2. Penpot Implementation
+### 2. OpenPencil Implementation
 
-**File**: `docs/design-system/PENPOT_IMPLEMENTATION.md`
+**File**: `docs/design-system/OPENPENCIL_IMPLEMENTATION.md`
 
-Contains JavaScript code to:
-1. Create page structure (Cover, Design System, Screens)
-2. Create color tokens in the library
-3. Create typography tokens
-4. Create spacing, radius, and elevation tokens
-5. Create color palette visualization
-6. Create typography scale visualization
-7. Create spacing and radius scale visualization
-8. Create button components
-9. Create input components
-10. Create chat message components
-11. Create card components
-12. Create app screens (Chat, Models, Servers)
-13. Create component variants (button states)
-14. Verify the complete implementation
+Describes the generated design file `design/out/alpaca.fig`:
+1. Build scripts in `design/build/` (tokens, icons, components, foundations boards, screens, dark clones, cover)
+2. Verify scripts in `design/verify/` (file check, binding audit, Dart parity, negative tests)
+3. Structure: variable collections (Color with Light and Dark modes, Spacing, Radius, Typography, Border), 29 icons, 30 components, 17 screens and 17 dark clones
+4. Dark mode through an explicit `Dark` mode on the clone root
+5. The stable 0.16.0 API traps and how to change a token
+
+The earlier Penpot guide (`PENPOT_IMPLEMENTATION.md`) is archived.
 
 ### 3. Flutter UI Kit Package
 
@@ -194,22 +187,20 @@ Container(
 )
 ```
 
-## Penpot Setup
+## OpenPencil Setup
 
-To implement this design system in Penpot:
+To build the design file:
 
-1. Open Penpot and create a new file
-2. Install and enable the Penpot MCP Plugin
-3. Connect the plugin to your agent
-4. Follow the recipes in `PENPOT_IMPLEMENTATION.md`
+1. Install the OpenPencil CLI (`@open-pencil/cli` 0.16.0)
+2. Run `design/build/run.sh design/out/alpaca.fig fresh`, then `all`
+3. Verify with `design/verify/run-verify.sh` and `python3 design/verify/parity.py`
+4. Follow `OPENPENCIL_IMPLEMENTATION.md`
 
-The recipes cover:
-- Color tokens in the library
-- Typography tokens
-- Spacing, radius, and elevation tokens
-- Component library (buttons, inputs, cards, chat messages)
-- Visual style guides
-- App screens (Chat, Models, Servers)
+The build covers:
+- Color, spacing, radius, typography and border variables
+- Icon and component library (buttons, inputs, cards, chat messages, dialogs)
+- Foundations boards
+- App screens (17, each with a dark clone) and a cover
 
 ## Next Steps
 
@@ -217,10 +208,10 @@ The recipes cover:
 - Read through `DESIGN_SYSTEM.md` to understand all the design decisions
 - Review the color palette, typography, and component specs
 
-### 2. Implement in Penpot
-- Follow the `PENPOT_IMPLEMENTATION.md` guide
-- Execute the JavaScript code to create the design system
-- Fine-tune colors, typography, and components as needed
+### 2. Build the OpenPencil design file
+- Follow the `OPENPENCIL_IMPLEMENTATION.md` guide
+- Run the build and verify scripts
+- Change tokens in Dart first, then `design/ref/tokens.json`, then rebuild
 
 ### 3. Integrate with Flutter
 - Add the `ui_kit` package to your app's dependencies
@@ -290,7 +281,8 @@ To maintain the design system:
 
 ### Documentation
 - `docs/design-system/DESIGN_SYSTEM.md`
-- `docs/design-system/PENPOT_IMPLEMENTATION.md`
+- `docs/design-system/OPENPENCIL_IMPLEMENTATION.md`
+- `docs/design-system/PENPOT_IMPLEMENTATION.md` (archived)
 - `docs/design-system/IMPLEMENTATION_SUMMARY.md` (this file)
 
 ### Flutter Package
@@ -310,7 +302,7 @@ To maintain the design system:
 If you have any questions about the design system or need help implementing it, please ask! I can:
 - Explain any design decisions
 - Help you customize the design system
-- Assist with Penpot implementation
+- Assist with the OpenPencil design file
 - Help integrate the design system with your Flutter app
 - Review your implementation and suggest improvements
 

@@ -265,15 +265,15 @@ TextField(
 
 ---
 
-## Optional: Implement in Penpot
+## Optional: Build the OpenPencil design file
 
-If you want to create the design system in Penpot:
+The design file is generated from scripts in `design/build/` (OpenPencil 0.16.0 CLI):
 
-1. Open Penpot
-2. Create a new file
-3. Install the Penpot MCP Plugin
-4. Connect to your agent
-5. Follow `PENPOT_IMPLEMENTATION.md` (the verified recipes and rules for the Penpot plugin API)
+1. Install the CLI (`@open-pencil/cli` 0.16.0) and keep network access for the Google fonts
+2. `design/build/run.sh design/out/alpaca.fig fresh`
+3. `design/build/run.sh design/out/alpaca.fig all`
+4. Verify with `design/verify/run-verify.sh file-check|audit design/out/alpaca.fig`
+5. Follow `OPENPENCIL_IMPLEMENTATION.md` for the structure, API traps and how to change a token
 
 ---
 
