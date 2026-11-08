@@ -101,6 +101,14 @@ void main() {
     expect(find.text('Thought process'), findsOneWidget);
     expect(find.text('Working it out.'), findsOneWidget);
 
+    final toggleSize = tester.getSize(
+      find.ancestor(
+        of: find.text('Thought process'),
+        matching: find.byType(InkWell),
+      ),
+    );
+    expect(toggleSize.height, greaterThanOrEqualTo(44));
+
     await tester.tap(find.text('Thought process'));
     await tester.pumpAndSettle();
 

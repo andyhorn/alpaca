@@ -594,7 +594,7 @@ class AppThemeExtensions {
     inputBackground: AppColors.surface,
     inputBorder: AppColors.border,
     inputText: AppColors.textPrimary,
-    inputHint: AppColors.textMuted,
+    inputHint: AppColors.textTertiary,
   );
 }
 

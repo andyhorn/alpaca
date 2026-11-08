@@ -127,8 +127,8 @@ class _ThinkingSectionState extends State<_ThinkingSection> {
       children: [
         InkWell(
           onTap: () => setState(() => _expanded = !_expanded),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [

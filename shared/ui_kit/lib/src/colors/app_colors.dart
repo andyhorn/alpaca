@@ -57,7 +57,7 @@ class AppSurfaceColors {
 class AppNeutralColors {
   static const Color textPrimary = Color(0xFF1F1F1F);
   static const Color textSecondary = Color(0xFF4A4A4A);
-  static const Color textTertiary = Color(0xFF7C7C7C);
+  static const Color textTertiary = Color(0xFF6B6B6B);
   static const Color textMuted = Color(0xFFA0A0A0);
   static const Color border = Color(0xFFE8E0D8);
   static const Color borderStrong = Color(0xFF4A4A4A);
@@ -101,7 +101,7 @@ class AppBackgroundColors {
 class AppDarkColors {
   static const Color primary = Color(0xFF9E7F62);
   static const Color primaryContainer = Color(0xFF4A3424);
-  static const Color onPrimary = Color(0xFFFFFFFF);
+  static const Color onPrimary = Color(0xFF1A120D);
   static const Color onPrimaryContainer = Color(0xFFE8D5C4);
   
   static const Color secondary = Color(0xFFA67C6A);
@@ -124,7 +124,7 @@ class AppDarkColors {
   
   static const Color textPrimary = Color(0xFFE8D5C4);
   static const Color textSecondary = Color(0xFFC8B8A8);
-  static const Color textTertiary = Color(0xFFA69686);
+  static const Color textTertiary = Color(0xFFB8A898);
   static const Color textMuted = Color(0xFF847464);
   
   static const Color border = Color(0xFF4C443D);
