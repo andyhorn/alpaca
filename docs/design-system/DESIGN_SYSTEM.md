@@ -393,12 +393,12 @@ Weights: `displayLarge` to `headlineSmall` and `titleLarge` use 700; `titleMediu
 ### 7.2 Inputs
 
 **Text Field:**
-- Background: `color.surface`
+- Background: `color.surfaceContainerHighest` (the Flutter input theme fill)
 - Border: 1px `color.border`
 - Radius: `radius.sm2` (8px)
 - Padding: `spacing.md` (12px) horizontal, `spacing.sm` (8px) vertical
 - Typography: `text.bodyMedium` (16px)
-- Placeholder: `color.textTertiary` on `color.surface`, `color.textSecondary` in the Search Bar (on `color.surfaceVariant`). The Flutter input theme fills inputs with `color.surfaceContainerHighest` and sets the hint to `color.textSecondary` in light (tertiary is 3.74:1 there) and `color.textTertiary` in dark (6.03:1)
+- Placeholder: `color.textSecondary` in light (`color.textTertiary` is 3.74:1 on the fill) and `color.textTertiary` in dark (6.03:1), as in the Flutter input theme; the Search Bar (on `color.surfaceVariant`) uses `color.textSecondary`
 - States:
   - Default: As above
   - Focus: Border 2px `color.primary`, no background change

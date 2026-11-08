@@ -66,7 +66,7 @@ Options: `--only BOARD` (audit), `--subset`, `--subset-names FILE.json`, `--dump
 
 `design/verify/overrides.json` lists the deliberate differences from the Penpot dumps: `overrides` (a board, an exact audit path, the dump's token, the expected token and a reason; the binding is checked against the expected token) and `hitWrappers` (exact paths of transparent single-child hit-area frames the audit looks through). Everything else still has to match the dump. An entry that matches nothing fails the audit (skipped with `--only`), and the audit prints the applied entries in `info`. To record a new deliberate deviation, add an entry with a reason.
 
-Expected clean result: `file-check` reports 117 variables in 5 collections with no failures; `audit` reports 70 boards audited and 0 failures (with `overridesApplied` 4 and `hitWrappersApplied` 8) (`dumpNodesUnmatched` is information only and is 441 on the full file; see `design/README.md`); `parity.py` ends with `mismatches: 0`. Exit code is 0 on success.
+Expected clean result: `file-check` reports 117 variables in 5 collections with no failures; `audit` reports 70 boards audited and 0 failures (with `overridesApplied` 6 and `hitWrappersApplied` 8) (`dumpNodesUnmatched` is information only and is 441 on the full file; see `design/README.md`); `parity.py` ends with `mismatches: 0`. Exit code is 0 on success.
 
 ## Structure
 
