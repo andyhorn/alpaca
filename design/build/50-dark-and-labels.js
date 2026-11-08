@@ -1,8 +1,5 @@
 const DARK_STEP_X = 440;
 
-// Text set on a fresh instance is measured with the loaded fonts, and a new eval session starts with none.
-for (const style of Object.values(WEIGHT_STYLE)) await figma.loadFontAsync({ family: FIGTREE, style });
-
 const DARK_CLONES = [
   'Home',
   'Chat sessions',

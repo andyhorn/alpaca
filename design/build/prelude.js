@@ -21,6 +21,9 @@
  *   bind(node, field, variableName)              (field names: SPIKES S5/S6)
  *   bindFill(node, variableName)                 (fills/0/color)
  *   bindStroke(node, variableName)               (strokes/0/color)
+ * Fonts
+ *   loadFonts()                                  load every Figtree weight and Geist Mono (async); run.sh awaits it before each phase
+ *   normalizeText() -> count                     re-measure every text node with the fonts loaded (async)
  * Nodes
  *   ensureClean()                                (delete the seed's stray `div` frame)
  *   page() -> current page
@@ -52,6 +55,7 @@
 
 const FIGTREE = 'Figtree';
 const WEIGHT_STYLE = { 400: 'Regular', 500: 'Medium', 700: 'Bold' };
+const MONO_FAMILY = 'Geist Mono';
 const MODE_COLLECTION = 'Color';
 const ICON_FILL = 'color/textTertiary';
 const TOUCH_TARGET = 48;
@@ -306,6 +310,29 @@ function frame(opts = {}) {
   if (opts.sizing) size(f, opts.sizing.h, opts.sizing.v);
   if (opts.absolute) absolute(f, opts.absolute.x, opts.absolute.y);
   return f;
+}
+
+async function loadFonts() {
+  for (const style of Object.values(WEIGHT_STYLE)) await figma.loadFontAsync({ family: FIGTREE, style });
+  await figma.loadFontAsync({ family: MONO_FAMILY, style: 'Regular' });
+}
+
+// A text node keeps the width it was last measured at. A fresh eval process starts with no fonts and
+// re-lays out whatever a phase touches (setting variable values, instance properties) with fallback
+// metrics, so stored sizes depend on process history. Re-assigning the characters after loadFonts()
+// measures every node with the real fonts and makes the result a pure function of the file.
+async function normalizeText() {
+  await loadFonts();
+  let count = 0;
+  const walk = (n) => {
+    if (n.type === 'TEXT') {
+      n.characters = n.characters;
+      count += 1;
+    }
+    (n.children ?? []).forEach(walk);
+  };
+  page().children.forEach(walk);
+  return count;
 }
 
 async function text(opts) {

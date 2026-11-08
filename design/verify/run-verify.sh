@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Usage: run-verify.sh file-check|audit FILE [--only BOARD]... [--subset|--subset-names FILE.json] [--dumps FILE.json] [--overrides FILE.json]
+# Usage: run-verify.sh file-check|audit|geometry FILE [--only BOARD]... [--subset|--subset-names FILE.json] [--dumps FILE.json] [--overrides FILE.json]
 # Injects design/ref data into the script because eval has no fs/require.
+# geometry            print {hash, boards} (x, y, width, height of every node per top-level board) on stdout; compare two files with diff
 # --subset            compare only token names present in the file (fixture runs)
 # --subset-names FILE JSON array of variable names to compare exactly (missing ones fail)
 # --dumps   use a {boardName: {tree}} JSON instead of design/ref/boards/*.json
@@ -17,10 +18,12 @@ const die = (msg) => {
   console.log(JSON.stringify({ failures: [msg], counts: {} }, null, 2));
   process.exit(2);
 };
-if (!['file-check', 'audit'].includes(mode) || !file) {
-  die('usage: run-verify.sh file-check|audit FILE [--only BOARD]... [--subset|--subset-names FILE.json] [--dumps FILE.json] [--overrides FILE.json]');
+if (!['file-check', 'audit', 'geometry'].includes(mode) || !file) {
+  die('usage: run-verify.sh file-check|audit|geometry FILE [--only BOARD]... [--subset|--subset-names FILE.json] [--dumps FILE.json] [--overrides FILE.json]');
 }
 if (!fs.existsSync(file)) die(`file not found: ${file}`);
+
+if (mode === 'geometry' && rest.length) die(`geometry takes no options, got: ${rest.join(' ')}`);
 
 const only = [];
 let subset = false;
@@ -86,6 +89,17 @@ try {
   die(`unparseable eval output: ${run.stdout.slice(0, 500)}`);
 }
 if (!result || !Array.isArray(result.failures)) die(`eval returned no failures list: ${run.stdout.slice(0, 500)}`);
-console.log(JSON.stringify(result, null, 2));
-process.exit(result.failures.length ? 1 : 0);
+if (mode === 'geometry') {
+  const lines = [];
+  for (const [board, nodes] of Object.entries(result.boards)) {
+    const entries = Object.entries(nodes).map(([p, g]) => `   ${JSON.stringify(p)}: ${JSON.stringify(g)}`);
+    lines.push(`  ${JSON.stringify(board)}: {\n${entries.join(',\n')}\n  }`);
+  }
+  const text = `{\n${lines.join(',\n')}\n}`;
+  const hash = require('crypto').createHash('sha256').update(text).digest('hex').slice(0, 16);
+  console.log(`{"hash": "${hash}", "boards": ${text}}`);
+} else {
+  console.log(JSON.stringify(result, null, 2));
+  process.exitCode = result.failures.length ? 1 : 0;
+}
 JS

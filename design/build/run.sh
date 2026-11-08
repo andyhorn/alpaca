@@ -21,7 +21,7 @@ bundle() {
   cat "$REF/icons.json"
   printf ';\n'
   cat "$HERE/prelude.js"
-  printf '\n'
+  printf '\nawait loadFonts();\n'
   for script in "$@"; do
     cat "$script"
     printf '\n'

@@ -30,6 +30,7 @@ expect "audit bad" "strokeWeight is literal 1|fills/0/color is literal #ff0000|f
 expect "audit bad 2" "no explicit Dark mode|paddingLeft is literal 12|shadow 0 differs from elevation/level1|placeholder node named 'Frame'|variants of FixtureSet: dump has 2, file has 1" audit "$here/audit-bad-2.fig" "${dumps[@]}"
 expect "file-check bad" "missing variable color/textPrimary|variable color/primary [Dark]" file-check "$here/file-check-bad.fig" "${sub[@]}"
 expect "file-check empty file" "collection Color is missing" file-check "$here/empty.fig"
+expect "geometry rejects audit options" "geometry takes no options" geometry "$here/clean.fig" --only FixtureBoard
 
 # Override allowance: exact listed matches only.
 ov() { echo --overrides "$here/$1"; }

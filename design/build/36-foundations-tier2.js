@@ -157,8 +157,6 @@ function recolorText(n, token) {
 async function darkColorsBoard() {
   const light = find('Colors');
   if (!light) throw new Error('Colors board not found');
-  await figma.loadFontAsync({ family: FIGTREE, style: WEIGHT_STYLE[500] });
-  await figma.loadFontAsync({ family: FIGTREE, style: WEIGHT_STYLE[700] });
   const clone = light.clone();
   clone.name = 'Colors (Dark)';
   clone.x = COLORS_DARK_X;
