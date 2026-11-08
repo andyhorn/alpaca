@@ -235,30 +235,13 @@ ElevatedButton(
 
 ### In your inputs
 
+The app theme already styles inputs: a `surfaceContainerHighest` fill, the design borders and padding, and a hint that meets AA (`textSecondary` in light, `textTertiary` in dark). Use a plain `TextField` and do not set the hint colour by hand; `textMuted` is for disabled content only (2.41:1 on `surface`).
+
 ```dart
 import 'package:ui_kit/ui_kit.dart';
 
 TextField(
-  decoration: InputDecoration(
-    filled: true,
-    fillColor: AppColors.surface,
-    contentPadding: AppSpacing.inputPadding,
-    border: OutlineInputBorder(
-      borderRadius: AppShapes.textFieldBorder,
-      borderSide: BorderSide(color: AppColors.border),
-    ),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: AppShapes.textFieldBorder,
-      borderSide: BorderSide(color: AppColors.border),
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: AppShapes.textFieldBorder,
-      borderSide: BorderSide(color: AppColors.primary, width: 2),
-    ),
-    hintStyle: AppTypography.bodyMedium.copyWith(
-      color: AppColors.textMuted,
-    ),
-  ),
+  decoration: InputDecoration(hintText: 'Message'),
   style: AppTypography.bodyMedium,
 )
 ```
@@ -318,7 +301,7 @@ Container(color: AppColors.surfaceVariant)
 // Text colors
 Text('Text', style: TextStyle(color: AppColors.textPrimary))
 Text('Text', style: TextStyle(color: AppColors.textSecondary))
-Text('Text', style: TextStyle(color: AppColors.textMuted))
+Text('Text', style: TextStyle(color: AppColors.textMuted)) // disabled text only
 
 // Status colors
 Icon(Icons.check, color: AppColors.success)

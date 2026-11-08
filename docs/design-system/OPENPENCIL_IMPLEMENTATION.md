@@ -40,6 +40,7 @@ design/build/run.sh design/out/alpaca.fig 31-controls   # one phase (script name
 | `41-screens-tier2.js` | 11 Tier 2 light screens |
 | `50-dark-and-labels.js` | 17 dark clones, `Components (Dark)`, section strips |
 | `60-cover.js` | `Cover` board |
+| `99-normalize.js` | Re-measures every text node (see Text measurement below); runs last |
 
 Component phases are split by group (30 to 33) rather than one script. `smoke.js` is a smoke test (`run.sh FILE smoke`).
 
@@ -58,6 +59,8 @@ design/verify/fixtures/run-negative-tests.sh
 | `audit` | Every node against the Penpot dumps: fills, strokes, padding, radius, text and sizes are bound to variables, dark boards have an explicit `Dark` mode, shadows match `elevation/*`, no placeholder names, variant counts match |
 | `parity.py` | `tokens.json` against the Dart constants in `shared/ui_kit/lib/src` |
 | `run-negative-tests.sh` | Both scripts against fixture files that must fail (and a clean one that must pass), so the checks cannot go silent |
+
+Other modes: `run-verify.sh geometry FILE` dumps the x, y, width and height of every node per board and a hash (it takes no options), and `design/verify/determinism.sh SCRATCH_DIR` builds twice from fresh and runs `all` again, failing if the geometry differs.
 
 Options: `--only BOARD` (audit), `--subset`, `--subset-names FILE.json`, `--dumps FILE.json`, `--overrides FILE.json`.
 
@@ -99,10 +102,10 @@ The public docs (`openpencil.dev/llms-full.txt`) describe the 0.17 beta and are 
 - **Nested-instance text:** stable cannot expose a nested instance's TEXT property on the parent, so text inside nested Button, Chip, Status line and Field instances is set with `instanceTextProp`.
 - **Variants:** `combineAsVariants` names the set after the first variant (rename it), takes `Type` and `State` properties from the variant names, and stacks variants on top of each other unless positioned.
 - **Overrides are lost:** a text override on an instance is lost on `swapComponent`, which also keeps the old size and fill (rebind by hand), and overrides on nested instances are lost when a clone is saved. A straight clone of `Dialog: add server` fails to write ("Ambiguous instance geometry address"), so the affected dark clones get fresh nested instances. The list is in `design/README.md`.
-- **Second `all`:** do not run `all` again on an existing file. A fresh process re-measures text with fallback fonts and changes geometry on many boards. Rebuild with `fresh` then `all`; two fresh builds can still differ by a pixel or two in text width.
+- **Text measurement:** a text node keeps the size it was last measured at, and a fresh eval process measures with fallback fonts until fonts load, so geometry used to depend on process history. `run.sh` awaits `loadFonts()` before every phase and `99-normalize.js` (the last phase) re-assigns every text node's characters. `design/verify/determinism.sh SCRATCH_DIR` builds twice and runs `all` again and diffs the geometry (`run-verify.sh geometry FILE` dumps it); both diffs must be empty. In a build checked during this work, none of the instances (788 counted then) had a `characters` override, so the re-assignment does not add instance overrides; whether instance text still follows an edit to its main component is unconfirmed (`openpencil eval` does not propagate main edits within a session).
 - **Injected data:** `eval` has no `require` or `fs`, so `run.sh` and `run-verify.sh` inject `TOKENS`, `ICONS` and `DUMPS` as `const` prefixes.
 - **Blank file:** headless has no new-document command. Seed with `echo '<div></div>' > seed.html; openpencil import seed.html -o seed.fig` and delete the stray frame (`run.sh fresh` does this).
-- **Fonts:** a fresh `openpencil fonts FILE` run reports "substituted: Inter" because nothing loaded the fonts in that process, and a new eval session starts with none. Scripts call `figma.loadFontAsync` first. Judge by the exported PNG, and check in the app (below).
+- **Fonts:** a fresh `openpencil fonts FILE` run reports "substituted: Inter" because nothing loaded the fonts in that process, and a new eval session starts with none. `run.sh` loads the fonts before every phase (see Text measurement). Judge by the exported PNG, and check in the app (below).
 - **Node ids:** ids returned inside `eval` differ from ids after reload. Use `openpencil tree` ids.
 - **Emoji:** the headless renderer (and the desktop app) draw a text run with an emoji as blank, so the Message Thinking `fetch_url` row looks empty. The text is there.
 

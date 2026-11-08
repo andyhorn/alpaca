@@ -52,7 +52,7 @@ This document defines the comprehensive design system for the Alpaca Ollama Clie
 |-------|-------------|-----------|-------|
 | `color.textPrimary` | `#1F1F1F` | `#E8D5C4` | Primary text (body, headings) |
 | `color.textSecondary` | `#4A4A4A` | `#C8B8A8` | Secondary text (subtitles, captions) |
-| `color.textTertiary` | `#6B6B6B` | `#B8A898` | Tertiary text (hints, placeholders) |
+| `color.textTertiary` | `#6B6B6B` | `#B8A898` | Tertiary text (hints, placeholders; the Flutter light hint is `color.textSecondary`, see the Text Field notes) |
 | `color.textMuted` | `#A0A0A0` | `#847464` | Muted text (disabled, labels) |
 | `color.border` | `#E8E0D8` | `#4C443D` | Borders, dividers |
 | `color.borderStrong` | `#4A4A4A` | `#7C6C5C` | Strong borders |
@@ -398,7 +398,7 @@ Weights: `displayLarge` to `headlineSmall` and `titleLarge` use 700; `titleMediu
 - Radius: `radius.sm2` (8px)
 - Padding: `spacing.md` (12px) horizontal, `spacing.sm` (8px) vertical
 - Typography: `text.bodyMedium` (16px)
-- Placeholder: `color.textTertiary` (`color.textSecondary` in the Search Bar, which sits on `color.surfaceVariant`)
+- Placeholder: `color.textTertiary` on `color.surface`, `color.textSecondary` in the Search Bar (on `color.surfaceVariant`). The Flutter input theme fills inputs with `color.surfaceContainerHighest` and sets the hint to `color.textSecondary` in light (tertiary is 3.74:1 there) and `color.textTertiary` in dark (6.03:1)
 - States:
   - Default: As above
   - Focus: Border 2px `color.primary`, no background change
@@ -703,7 +703,7 @@ Weights: `displayLarge` to `headlineSmall` and `titleLarge` use 700; `titleMediu
 | `color.onPrimary` on `color.primary` | 7.51:1 | 4.99:1 | pass |
 
 Remaining known gaps:
-- Dark `color.textTertiary` is 4.21:1 on `color.surfaceContainer` (`#5C3D2C`); the Flutter app does not put it there and the design file's lint finds no hit, so it is not asserted.
+- Rule: do not place `color.textTertiary` on `color.surfaceContainer` in dark mode (4.21:1, `#5C3D2C`). The Flutter app and the design file do not, and lightening the token enough to pass would make it nearly the same as `color.textSecondary`, so the pair is avoided, not asserted.
 - Light `color.textTertiary` is 4.08:1 on `color.surfaceVariant`, so placeholders on `surfaceVariant` (the Search Bar) use `color.textSecondary` (6.79:1 light, 4.94:1 dark).
 - `color.textMuted` is for disabled content, which WCAG exempts.
 - The design file's accessibility lint (`openpencil lint design/out/alpaca.fig --preset accessibility`) reports no `color-contrast` findings; results are in `design/README.md`.
