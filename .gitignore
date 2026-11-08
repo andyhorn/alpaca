@@ -55,3 +55,4 @@ app.*.map.json
 .planning/
 design/baseline/
 !design/build/
+design/out/tokens/

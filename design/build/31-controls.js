@@ -437,7 +437,7 @@ async function fabVariant(label, icon) {
   iconInstance({ parent: fab, icon, size: 24, fill: 'color/onPrimary', name: `ic_${icon}` });
   await text({ parent: fab, name: 'Label', chars: label, style: 'text/labelLarge', fill: 'color/onPrimary' });
   const component = figma.createComponentFromNode(fab);
-  textProp(component, part(component, 'Label'), 'Label', label);
+  textProp(component, part(component, 'Label'), 'Text', label);
   return component;
 }
 
