@@ -222,7 +222,7 @@ if (!find('Text Field')) {
     align: { main: 'MIN', cross: 'CENTER' },
     pad: { h: 'spacing/mdLg', v: 'spacing/md' },
     radius: 'radius/sm2',
-    fill: 'color/surface',
+    fill: 'color/surfaceContainerHighest',
     stroke: 'color/border',
     width: 320,
     height: 48,
@@ -233,7 +233,7 @@ if (!find('Text Field')) {
     name: 'Placeholder',
     chars: 'Enter text...',
     style: 'text/bodyMedium',
-    fill: 'color/textTertiary',
+    fill: 'color/textSecondary',
   });
   const component = figma.createComponentFromNode(field);
   textProp(component, part(component, 'Placeholder'), 'Placeholder', 'Enter text...');

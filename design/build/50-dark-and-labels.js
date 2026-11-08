@@ -201,7 +201,16 @@ function componentInstance([componentName, variantName], parent) {
   if (variantName) return variantInstance(componentName, variantName, parent, componentName);
   const instance = find(componentName).createInstance();
   instance.name = componentName;
-  return append(parent, instance);
+  append(parent, instance);
+  if (componentName === 'Text Field') darkTextFieldHint(instance);
+  return instance;
+}
+
+// The Flutter dark input hint is textTertiary; the component binds textSecondary, which is the light hint.
+function darkTextFieldHint(instance) {
+  const hint = instance.children.find((c) => c.name === 'Placeholder');
+  hint.fills = [solid('color/textTertiary')];
+  bindFill(hint, 'color/textTertiary');
 }
 
 function componentsDark() {

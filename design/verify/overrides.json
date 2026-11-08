@@ -3,17 +3,31 @@
   "overrides": [
     {
       "board": "Text Field",
+      "path": "Text Field",
+      "dumpToken": "color.surface",
+      "expectedToken": "color.surfaceContainerHighest",
+      "reason": "Ruling 2026-11-07: the Text Field mirrors the Flutter input theme, which fills inputs surfaceContainerHighest; the Penpot dump predates it and binds surface."
+    },
+    {
+      "board": "Text Field",
       "path": "Text Field/Placeholder",
       "dumpToken": "color.textMuted",
-      "expectedToken": "color.textTertiary",
-      "reason": "Ruling 2026-11-07: placeholders use textTertiary, not textMuted (disabled text only); the Penpot dump predates it. Placeholder sits on color/surface here, where textTertiary is 4.91:1. Flutter inputs are filled surfaceContainerHighest, where light textTertiary is 3.74:1, so the light theme hint is textSecondary and the dark theme hint is textTertiary (6.03:1)."
+      "expectedToken": "color.textSecondary",
+      "reason": "Ruling 2026-11-07: the placeholder mirrors the Flutter light input hint, textSecondary, on the surfaceContainerHighest fill (6.22:1; textTertiary is 3.74:1 there). The Penpot dump predates it and binds textMuted (disabled text only)."
+    },
+    {
+      "board": "Components (Dark)",
+      "path": "Components (Dark)/row/Text Field",
+      "dumpToken": "colorDark.surface",
+      "expectedToken": "colorDark.surfaceContainerHighest",
+      "reason": "Same as Text Field, Dark mode instance: the Flutter dark input fill is surfaceContainerHighest."
     },
     {
       "board": "Components (Dark)",
       "path": "Components (Dark)/row/Text Field/Placeholder",
       "dumpToken": "colorDark.textMuted",
       "expectedToken": "colorDark.textTertiary",
-      "reason": "Same ruling as Text Field, Dark mode instance (dark textTertiary on dark surface is 8.00:1; the dark Flutter hint is also textTertiary)."
+      "reason": "Same as Text Field, Dark mode instance, with a per-instance placeholder binding override: the Flutter dark input hint is textTertiary (6.03:1 on dark surfaceContainerHighest), while the component binds textSecondary for light."
     },
     {
       "board": "Search Bar",
