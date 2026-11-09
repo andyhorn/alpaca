@@ -234,33 +234,4 @@ function componentsDark() {
 
 componentsDark();
 
-// Section labels. The file has one page, so the dump's two pages are remapped (see design/README.md).
-// A Section is a header strip: it names an area and contains nothing, because re-parenting boards would hide them from find().
-const SECTION_STRIP = { width: 320, height: 40 };
-const SECTION_LABELS = [
-  ['Section: Icons', 0, -50],
-  ['Section: Components', 0, 270],
-  ['Section: Foundations', 0, 2950],
-  ['Section: Components (dark)', 5000, 2950],
-  ['Section: Light', 40, 9600],
-  ['Section: Dark', 480, 9600],
-  ['Section: Home and chat sessions', -340, 5260],
-  ['Section: Chat', -340, 6160],
-  ['Section: Models', -340, 7060],
-  ['Section: Servers', -340, 7960],
-  ['Section: Dialogs', -340, 8860],
-];
-
-function sectionLabel([name, x, y]) {
-  if (find(name)) return;
-  const section = figma.createSection();
-  section.name = name;
-  section.fills = [];
-  section.x = x;
-  section.y = y;
-  section.resize(SECTION_STRIP.width, SECTION_STRIP.height);
-}
-
-SECTION_LABELS.forEach(sectionLabel);
-
 JSON.stringify(page().children.filter((c) => c.name.endsWith('(Dark)')).map((c) => [c.id, c.name, c.x, c.y, c.explicitVariableModes]));

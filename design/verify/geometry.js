@@ -8,7 +8,11 @@
     out[path] = [round(n.x), round(n.y), round(n.width), round(n.height)];
     (n.children ?? []).forEach((c, i) => walk(c, `${path}/${i}:${c.name}`, out));
   };
-  figma.currentPage.children.forEach((top, i) => {
+  const tops = [];
+  const collect = (pg, n) => (n.type === 'SECTION' ? n.children.forEach((c) => collect(pg, c)) : tops.push([pg, n]));
+  figma.root.children.filter((pg) => pg.name !== 'Internal Only Canvas').forEach((pg) => pg.children.forEach((c) => collect(pg, c)));
+  tops.sort((a, b) => (a[1].name < b[1].name ? -1 : a[1].name > b[1].name ? 1 : 0));
+  tops.forEach(([pg, top], i) => {
     const out = {};
     walk(top, `${i}:${top.name}`, out);
     boards[`${i}:${top.name}`] = out;

@@ -76,9 +76,21 @@ Expected clean result: `file-check` reports 117 variables in 5 collections with 
 - Foundations boards: `Colors`, `Typography`, `Spacing, Radius & Elevation`, `Colors (Dark)`.
 - 17 light screens and 17 dark clones, 390x844, each clone named `<name> (Dark)`.
 - `Components (Dark)`: every variant in Dark mode.
-- `Cover` (1280x720) and header-strip sections named `Section: <label>`.
+- `Cover` (1280x720).
 
-Everything sits on one page. Positions and the mapping from the Penpot pages are listed in `design/README.md`.
+Seven pages, each holding named sections that group the boards (`99-organize.js` files them last and lays each section out in a wrapping row grid):
+
+| Page | Sections |
+|------|----------|
+| `Cover` | Cover |
+| `Foundations` | Color, Typography, Spacing, radius and elevation |
+| `Icons` | Icons (33 components) |
+| `Components` | Primitives, Controls, Cards and bars, Messages and dialogs |
+| `Components (Dark)` | All variants in Dark mode |
+| `Screens (Light)` | Home, Chat, Chat sessions, Models, Servers, Dialogs |
+| `Screens (Dark)` | the same six, each board named `<name> (Dark)` |
+
+Boards stay top-level inside their section, so names and the audit are unchanged. `find()` in `prelude.js` searches every page and section (never matching a section, because sections share names with boards such as `Chat`), which keeps a second `all` from duplicating boards. Per-board coordinates in `design/README.md` describe the old single page and are superseded by this layout.
 
 ## Dark mode
 

@@ -27,7 +27,7 @@
  * Nodes
  *   ensureClean()                                (delete the seed's stray `div` frame)
  *   page() -> current page
- *   find(name, parent = page()) -> child | null
+ *   find(name, parent) -> child | null (without parent: top level of any page or section)
  *   node(name, parent = page()) -> child, created as a frame when missing
  *   append(parent, child) -> child
  *   frame({name, parent, layout, gap, pad, radius, fill, stroke, strokeWeight, width, height,
@@ -210,8 +210,24 @@ function ensureClean() {
   }
 }
 
-function find(name, parent = page()) {
-  return parent.children.find((c) => c.name === name) ?? null;
+function find(name, parent = null) {
+  if (parent) return parent.children.find((c) => c.name === name) ?? null;
+  return findTopLevel(name);
+}
+
+// Top-level means directly on a page or inside one of its sections, because 99-organize files boards there.
+// Sections never match: they share names with boards (Chat, Models, Servers).
+function findTopLevel(name) {
+  for (const pg of figma.root.children) {
+    for (const child of pg.children) {
+      if (child.type !== 'SECTION' && child.name === name) return child;
+      if (child.type === 'SECTION') {
+        const inner = child.children.find((c) => c.name === name);
+        if (inner) return inner;
+      }
+    }
+  }
+  return null;
 }
 
 function append(parent, child) {
@@ -331,7 +347,7 @@ async function normalizeText() {
     }
     (n.children ?? []).forEach(walk);
   };
-  page().children.forEach(walk);
+  figma.root.children.forEach((pg) => pg.children.forEach(walk));
   return count;
 }
 
