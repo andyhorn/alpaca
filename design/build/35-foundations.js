@@ -60,8 +60,8 @@ async function colorSwatch(parent, key) {
     sizing: { h: 'HUG', v: 'HUG' },
   });
   colorChip(swatch, token);
-  await text({ parent: swatch, name: 'Text', chars: key, style: 'text/labelSmall', fill: 'color/textPrimary' });
-  await text({ parent: swatch, name: 'Text', chars: TOKENS.color.light[token], style: 'text/labelSmall', fill: 'color/textTertiary' });
+  await text({ parent: swatch, name: 'Token name', chars: key, style: 'text/labelSmall', fill: 'color/textPrimary' });
+  await text({ parent: swatch, name: 'Hex value', chars: TOKENS.color.light[token], style: 'text/labelSmall', fill: 'color/textTertiary' });
   return swatch;
 }
 
@@ -74,7 +74,7 @@ async function colorGroup(parent, title, keys) {
     align: { main: 'MIN', cross: 'MIN' },
     sizing: { h: 'HUG', v: 'HUG' },
   });
-  await text({ parent: group, name: 'Text', chars: title, style: 'text/titleMedium', fill: 'color/textSecondary' });
+  await text({ parent: group, name: 'Group heading', chars: title, style: 'text/titleMedium', fill: 'color/textSecondary' });
   const row = frame({
     parent: group,
     name: `${title} swatches`,
@@ -89,7 +89,7 @@ async function colorGroup(parent, title, keys) {
 
 if (!find('Colors')) {
   const board = specimenBoard('Colors', 'spacing/xxl', 0);
-  await text({ parent: board, name: 'Text', chars: 'Colors (Light)', style: 'text/headlineLarge', fill: 'color/textPrimary' });
+  await text({ parent: board, name: 'Board title', chars: 'Colors (Light)', style: 'text/headlineLarge', fill: 'color/textPrimary' });
   for (const [title, keys] of COLOR_GROUPS) await colorGroup(board, title, keys);
 }
 
@@ -108,17 +108,17 @@ async function typeSpecimen(parent, name, t) {
     sizing: { h: 'HUG', v: 'HUG' },
   });
   const sample = name === 'text/code' ? CODE_SAMPLE_TEXT : SAMPLE_TEXT;
-  await text({ parent: entry, name: 'Text', chars: sample, style: name, fill: 'color/textPrimary' });
-  await text({ parent: entry, name: 'Text', chars: specCaption(name, t), style: 'text/labelSmall', fill: 'color/textTertiary' });
+  await text({ parent: entry, name: 'Specimen', chars: sample, style: name, fill: 'color/textPrimary' });
+  await text({ parent: entry, name: 'Spec caption', chars: specCaption(name, t), style: 'text/labelSmall', fill: 'color/textTertiary' });
   return entry;
 }
 
 if (!find('Typography')) {
   const board = specimenBoard('Typography', 'spacing/xl', 1240);
-  await text({ parent: board, name: 'Text', chars: 'Typography', style: 'text/headlineLarge', fill: 'color/textPrimary' });
+  await text({ parent: board, name: 'Board title', chars: 'Typography', style: 'text/headlineLarge', fill: 'color/textPrimary' });
   await text({
     parent: board,
-    name: 'Text',
+    name: 'Intro',
     chars: 'Figtree (UI) and Geist Mono (code). Headings use w700, labels and titles w500, body w400.',
     style: 'text/bodySmall',
     fill: 'color/textTertiary',

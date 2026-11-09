@@ -39,8 +39,10 @@ design/build/run.sh design/out/alpaca.fig 31-controls   # one phase (script name
 | `40-screens.js` | Six Tier 1 light screens |
 | `41-screens-tier2.js` | 11 Tier 2 light screens |
 | `50-dark-and-labels.js` | 17 dark clones, `Components (Dark)`, section strips |
+| `55-dark-glyphs.js` | Copies icon fill bindings from each light screen onto its dark twin (a clone save drops them; a later process restores them and they survive) |
 | `60-cover.js` | `Cover` board |
-| `99-normalize.js` | Re-measures every text node (see Text measurement below); runs last |
+| `99-normalize.js` | Re-measures every text node (see Text measurement below) |
+| `99-organize.js` | Files boards onto pages and sections (see Structure); runs last |
 
 Component phases are split by group (30 to 33) rather than one script. `smoke.js` is a smoke test (`run.sh FILE smoke`).
 
@@ -90,7 +92,7 @@ Seven pages, each holding named sections that group the boards (`99-organize.js`
 | `Screens (Light)` | Home, Chat, Chat sessions, Models, Servers, Dialogs |
 | `Screens (Dark)` | the same six, each board named `<name> (Dark)` |
 
-Boards stay top-level inside their section, so names and the audit are unchanged. `find()` in `prelude.js` searches every page and section (never matching a section, because sections share names with boards such as `Chat`), which keeps a second `all` from duplicating boards. Per-board coordinates in `design/README.md` describe the old single page and are superseded by this layout.
+Icon vectors are named `Glyph` and foundations text layers by role (`Token name`, `Hex value`, `Board title`, and so on), so lint's `no-default-names` reports 0. `audit.js` pairs a dump `Text`, `Vector` or `path` node with the next unused file node of the same type when no name matches. Boards stay top-level inside their section, so names and the audit are unchanged. `find()` in `prelude.js` searches every page and section (never matching a section, because sections share names with boards such as `Chat`), which keeps a second `all` from duplicating boards. Per-board coordinates in `design/README.md` describe the old single page and are superseded by this layout.
 
 ## Dark mode
 

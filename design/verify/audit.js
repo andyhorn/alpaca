@@ -234,12 +234,30 @@
 
   const matchChildren = (dumpKids, fileKids, propOrder) => {
     const used = new Set();
-    return dumpKids.map((d) => {
+    const pairs = dumpKids.map((d) => {
       const key = variantKey(d, propOrder);
       const found = fileKids.find((f) => f.name === key && !used.has(f.id));
       if (found) used.add(found.id);
       return [d, found || null];
     });
+    return fillGenericMatches(pairs, fileKids, used);
+  };
+
+  // The build names text and vector layers for what they are; the Penpot dumps call them Text, Vector or path.
+  // Pair those with the next unused file child of the same type, in order, so their bindings are still checked.
+  const GENERIC_DUMP_NAME = /^(Text|Vector|path)$/;
+  const fillGenericMatches = (pairs, fileKids, used) => {
+    for (const pair of pairs) {
+      const [d, found] = pair;
+      if (found || !GENERIC_DUMP_NAME.test(d.name)) continue;
+      const type = d.name === 'Text' ? 'TEXT' : 'VECTOR';
+      const next = fileKids.find((f) => f.type === type && !used.has(f.id));
+      if (next) {
+        used.add(next.id);
+        pair[1] = next;
+      }
+    }
+    return pairs;
   };
 
   const walkMatched = (path, dump, node, propOrder) => {

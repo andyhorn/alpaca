@@ -27,7 +27,7 @@ function specimenBoard(name, gap, x) {
 const tokenLabel = (name) => name.replace('/', '.');
 
 async function sectionHeading(parent, chars) {
-  return text({ parent, name: 'Text', chars, style: 'text/titleMedium', fill: 'color/textSecondary' });
+  return text({ parent, name: 'Group heading', chars, style: 'text/titleMedium', fill: 'color/textSecondary' });
 }
 
 function stack(parent, name, gap) {
@@ -53,7 +53,7 @@ async function spacingRow(parent, name, px) {
   });
   const label = await text({
     parent: row,
-    name: 'Text',
+    name: 'Spacing label',
     chars: `${tokenLabel(name)}  ${px}px`,
     style: 'text/labelSmall',
     fill: 'color/textPrimary',
@@ -91,7 +91,7 @@ async function radiusSample(parent, name) {
   bind(sample, 'strokeWeight', DEFAULT_STROKE_WEIGHT);
   bindStroke(sample, 'color/primary');
   bind(sample, 'cornerRadius', name);
-  await text({ parent: item, name: 'Text', chars: tokenLabel(name), style: 'text/labelSmall', fill: 'color/textSecondary' });
+  await text({ parent: item, name: 'Token label', chars: tokenLabel(name), style: 'text/labelSmall', fill: 'color/textSecondary' });
   return item;
 }
 
@@ -120,7 +120,7 @@ async function elevationSample(parent, name) {
   bindFill(card, 'color/surfaceContainerLowest');
   bind(card, 'cornerRadius', 'radius/md');
   shadow(card, name);
-  await text({ parent: item, name: 'Text', chars: tokenLabel(name), style: 'text/labelSmall', fill: 'color/textSecondary' });
+  await text({ parent: item, name: 'Token label', chars: tokenLabel(name), style: 'text/labelSmall', fill: 'color/textSecondary' });
   return item;
 }
 
@@ -143,7 +143,7 @@ async function elevationSection(parent) {
 
 if (!find('Spacing, Radius & Elevation')) {
   const board = specimenBoard('Spacing, Radius & Elevation', 'spacing/xxl', SPACING_BOARD_X);
-  await text({ parent: board, name: 'Text', chars: 'Spacing, Radius & Elevation', style: 'text/headlineLarge', fill: 'color/textPrimary' });
+  await text({ parent: board, name: 'Board title', chars: 'Spacing, Radius & Elevation', style: 'text/headlineLarge', fill: 'color/textPrimary' });
   await spacingSection(board);
   await radiusSection(board);
   await elevationSection(board);

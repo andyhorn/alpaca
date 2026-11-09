@@ -413,6 +413,7 @@ function iconComponent(name) {
   const svgFrame = figma.createNodeFromSvg(entry.svg);
   svgFrame.fills = [];
   for (const vec of vectorsIn(svgFrame)) {
+    vec.name = 'Glyph';
     vec.fills = [solid(ICON_FILL)];
     bindFill(vec, ICON_FILL);
     vec.constraints = { horizontal: 'SCALE', vertical: 'SCALE' };
