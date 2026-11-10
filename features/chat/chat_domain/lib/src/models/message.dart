@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:patch/patch.dart';
 import 'package:uuid/uuid.dart';
@@ -104,7 +105,7 @@ class Message {
     this.toolResults,
     this.thinking,
   }) : id = id ?? const Uuid().v4(),
-       createdAt = createdAt ?? DateTime.now();
+       createdAt = createdAt ?? clock.now();
 
   factory Message.fromJson(Map<String, dynamic> json) => _$MessageFromJson(json);
   Map<String, dynamic> toJson() => _$MessageToJson(this);

@@ -1,4 +1,5 @@
 import 'package:chat_domain/chat_domain.dart';
+import 'package:clock/clock.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:patch/patch.dart';
 import 'package:utils/utils.dart';
@@ -46,7 +47,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   /// resolver sends the message without one.
   final Future<String?> Function(String modelName)? resolveSystemPrompt;
 
-  DateTime _sessionCreatedAt = DateTime.now();
+  DateTime _sessionCreatedAt = clock.now();
   String? _serverUrl;
 
   /// Whether the visible note was raised by a served-by mismatch, as opposed
@@ -231,7 +232,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           title: state.title,
           messages: messages,
           createdAt: _sessionCreatedAt,
-          updatedAt: DateTime.now(),
+          updatedAt: clock.now(),
           serverUrl: _serverUrl,
         ),
       );

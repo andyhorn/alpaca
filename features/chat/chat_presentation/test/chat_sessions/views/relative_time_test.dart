@@ -1,4 +1,5 @@
 import 'package:chat_presentation/chat_presentation.dart';
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -73,5 +74,14 @@ void main() {
 
   test('includes the year when it differs from now', () {
     expect(relativeTime(DateTime(2025, 11, 2), now: now), 'Nov 2 2025');
+  });
+
+  test('uses the ambient clock when now is omitted', () {
+    final label = withClock(
+      Clock.fixed(now),
+      () => relativeTime(now.subtract(const Duration(minutes: 5))),
+    );
+
+    expect(label, '5m ago');
   });
 }
