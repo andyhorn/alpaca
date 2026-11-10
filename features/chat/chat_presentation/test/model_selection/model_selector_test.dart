@@ -116,4 +116,25 @@ void main() {
 
     expect(picked, 'mistral');
   });
+
+  testWidgets('shows only the name when closed, details once open', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        ModelSelector(
+          models: [_model('llama3:latest')],
+          selectedModel: 'llama3:latest',
+          onSelected: (_) {},
+        ),
+      ),
+    );
+
+    expect(find.text('5.0 GB'), findsNothing);
+
+    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.pumpAndSettle();
+
+    expect(find.text('5.0 GB'), findsOneWidget);
+  });
 }
