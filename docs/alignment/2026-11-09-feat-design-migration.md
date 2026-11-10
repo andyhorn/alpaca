@@ -15,7 +15,8 @@ status: in progress (Steps P, 0, 1 and 1a done; Step 2 next)
 | 0 | Done 2026-11-10 | `eefeabf` and `d4ad404`, merged in `fb192cc` |
 | 1 | Done 2026-11-10 | `462b540`, `49f672a` and `8efdeef`, merged in `2ae29da` |
 | 1a | Done 2026-11-10 | `3e27228`, merged in `a27e5d0` |
-| 2, 3, 4, 5 | Not started | |
+| 2 | Done 2026-11-10 | `2858d51`, merged in `15c352f` |
+| 3, 4, 5 | Not started | |
 
 Step 0 differs from its text below in three ways:
 
