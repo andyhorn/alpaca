@@ -60,3 +60,7 @@ Required spikes S1, S2, S4, S5, S6, S9 and headless S3 pass. Standing consequenc
 5. Seed a blank file with the `import` trick and delete the stray frame.
 6. Dark clones and the scrim rule use `graph.updateNode(..., {variableModes})`, and the audit reads `explicitVariableModes`.
 7. Not probed: INSTANCE_SWAP properties, `Dialog` slot filling per instance, headless `import_design_tokens` with 44+ tokens.
+
+## Per-child alignment in auto layout (probed 2026-11-10, stable 0.16.0)
+
+Stable 0.16.0 supports per-child alignment. A child of a vertical auto-layout frame takes `child.layoutAlign = 'MAX'` (the layout engine reads it as `layoutAlignSelf`; `figma-api/overrides.js` maps `layoutAlignSelf` to `layoutAlign`). Other values seen in the built file: `STRETCH` and `INHERIT`. In `Chat`, the `Role=User` message (width 320) in the 390 px `Messages` region with `spacing/md` padding lands at x 58, so its right edge is 12 px from the board edge. The dark clone keeps `layoutAlign` and the position after save. The wrapper-row fallback is not needed.

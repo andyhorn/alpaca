@@ -131,6 +131,7 @@ async function chatAppBar(parent) {
 
 function messageInstance(parent, role, props) {
   const message = variantInstance('Message', `Role=${role}`, parent, 'Message');
+  if (role === 'User') message.layoutAlign = 'MAX';
   message.layoutSizingHorizontal = 'FIXED';
   message.resize(MESSAGE_WIDTH_ON_SCREEN, message.height);
   message.layoutSizingVertical = 'HUG';
