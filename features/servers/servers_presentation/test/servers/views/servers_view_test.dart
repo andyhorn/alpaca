@@ -199,6 +199,22 @@ void main() {
     expect(find.text('proxy footer'), findsOneWidget);
   });
 
+  testWidgets('styles the dialog Test button as the secondary button', (
+    tester,
+  ) async {
+    await pumpServers(tester);
+
+    await tester.tap(find.byIcon(Icons.edit_outlined).first);
+    await tester.pumpAndSettle();
+
+    final finder = find.byKey(const Key('server-test-button'));
+    final style = tester.widget<FilledButton>(finder).style!;
+    final scheme = Theme.of(tester.element(finder)).colorScheme;
+
+    expect(style.backgroundColor?.resolve({}), scheme.secondaryContainer);
+    expect(style.foregroundColor?.resolve({}), scheme.onSecondaryContainer);
+  });
+
   testWidgets('edits a server in place through the dialog', (tester) async {
     final fake = await pumpServers(tester);
 

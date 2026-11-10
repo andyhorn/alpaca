@@ -167,12 +167,12 @@ void main() {
     }
 
     test('leaves the primary FilledButton theme on the primary colour', () {
-      final theme = AppTheme.lightTheme;
-
-      expect(
-        theme.filledButtonTheme.style?.backgroundColor?.resolve({}),
-        theme.colorScheme.primary,
-      );
+      for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+        expect(
+          theme.filledButtonTheme.style?.backgroundColor?.resolve({}),
+          theme.colorScheme.primary,
+        );
+      }
     });
   });
 }
