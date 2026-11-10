@@ -234,6 +234,13 @@ class AppColors {
         : AppDarkColors.textPrimary;
   }
   
+  /// Returns the appropriate text tertiary color based on brightness
+  static Color getTextTertiaryColor(Brightness brightness) {
+    return brightness == Brightness.light
+        ? AppNeutralColors.textTertiary
+        : AppDarkColors.textTertiary;
+  }
+
   /// Returns the appropriate background color based on brightness
   static Color getBackgroundColor(Brightness brightness) {
     return brightness == Brightness.light 

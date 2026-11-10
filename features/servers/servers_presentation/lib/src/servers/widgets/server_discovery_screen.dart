@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:servers_domain/servers_domain.dart';
 import 'package:servers_presentation/servers_presentation.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 /// Server discovery screen integrated into existing server management
 class ServerDiscoveryScreen extends StatelessWidget {
@@ -57,7 +58,10 @@ class ServerDiscoveryView extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: ElevatedButton.icon(
+                    child: FilledButton.icon(
+                      style: AppButtonStyles.secondary(
+                        Theme.of(context).colorScheme,
+                      ),
                       icon: const Icon(Icons.search),
                       label: const Text('Discover Servers'),
                       onPressed: () => context

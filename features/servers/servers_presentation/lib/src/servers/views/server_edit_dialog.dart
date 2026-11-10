@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:servers_domain/servers_domain.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 import 'backend_selector.dart';
 import 'connection_summary.dart';
@@ -250,8 +251,9 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        OutlinedButton.icon(
+        FilledButton.icon(
           key: const Key('server-test-button'),
+          style: AppButtonStyles.secondary(Theme.of(context).colorScheme),
           onPressed: _testing ? null : _test,
           icon: _testing
               ? const SizedBox(

@@ -13,6 +13,8 @@ dependencies:
   patch: ^1.0.1
   models_domain:
     path: ../models_domain
+  ui_kit:
+    path: ../../../shared/ui_kit
   utils:
     path: ../../../shared/utils
   clock: ^1.1.3

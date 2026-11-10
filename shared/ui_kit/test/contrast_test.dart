@@ -55,6 +55,11 @@ void main() {
     }
 
     expectAa('onPrimary on primary', AppColors.onPrimary, AppColors.primary);
+    expectAa(
+      'onSecondaryContainer on secondaryContainer',
+      AppColors.onSecondaryContainer,
+      AppColors.secondaryContainer,
+    );
   });
 
   group('dark palette contrast', () {
@@ -83,6 +88,11 @@ void main() {
       'onPrimary on primary',
       AppDarkColors.onPrimary,
       AppDarkColors.primary,
+    );
+    expectAa(
+      'onSecondaryContainer on secondaryContainer',
+      AppDarkColors.onSecondaryContainer,
+      AppDarkColors.secondaryContainer,
     );
   });
 

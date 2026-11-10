@@ -15,6 +15,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../colors/app_colors.dart';
+import '../spacing/app_spacing.dart';
 import '../typography/app_typography.dart';
 
 /// Main app theme configuration
@@ -37,6 +38,8 @@ class AppTheme {
       onTertiary: AppColors.onTertiary,
       onTertiaryContainer: AppColors.onTertiaryContainer,
       surface: AppColors.surface,
+      outline: AppColors.border,
+      outlineVariant: AppColors.border,
       surfaceContainerHighest: AppColors.surfaceContainerHighest,
       surfaceContainerHigh: AppColors.surfaceContainerHigh,
       surfaceContainer: AppColors.surfaceContainer,
@@ -52,6 +55,7 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       brightness: Brightness.light,
+      scaffoldBackgroundColor: AppColors.background,
       fontFamily: AppFonts.primary,
       fontFamilyFallback: AppFonts.fontFamily,
       textTheme: _buildLightTextTheme(colorScheme),
@@ -95,6 +99,8 @@ class AppTheme {
       onTertiary: AppDarkColors.onTertiary,
       onTertiaryContainer: AppDarkColors.onTertiaryContainer,
       surface: AppDarkColors.surface,
+      outline: AppDarkColors.border,
+      outlineVariant: AppDarkColors.border,
       surfaceContainerHighest: AppDarkColors.surfaceContainerHighest,
       surfaceContainerHigh: AppDarkColors.surfaceContainerHigh,
       surfaceContainer: AppDarkColors.surfaceContainer,
@@ -110,6 +116,7 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       brightness: Brightness.dark,
+      scaffoldBackgroundColor: AppDarkColors.background,
       fontFamily: AppFonts.primary,
       fontFamilyFallback: AppFonts.fontFamily,
       textTheme: _buildDarkTextTheme(colorScheme),
@@ -266,8 +273,8 @@ class AppTheme {
     bool isDark = false,
   }) {
     return CardThemeData(
-      color: colorScheme.surfaceContainerLowest,
-      surfaceTintColor: colorScheme.primary,
+      color: colorScheme.surface,
+      surfaceTintColor: Colors.transparent,
       elevation: 1,
       shadowColor: isDark ? Colors.black : null,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -321,7 +328,13 @@ class AppTheme {
       focusElevation: 4,
       hoverElevation: 4,
       highlightElevation: 4,
-      shape: const CircleBorder(),
+      shape: const StadiumBorder(),
+      extendedPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
+      extendedTextStyle: AppTypography.labelLarge,
+      extendedIconLabelSpacing: AppSpacing.sm,
     );
   }
 
@@ -579,45 +592,4 @@ class AppTheme {
       refreshBackgroundColor: colorScheme.primaryContainer,
     );
   }
-}
-
-/// Theme extensions for custom properties
-class AppThemeExtensions {
-  /// Chat theme extension
-  static final chatTheme = ChatTheme(
-    userMessageBackground: AppColors.primaryContainer,
-    userMessageText: AppColors.onPrimaryContainer,
-    assistantMessageBackground: AppColors.surfaceContainerHighest,
-    assistantMessageText: AppColors.textSecondary,
-    systemMessageBackground: AppColors.surfaceVariant,
-    systemMessageText: AppColors.textTertiary,
-    inputBackground: AppColors.surface,
-    inputBorder: AppColors.border,
-    inputText: AppColors.textPrimary,
-  );
-}
-
-/// Chat-specific theme
-class ChatTheme {
-  final Color userMessageBackground;
-  final Color userMessageText;
-  final Color assistantMessageBackground;
-  final Color assistantMessageText;
-  final Color systemMessageBackground;
-  final Color systemMessageText;
-  final Color inputBackground;
-  final Color inputBorder;
-  final Color inputText;
-
-  const ChatTheme({
-    required this.userMessageBackground,
-    required this.userMessageText,
-    required this.assistantMessageBackground,
-    required this.assistantMessageText,
-    required this.systemMessageBackground,
-    required this.systemMessageText,
-    required this.inputBackground,
-    required this.inputBorder,
-    required this.inputText,
-  });
 }
