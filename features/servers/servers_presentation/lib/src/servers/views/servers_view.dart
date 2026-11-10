@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:servers_domain/servers_domain.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 import '../bloc/servers.dart';
 import 'server_card.dart';
@@ -196,7 +197,11 @@ class _EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: theme.colorScheme.outline),
+            Icon(
+              icon,
+              size: 48,
+              color: AppColors.getTextTertiaryColor(theme.brightness),
+            ),
             const SizedBox(height: 12),
             Text(title, style: theme.textTheme.titleMedium),
             const SizedBox(height: 4),

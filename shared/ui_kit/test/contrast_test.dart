@@ -55,6 +55,11 @@ void main() {
     }
 
     expectAa('onPrimary on primary', AppColors.onPrimary, AppColors.primary);
+    expectAa(
+      'onSecondaryContainer on secondaryContainer',
+      AppColors.onSecondaryContainer,
+      AppColors.secondaryContainer,
+    );
   });
 
   group('dark palette contrast', () {
@@ -84,6 +89,11 @@ void main() {
       AppDarkColors.onPrimary,
       AppDarkColors.primary,
     );
+    expectAa(
+      'onSecondaryContainer on secondaryContainer',
+      AppDarkColors.onSecondaryContainer,
+      AppDarkColors.secondaryContainer,
+    );
   });
 
   group('theme wiring', () {
@@ -94,6 +104,19 @@ void main() {
       expect(
         theme.floatingActionButtonTheme.foregroundColor,
         AppDarkColors.onPrimary,
+      );
+    });
+  });
+
+  group('empty-state icon', () {
+    test('is the brightness-matched textTertiary', () {
+      expect(
+        AppColors.getTextTertiaryColor(Brightness.light),
+        AppColors.textTertiary,
+      );
+      expect(
+        AppColors.getTextTertiaryColor(Brightness.dark),
+        AppDarkColors.textTertiary,
       );
     });
   });
