@@ -108,19 +108,6 @@ void main() {
     });
   });
 
-  group('empty-state icon', () {
-    test('is the brightness-matched textTertiary', () {
-      expect(
-        AppColors.getTextTertiaryColor(Brightness.light),
-        AppColors.textTertiary,
-      );
-      expect(
-        AppColors.getTextTertiaryColor(Brightness.dark),
-        AppDarkColors.textTertiary,
-      );
-    });
-  });
-
   group('input hint', () {
     test('light hint is textSecondary and passes AA on the input fill', () {
       final decoration = AppTheme.lightTheme.inputDecorationTheme;

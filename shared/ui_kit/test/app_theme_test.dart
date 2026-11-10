@@ -66,6 +66,19 @@ void main() {
     });
   });
 
+  group('empty-state icon', () {
+    test('is the brightness-matched textTertiary', () {
+      expect(
+        AppColors.getTextTertiaryColor(Brightness.light),
+        AppColors.textTertiary,
+      );
+      expect(
+        AppColors.getTextTertiaryColor(Brightness.dark),
+        AppDarkColors.textTertiary,
+      );
+    });
+  });
+
   group('outline colours', () {
     test('outline and outlineVariant are the border token', () {
       final light = AppTheme.lightTheme.colorScheme;

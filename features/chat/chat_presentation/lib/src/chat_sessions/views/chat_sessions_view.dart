@@ -1,8 +1,8 @@
 import 'package:chat_domain/chat_domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:uuid/uuid.dart';
 import 'package:ui_kit/ui_kit.dart';
+import 'package:uuid/uuid.dart';
 
 import '../bloc/chat_sessions.dart';
 import 'chat_session_card.dart';
