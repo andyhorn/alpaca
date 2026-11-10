@@ -2,10 +2,36 @@
 title: "feat: migrate the Flutter UI to the alpaca.fig designs"
 type: feat
 date: 2026-11-09
-status: ready (decisions D1-D3 made by the user on 2026-11-09)
+status: in progress (Steps P and 0 done; Step 1 next)
 ---
 
 # Migrate the Flutter UI to the alpaca.fig designs
+
+## Progress
+
+| Step | State | Where |
+|------|-------|-------|
+| P | Done 2026-11-09 | `9ee9c5f`, merged in `535c3b0` |
+| 0 | Done 2026-11-10 | `eefeabf` and `d4ad404`, merged in `fb192cc` |
+| 1 | Next | |
+| 1a, 2, 3, 4, 5 | Not started | |
+
+Step 0 differs from its text below in three ways:
+
+- **Clock.** The user chose `package:clock` over anchoring each run's timestamps to the moment the run started. `chat_domain` (`Message`, `ChatSession.addMessage`), `ChatBloc`, `relativeTime` and `ModelsBloc` read `clock.now()`. The harness runs every scene in `withClock(Clock.fixed(DateTime(2026, 11, 9, 12)))`, and two runs give byte-identical PNGs. The data layer (`chat_data`, `servers_data`) still calls `DateTime.now()`, because no scene runs it. Under `testWidgets`, `clock` is FakeAsync's clock. It starts at the real time when the test begins and then moves with fake time, so it does not track `DateTime.now()`: it is slightly behind before any timed pump, and can run ahead after `pump(duration)` or `pumpAndSettle`. A widget test that builds timestamps for display must use `clock.now()` too. With `DateTime.now()`, a session updated "2 days ago" rendered as "1d ago".
+- **Wide scenes.** The two 1024 px scenes are light only: `chat-wide-light.png` and `servers-wide-light.png`.
+- **Export.** `design/verify/export-screens.sh` exits non-zero when:
+  - a board has no matching harness scene;
+  - two boards map to the same scene;
+  - it writes any number of crops other than 34.
+
+How to compare a screen with its board:
+
+1. Run the harness: `flutter test --tags screenshots --run-skipped --update-goldens test/screenshots` from `apps/alpaca_app`. In this environment, a hook blocks that command in Bash, so run it through the very_good_cli MCP `test` tool with the same options (see `docs/alignment/2026-11-10-handoff-design-migration.md`). It writes 36 PNGs to `test/screenshots/out/` (gitignored) in about 4 seconds. The harness also reads a `SCENES=chat,servers` environment variable to run some scenes only, but the MCP tool cannot set environment variables, so run all of them.
+2. From the repo root: `design/verify/export-screens.sh OUT_DIR`. It writes `<scene>-<light|dark>.png` at 2x.
+3. Put each pair side by side, for example `out/servers-light.png` and `OUT_DIR/servers-light.png`.
+
+Open advisories from the Step 0 review: the harness imports the feature packages' `test/support` fakes through relative paths, and the 549-line file has no section grouping.
 
 ## Goal
 
@@ -97,7 +123,7 @@ Every step is one PR. To finish a step:
 - The step's own check passes.
 - The harness is rerun, and the changed scenes are put side by side with their boards in the PR description.
 
-Workers never contact a live model server (`AGENTS.md`; every scene uses the in-memory fakes).
+Workers never contact a real model server: not bigmac.local, not LAN hosts, not localhost model ports, and not even a read-only GET. Every worker brief must say so, and every scene uses the in-memory fakes.
 
 ### Step 0: Comparison harness
 
