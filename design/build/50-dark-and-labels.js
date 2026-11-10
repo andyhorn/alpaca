@@ -123,7 +123,7 @@ function darkClone(lightName) {
 
 for (const name of DARK_CLONES) darkClone(name);
 
-// Components (Dark): the dump's rows, in order, as [component or set name, variant name | null].
+// Components (Dark): the rows, in order, as [component or set name, variant name | null].
 const COMPONENTS_DARK_NAME = 'Components (Dark)';
 const COMPONENTS_DARK_POSITION = { x: 5000, y: 3000 };
 const COMPONENT_ROWS = [

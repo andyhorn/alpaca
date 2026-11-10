@@ -221,7 +221,7 @@ final textStyle = Theme.of(context).textTheme.bodyMedium;
 
 For complete design system documentation, see:
 - `docs/design-system/DESIGN_SYSTEM.md` - Full specification
-- `docs/design-system/OPENPENCIL_IMPLEMENTATION.md` - OpenPencil design file guide (`PENPOT_IMPLEMENTATION.md` is archived)
+- `docs/design-system/OPENPENCIL_IMPLEMENTATION.md` - OpenPencil design file guide
 
 ## Design File Integration
 

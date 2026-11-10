@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Regenerates clean.fig, audit-bad.fig, audit-bad-2.fig and file-check-bad.fig next to this script.
+# Regenerates clean.fig, audit-*.fig and file-check-bad.fig next to this script.
 #
 # Tokens subset present in every fixture (listed in subset.json):
 #   color/primary, color/surface, color/textPrimary (both modes), spacing/sm, spacing/md,
 #   radius/sm2, border/width, border/widthFocus (collection Border), and text/titleLarge/{size,lineHeight,letterSpacing}.
-# Boards (matched against dumps.json, not design/ref): FixtureBoard, FixtureSet, Chip.
-#   clean.fig          bound everywhere audit.js checks; zero failures for both scripts.
-#   audit-bad.fig      Card has a literal red fill; Title's fill is bound to color/surface,
-#                      the dump expects color/primary;
-#                      FixtureBoard's stroke weight is a literal 1.
-#   audit-bad-2.fig    Dark panel lacks its explicit Dark mode, board paddingLeft is a literal 12,
-#                      Card shadow differs from elevation/level1, a stray 'Frame' node exists,
-#                      FixtureSet has one variant instead of two.
-#   file-check-bad.fig color/primary Dark value is wrong and color/textPrimary is missing.
+# Top-level boards (boards.json): FixtureBoard, FixtureBoard (Dark), FixtureSet, Chip.
+#   clean.fig              bound everywhere audit.js checks; zero failures for both scripts.
+#   audit-literal.fig      Card has a literal red fill; FixtureBoard's stroke weight is a literal 1 and paddingLeft a literal 12.
+#   audit-dark.fig         FixtureBoard (Dark) has no explicit Dark mode.
+#   audit-shadow.fig       Card shadow matches no elevation/* entry.
+#   audit-placeholder.fig  a stray node is named 'Frame'.
+#   audit-effect.fig       Card has a visible blur effect (the file format stores it as FOREGROUND_BLUR) (must fail without crashing).
+#   audit-duplicate.fig    two top-level boards are named FixtureBoard.
+#   file-check-bad.fig     color/primary Dark value is wrong and color/textPrimary is missing.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 work="$(mktemp -d)"
@@ -36,6 +36,10 @@ JS
 }
 
 build clean "$here/clean.fig"
-build audit-bad "$here/audit-bad.fig"
-build audit-bad-2 "$here/audit-bad-2.fig"
+build audit-literal "$here/audit-literal.fig"
+build audit-dark "$here/audit-dark.fig"
+build audit-shadow "$here/audit-shadow.fig"
+build audit-placeholder "$here/audit-placeholder.fig"
+build audit-effect "$here/audit-effect.fig"
+build audit-duplicate "$here/audit-duplicate.fig"
 build check-bad "$here/file-check-bad.fig"
