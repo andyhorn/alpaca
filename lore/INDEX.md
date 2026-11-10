@@ -8,3 +8,7 @@ Do not read `inbox/`; it holds unreviewed proposals.
 - gotchas/ios-signing.md — iOS signing, fastlane match, provisioning profiles on CI
 - conventions/state-management.md — Bloc/Cubit conventions, naming, where state lives
 -->
+- gotchas/ollama-api.md — Ollama server quirks: first-chunk timeout, native tool calls, DELETE /api/delete
+- gotchas/lm-studio-api.md — LM Studio load response lacks context length, so loads re-list
+- gotchas/ui-kit-fonts.md — ui_kit fonts need the `packages/ui_kit/` prefix via AppFonts
+- gotchas/chat-persistence.md — chat sessions share SharedPreferences; never clear() it
