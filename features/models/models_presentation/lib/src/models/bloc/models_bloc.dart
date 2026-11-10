@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:models_domain/models_domain.dart';
 import 'package:patch/patch.dart';
@@ -80,7 +81,7 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
       state.copyWith(
         error: const Value(null),
         activePull: Value(
-          ActivePull.initial(modelName: name, startedAt: DateTime.now()),
+          ActivePull.initial(modelName: name, startedAt: clock.now()),
         ),
       ),
     );
@@ -94,7 +95,7 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
         if (state.activePull case final active?) {
           emit(
             state.copyWith(
-              activePull: Value(active.withProgress(progress, DateTime.now())),
+              activePull: Value(active.withProgress(progress, clock.now())),
             ),
           );
         }

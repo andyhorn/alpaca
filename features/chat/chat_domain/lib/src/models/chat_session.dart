@@ -1,5 +1,6 @@
 import 'message.dart';
 
+import 'package:clock/clock.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:patch/patch.dart';
 
@@ -66,7 +67,7 @@ class ChatSession {
   ChatSession addMessage(Message message) {
     return copyWith(
       messages: [...messages, message],
-      updatedAt: Value<DateTime?>(DateTime.now()),
+      updatedAt: Value<DateTime?>(clock.now()),
     );
   }
 

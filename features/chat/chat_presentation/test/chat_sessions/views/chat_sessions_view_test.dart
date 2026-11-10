@@ -1,5 +1,6 @@
 import 'package:chat_domain/chat_domain.dart';
 import 'package:chat_presentation/chat_presentation.dart';
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -48,13 +49,13 @@ void main() {
     final fake = FakeChatRepository()
       ..storedSessions = [
         testSession(
-          updatedAt: DateTime.now().subtract(const Duration(days: 2)),
+          updatedAt: clock.now().subtract(const Duration(days: 2)),
         ),
         testSession(
           id: 's2',
           title: 'World',
           model: 'mistral',
-          updatedAt: DateTime.now().subtract(const Duration(minutes: 5)),
+          updatedAt: clock.now().subtract(const Duration(minutes: 5)),
         ),
       ];
     await pumpSessions(tester, repository: fake, onOpenSession: (_) {});

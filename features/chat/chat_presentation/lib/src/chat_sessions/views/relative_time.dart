@@ -1,3 +1,5 @@
+import 'package:clock/clock.dart';
+
 /// The months used by [relativeTime], indexed by `DateTime.month - 1`.
 const _months = [
   'Jan',
@@ -18,7 +20,7 @@ const _months = [
 /// "5m ago", "2h ago", "3d ago", then the calendar date ("Nov 2", or with
 /// the year when it differs from [now]'s year).
 String relativeTime(DateTime time, {DateTime? now}) {
-  final reference = now ?? DateTime.now();
+  final reference = now ?? clock.now();
   final elapsed = reference.difference(time);
   if (elapsed < const Duration(minutes: 1)) return 'just now';
   if (elapsed < const Duration(hours: 1)) {
