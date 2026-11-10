@@ -56,3 +56,4 @@ app.*.map.json
 !design/build/
 design/out/tokens/
 lore/.curation/
+apps/alpaca_app/test/screenshots/out/
