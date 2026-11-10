@@ -57,11 +57,10 @@ class ModelsView extends StatelessWidget {
                   child: TextField(
                     key: const Key('model-search-field'),
                     onChanged: (query) => bloc.add(ModelsSearchChanged(query)),
-                    decoration: const InputDecoration(
+                    decoration: AppInputDecorations.outlined(
+                      Theme.of(context).colorScheme,
                       hintText: 'Search models',
-                      prefixIcon: Icon(Icons.search),
-                      isDense: true,
-                      border: OutlineInputBorder(),
+                      prefixIcon: const Icon(Icons.search),
                     ),
                   ),
                 ),
