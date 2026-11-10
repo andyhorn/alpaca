@@ -56,3 +56,4 @@ app.*.map.json
 design/baseline/
 !design/build/
 design/out/tokens/
+lore/.curation/
