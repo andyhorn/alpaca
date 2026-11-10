@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 import '../bloc/models.dart';
 import 'byte_format.dart';
@@ -26,9 +27,19 @@ class PullProgressView extends StatelessWidget {
     ].join(' · ');
 
     return Card(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      margin: const EdgeInsets.fromLTRB(
+        AppSpacing.mdLg,
+        0,
+        AppSpacing.mdLg,
+        AppSpacing.sm,
+      ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.mdLg,
+          AppSpacing.md,
+          AppSpacing.sm,
+          AppSpacing.md,
+        ),
         child: Row(
           children: [
             Expanded(
@@ -38,27 +49,34 @@ class PullProgressView extends StatelessWidget {
                 children: [
                   Text(
                     'Pulling ${pull.modelName}',
-                    style: theme.textTheme.titleSmall,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: AppColors.getTextPrimaryColor(theme.brightness),
+                    ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.xs),
                   Row(
                     children: [
                       Expanded(
                         child: LinearProgressIndicator(value: fraction),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSpacing.md),
                       Text(
                         fraction == null
                             ? '…'
                             : '${(fraction * 100).toStringAsFixed(0)}%',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.getTextPrimaryColor(
+                            theme.brightness,
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.xs),
                   Text(
                     statusLine,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: AppColors.getTextSecondaryColor(theme.brightness),
                     ),
                   ),
                 ],

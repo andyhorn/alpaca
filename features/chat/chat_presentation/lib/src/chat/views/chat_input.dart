@@ -43,10 +43,6 @@ class _ChatInputState extends State<ChatInput> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final border = OutlineInputBorder(
-      borderRadius: AppShapes.radiusSm2Border,
-      borderSide: BorderSide(color: colors.outline),
-    );
     return SafeArea(
       top: false,
       child: Padding(
@@ -61,15 +57,9 @@ class _ChatInputState extends State<ChatInput> {
                 maxLines: 5,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => _submit(),
-                decoration: InputDecoration(
+                decoration: AppInputDecorations.outlined(
+                  colors,
                   hintText: widget.hintText ?? 'Send a message',
-                  isDense: true,
-                  filled: false,
-                  border: border,
-                  enabledBorder: border,
-                  focusedBorder: border.copyWith(
-                    borderSide: BorderSide(color: colors.primary),
-                  ),
                 ),
               ),
             ),

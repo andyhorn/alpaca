@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 /// Model-name input plus the pull button; disabled while a pull is active
 /// (D-3: single active pull).
 class ModelPullBar extends StatefulWidget {
-  const ModelPullBar({
-    super.key,
-    required this.enabled,
-    required this.onPull,
-  });
+  const ModelPullBar({super.key, required this.enabled, required this.onPull});
 
   final bool enabled;
   final ValueChanged<String> onPull;
@@ -45,11 +42,10 @@ class _ModelPullBarState extends State<ModelPullBar> {
               enabled: widget.enabled,
               onSubmitted: (_) => _submit(),
               textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(
+              decoration: AppInputDecorations.outlined(
+                Theme.of(context).colorScheme,
                 hintText: 'Pull a model, e.g. llama3:8b',
-                prefixIcon: Icon(Icons.download_outlined),
-                isDense: true,
-                border: OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.download_outlined),
               ),
             ),
           ),

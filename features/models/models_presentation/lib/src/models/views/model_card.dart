@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:models_domain/models_domain.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 import 'byte_format.dart';
 import 'number_format.dart';
@@ -41,50 +42,51 @@ class ModelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final subtitleStyle = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
     final canLoad = onLoad != null && model.instances.isEmpty;
     final showInstances = onUnload != null && model.instances.isNotEmpty;
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: Column(
-        children: [
-          ListTile(
-            leading: const Icon(Icons.memory_outlined),
-            title: Text(model.name),
-            subtitle: Column(
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.mdLg,
+          vertical: AppSpacing.md,
+        ),
+        child: Column(
+          children: [
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (_detailsLine case final details?)
-                  Text(details, style: subtitleStyle),
-                Text(_metaLine, style: subtitleStyle),
-              ],
-            ),
-            trailing: isDeleting || onDelete != null || canLoad
-                ? _ModelCardTrailing(
+                Expanded(
+                  child: _ModelCardInfo(
+                    name: model.name,
+                    details: _detailsLine,
+                    meta: _metaLine,
+                  ),
+                ),
+                if (isDeleting || onDelete != null || canLoad)
+                  _ModelCardTrailing(
                     isDeleting: isDeleting,
                     onDelete: onDelete,
                     onLoad: canLoad ? onLoad : null,
                     isLoading: busyKeys.contains(model.name),
-                  )
-                : null,
-          ),
-          if (onUnload case final unload? when showInstances)
-            for (final instance in model.instances)
-              _InstanceRow(
-                instance: instance,
-                modelName: model.name,
-                maxContextLength: model.maxContextLength,
-                isBusy: busyKeys.contains(instance.id),
-                onUnload: () => unload(instance),
-                onChangeContext: switch (onChangeContext) {
-                  final change? => () => change(instance),
-                  null => null,
-                },
-              ),
-        ],
+                  ),
+              ],
+            ),
+            if (onUnload case final unload? when showInstances)
+              for (final instance in model.instances)
+                _InstanceRow(
+                  instance: instance,
+                  modelName: model.name,
+                  maxContextLength: model.maxContextLength,
+                  isBusy: busyKeys.contains(instance.id),
+                  onUnload: () => unload(instance),
+                  onChangeContext: switch (onChangeContext) {
+                    final change? => () => change(instance),
+                    null => null,
+                  },
+                ),
+          ],
+        ),
       ),
     );
   }
@@ -118,6 +120,67 @@ class ModelCard extends StatelessWidget {
   }
 }
 
+/// The memory icon with the model's name, details and meta lines.
+class _ModelCardInfo extends StatelessWidget {
+  const _ModelCardInfo({
+    required this.name,
+    required this.details,
+    required this.meta,
+  });
+
+  final String name;
+  final String? details;
+  final String meta;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final brightness = theme.brightness;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.memory_outlined,
+            color: AppColors.getTextTertiaryColor(brightness),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: AppColors.getTextPrimaryColor(brightness),
+                  ),
+                ),
+                if (details case final details?) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    details,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.getTextSecondaryColor(brightness),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  meta,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.getTextTertiaryColor(brightness),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The load button and the delete button, each hidden when its callback is
 /// null, with a spinner in place of whichever action is in flight.
 class _ModelCardTrailing extends StatelessWidget {
@@ -147,6 +210,10 @@ class _ModelCardTrailing extends StatelessWidget {
         else if (onDelete != null)
           IconButton(
             tooltip: 'Delete model',
+            iconSize: 20,
+            color: AppColors.getTextSecondaryColor(
+              Theme.of(context).brightness,
+            ),
             icon: const Icon(Icons.delete_outline),
             onPressed: onDelete,
           ),
@@ -176,34 +243,52 @@ class _InstanceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final style = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-    return ListTile(
-      dense: true,
-      contentPadding: const EdgeInsets.only(left: 72, right: 16),
-      title: Text(_status, style: style),
-      subtitle: instance.id == modelName
-          ? null
-          : Text(instance.id, style: style),
-      trailing: isBusy
-          ? const _ActionSpinner()
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (onChangeContext case final change?)
-                  IconButton(
-                    tooltip: 'Change context length',
-                    icon: const Icon(Icons.tune),
-                    onPressed: change,
-                  ),
-                IconButton(
-                  tooltip: 'Unload',
-                  icon: const Icon(Icons.eject_outlined),
-                  onPressed: onUnload,
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _status,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: theme.colorScheme.primary,
                 ),
-              ],
+              ),
+              if (instance.id != modelName)
+                Text(
+                  instance.id,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.getTextSecondaryColor(theme.brightness),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (isBusy)
+          const _ActionSpinner()
+        else ...[
+          if (onChangeContext case final change?)
+            IconButton(
+              tooltip: 'Change context length',
+              iconSize: 20,
+              color: AppColors.getTextSecondaryColor(
+                Theme.of(context).brightness,
+              ),
+              icon: const Icon(Icons.tune),
+              onPressed: change,
             ),
+          IconButton(
+            tooltip: 'Unload',
+            iconSize: 20,
+            color: AppColors.getTextSecondaryColor(
+              Theme.of(context).brightness,
+            ),
+            icon: const Icon(Icons.eject_outlined),
+            onPressed: onUnload,
+          ),
+        ],
+      ],
     );
   }
 
