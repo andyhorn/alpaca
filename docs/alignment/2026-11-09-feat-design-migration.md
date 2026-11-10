@@ -2,7 +2,7 @@
 title: "feat: migrate the Flutter UI to the alpaca.fig designs"
 type: feat
 date: 2026-11-09
-status: in progress (Steps P, 0 and 1a done; Step 1 next)
+status: in progress (Steps P, 0, 1 and 1a done; Step 2 next)
 ---
 
 # Migrate the Flutter UI to the alpaca.fig designs
@@ -13,8 +13,8 @@ status: in progress (Steps P, 0 and 1a done; Step 1 next)
 |------|-------|-------|
 | P | Done 2026-11-09 | `9ee9c5f`, merged in `535c3b0` |
 | 0 | Done 2026-11-10 | `eefeabf` and `d4ad404`, merged in `fb192cc` |
-| 1 | Next | |
-| 1a | Done 2026-11-10 | branch `feat/design-d1-d3` |
+| 1 | Done 2026-11-10 | `462b540`, `49f672a` and `8efdeef`, merged in `2ae29da` |
+| 1a | Done 2026-11-10 | `3e27228`, merged in `a27e5d0` |
 | 2, 3, 4, 5 | Not started | |
 
 Step 0 differs from its text below in three ways:
