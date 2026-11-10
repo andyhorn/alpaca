@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 /// The composer at the bottom of the chat screen.
 class ChatInput extends StatefulWidget {
@@ -41,6 +42,11 @@ class _ChatInputState extends State<ChatInput> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final border = OutlineInputBorder(
+      borderRadius: AppShapes.radiusSm2Border,
+      borderSide: BorderSide(color: colors.outline),
+    );
     return SafeArea(
       top: false,
       child: Padding(
@@ -58,7 +64,12 @@ class _ChatInputState extends State<ChatInput> {
                 decoration: InputDecoration(
                   hintText: widget.hintText ?? 'Send a message',
                   isDense: true,
-                  border: const OutlineInputBorder(),
+                  filled: false,
+                  border: border,
+                  enabledBorder: border,
+                  focusedBorder: border.copyWith(
+                    borderSide: BorderSide(color: colors.primary),
+                  ),
                 ),
               ),
             ),

@@ -1,10 +1,11 @@
 import 'package:chat_domain/chat_domain.dart';
 import 'package:flutter/material.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 /// Renders a single [Message] as a chat bubble.
 ///
 /// User messages align right on the primary container; every other role aligns
-/// left on the surface container.
+/// left on the surface with a border stroke.
 class MessageBubble extends StatelessWidget {
   const MessageBubble({
     super.key,
@@ -22,12 +23,10 @@ class MessageBubble extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final isUser = message.role == Role.user;
-    final background = isUser
-        ? colors.primaryContainer
-        : colors.surfaceContainerHighest;
+    final background = isUser ? colors.primaryContainer : colors.surface;
     final foreground = isUser
         ? colors.onPrimaryContainer
-        : colors.onSurfaceVariant;
+        : AppColors.getTextPrimaryColor(theme.brightness);
 
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
@@ -37,6 +36,7 @@ class MessageBubble extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           color: background,
+          border: isUser ? null : Border.all(color: colors.outline),
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),
@@ -81,9 +81,7 @@ class MessageBubble extends StatelessWidget {
                 message.role != Role.assistant)
               Text(
                 message.content,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: isUser ? colors.onPrimaryContainer : colors.onSurface,
-                ),
+                style: theme.textTheme.bodyMedium?.copyWith(color: foreground),
               ),
           ],
         ),

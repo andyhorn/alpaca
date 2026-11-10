@@ -28,13 +28,20 @@ class ModelSelector extends StatelessWidget {
     final value = names.contains(selectedModel) ? selectedModel : null;
 
     return SizedBox(
-      width: 200,
+      width: 140,
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: value,
           isExpanded: true,
           hint: const Text('Select model', overflow: TextOverflow.ellipsis),
           borderRadius: BorderRadius.circular(12),
+          selectedItemBuilder: (context) => [
+            for (final name in names)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(name, overflow: TextOverflow.ellipsis),
+              ),
+          ],
           items: [
             for (final model in models)
               DropdownMenuItem(
@@ -69,11 +76,11 @@ class ModelSelector extends StatelessWidget {
   /// The human-readable detail line: "8B · Q4_K_M · 4.7 GB".
   static String? _detailsLine(OllamaModel model) {
     final parts = [
-      if (model.details?.parameterSize
-          case final parameterSize? when parameterSize.isNotEmpty)
+      if (model.details?.parameterSize case final parameterSize?
+          when parameterSize.isNotEmpty)
         parameterSize,
-      if (model.details?.quantizationLevel
-          case final quantization? when quantization.isNotEmpty)
+      if (model.details?.quantizationLevel case final quantization?
+          when quantization.isNotEmpty)
         quantization,
       if (model.size > 0) _formatSize(model.size),
     ];
