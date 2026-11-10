@@ -53,7 +53,6 @@ app.*.map.json
 
 # Local planning state
 .planning/
-design/baseline/
 !design/build/
 design/out/tokens/
 lore/.curation/

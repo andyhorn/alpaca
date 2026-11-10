@@ -11,7 +11,7 @@ const BUTTON_GRID = { pad: 30, colStep: 200, rowStep: 80, width: 98, height: 48 
 
 const part = (component, name) => component.children.find((c) => c.name === name);
 
-// Types run down the rows and states across the columns, as in the Penpot board.
+// Types run down the rows and states across the columns.
 function placeButtonGrid(set) {
   const { pad, colStep, rowStep, width, height } = BUTTON_GRID;
   for (const variant of set.children) {

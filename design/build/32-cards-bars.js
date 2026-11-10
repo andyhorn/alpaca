@@ -220,7 +220,7 @@ const COMPOUND_Y = 1700;
 const CARD_WIDTH = 358;
 const BAR_WIDTH = 390;
 const APP_BAR_HEIGHT = 64;
-// The Penpot baseline lets Meta overflow the narrower Loaded=No info column; a hugging text would wrap here instead.
+// Meta overflows the narrower Loaded=No info column; a hugging text would wrap there instead.
 const MODEL_META_WIDTH = 195;
 
 function iconRow(parent, icons, px, fill) {

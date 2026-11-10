@@ -5,7 +5,7 @@
 I've created a comprehensive design system for your Alpaca Ollama Client app. This includes:
 
 1. **Design System Specification** (`DESIGN_SYSTEM.md`) - Complete documentation of colors, typography, spacing, shapes, shadows, animations, and component specifications
-2. **OpenPencil Implementation Guide** (`OPENPENCIL_IMPLEMENTATION.md`) - How the design file is built and verified with scripts (the earlier Penpot guide, `PENPOT_IMPLEMENTATION.md`, is archived)
+2. **OpenPencil Implementation Guide** (`OPENPENCIL_IMPLEMENTATION.md`) - How the design file is built and verified with scripts
 3. **Flutter UI Kit Package** (`shared/ui_kit/`) - Ready-to-use Dart classes for your Flutter app
 
 ## What's Been Created
@@ -36,8 +36,6 @@ Describes the generated design file `design/out/alpaca.fig`:
 3. Structure: variable collections (Color with Light and Dark modes, Spacing, Radius, Typography, Border), 33 icons, 30 components, 17 screens and 17 dark clones
 4. Dark mode through an explicit `Dark` mode on the clone root
 5. The stable 0.16.0 API traps and how to change a token
-
-The earlier Penpot guide (`PENPOT_IMPLEMENTATION.md`) is archived.
 
 ### 3. Flutter UI Kit Package
 
@@ -282,7 +280,6 @@ To maintain the design system:
 ### Documentation
 - `docs/design-system/DESIGN_SYSTEM.md`
 - `docs/design-system/OPENPENCIL_IMPLEMENTATION.md`
-- `docs/design-system/PENPOT_IMPLEMENTATION.md` (archived)
 - `docs/design-system/IMPLEMENTATION_SUMMARY.md` (this file)
 
 ### Flutter Package
