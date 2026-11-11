@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:alpaca_app/src/app.dart';
 import 'package:alpaca_app/src/app_dependencies.dart';
 import 'package:chat_domain/chat_domain.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:models_domain/models_domain.dart' as md;
@@ -397,6 +401,43 @@ void main() {
 
     expect(find.text('Local'), findsOneWidget);
     expect(find.text('Add server'), findsOneWidget);
+  });
+
+  testWidgets('the chat title is not ellipsized beside the back arrow', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    // Ahem, the test default, is 22 px per glyph and would ellipsize any title.
+    final figtree = FontLoader('packages/ui_kit/Figtree');
+    for (final weight in ['Regular', 'Medium', 'Bold']) {
+      final bytes = File(
+        '../../shared/ui_kit/assets/fonts/figtree/Figtree-$weight.ttf',
+      ).readAsBytesSync();
+      figtree.addFont(Future.value(ByteData.view(bytes.buffer)));
+    }
+    await figtree.load();
+    final deps = _testDependencies(
+      chatRepository: _FakeChatRepository(
+        storedSessions: [_testSession(id: 's1', title: 'Proxy chat')],
+      ),
+    );
+
+    await tester.pumpWidget(AlpacaApp(deps: deps));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Chat'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Proxy chat'));
+    await tester.pumpAndSettle();
+
+    final title = find.descendant(
+      of: find.byType(AppBar),
+      matching: find.text('Proxy chat'),
+    );
+    expect(find.byType(BackButton), findsOneWidget);
+    final paragraph = tester.renderObject<RenderParagraph>(title);
+    expect(paragraph.didExceedMaxLines, isFalse);
   });
 
   testWidgets('every screen below Home shows a back arrow that returns', (

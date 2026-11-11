@@ -51,6 +51,24 @@ void main() {
     expect(find.textContaining('updated'), findsNothing);
   });
 
+  testWidgets('draws the search field unfilled with the outline stroke', (
+    tester,
+  ) async {
+    await pumpModels(tester);
+
+    final decoration = tester
+        .widget<TextField>(find.widgetWithText(TextField, 'Search models'))
+        .decoration!;
+    final enabled = decoration.enabledBorder! as OutlineInputBorder;
+    final focused = decoration.focusedBorder! as OutlineInputBorder;
+    final scheme = Theme.of(tester.element(find.byType(ModelsScreen)))
+        .colorScheme;
+
+    expect(decoration.filled, isFalse);
+    expect(enabled.borderSide.color, scheme.outline);
+    expect(focused.borderSide.color, scheme.primary);
+  });
+
   testWidgets('lists models with their details', (tester) async {
     await pumpModels(tester);
 

@@ -10,7 +10,8 @@ class AppInputDecorations {
   /// and a `primary` stroke when focused.
   ///
   /// The theme's own `enabledBorder` and `focusedBorder` win over `border`, so
-  /// all three are set here.
+  /// all three are set here. The design shows no disabled or error state for
+  /// this field, so the theme's `disabledBorder` and error borders still apply.
   static InputDecoration outlined(
     ColorScheme colorScheme, {
     String? hintText,

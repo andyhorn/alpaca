@@ -550,6 +550,8 @@ void main() {
     testWidgets('lays out inside the screen and lists a found server', (
       tester,
     ) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetDevicePixelRatio);
       await pumpServers(tester);
 
       await tester.tap(find.byIcon(Icons.search));
@@ -561,7 +563,8 @@ void main() {
       expect(find.text('Latency: 50ms'), findsOneWidget);
       expect(find.widgetWithText(ElevatedButton, 'Add'), findsOneWidget);
       // The saved servers stay on screen beneath the section.
-      expect(find.text('Local'), findsOneWidget);
+      final viewport = Offset.zero & tester.view.physicalSize;
+      expect(viewport.contains(tester.getCenter(find.text('Local'))), isTrue);
     });
 
     testWidgets('shows a non-Ollama host without an Add button', (
@@ -592,7 +595,6 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('host-0'), findsOneWidget);
-      expect(find.text('Local'), findsOneWidget);
 
       await tester.drag(find.byType(ListView).first, const Offset(0, -3000));
       await tester.pumpAndSettle();
@@ -612,9 +614,51 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Local'), findsOneWidget);
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      final viewport = Offset.zero & tester.view.physicalSize;
+      expect(viewport.contains(tester.getCenter(find.text('Local'))), isTrue);
+    });
+
+    testWidgets('a short screen with both errors and large text scrolls', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final repository = _FailingDiscoveryRepository()
+        ..listError = StateError('prefs unavailable');
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: ServersScreen(repository: repository, onActiveChanged: () {}),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.byIcon(Icons.search));
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.search));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('prefs unavailable'), findsOneWidget);
+      expect(find.textContaining('scan failed'), findsOneWidget);
     });
   });
+}
+
+class _FailingDiscoveryRepository extends FakeServerRepository {
+  @override
+  Stream<DiscoveredServer> discoverServers() =>
+      Stream.error(StateError('scan failed'));
 }
 
 class _DiscoveringRepository extends FakeServerRepository {

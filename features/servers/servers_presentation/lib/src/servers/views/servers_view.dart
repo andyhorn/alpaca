@@ -65,49 +65,41 @@ class ServersView extends StatelessWidget {
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (state.error case final error?)
-                _ErrorBanner(
-                  message: error,
-                  onRetry: () => bloc.add(const ServersLoadRequested()),
+              Expanded(
+                child: CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (state.error case final error?)
+                            _ErrorBanner(
+                              message: error,
+                              onRetry: () =>
+                                  bloc.add(const ServersLoadRequested()),
+                            ),
+                          _DiscoverySection(repository: repository),
+                        ],
+                      ),
+                    ),
+                    _ServerListSliver(
+                      state: state,
+                      onActivate: (id) => bloc.add(ServerActivateRequested(id)),
+                      onTest: (id) => bloc.add(ServerTestRequested(id)),
+                      onEdit: (server) =>
+                          _showEditDialog(context, server: server),
+                      onDelete: (server) =>
+                          _confirmDelete(context, bloc, server),
+                      onPrompts: onOpenPrompts == null
+                          ? null
+                          : (id) => _openPrompts(bloc, id),
+                    ),
+                  ],
                 ),
-              _DiscoverySection(repository: repository),
-              Expanded(child: _body(context, state, bloc)),
+              ),
               if (footer case final widget?) widget,
             ],
           ),
-        );
-      },
-    );
-  }
-
-  Widget _body(BuildContext context, ServersState state, ServersBloc bloc) {
-    if (state.isLoading && state.servers.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (state.servers.isEmpty) {
-      return const _EmptyState(
-        icon: Icons.dns_outlined,
-        title: 'No servers yet',
-        message: 'Add a server to get started.',
-      );
-    }
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
-      itemCount: state.servers.length,
-      itemBuilder: (context, index) {
-        final server = state.servers[index];
-        return ServerCard(
-          server: server,
-          status: state.statuses[server.id] ?? ConnectionStatus.checking,
-          isActive: state.isActive(server.id),
-          isDeleting: state.deletingId == server.id,
-          onActivate: () => bloc.add(ServerActivateRequested(server.id)),
-          onTest: () => bloc.add(ServerTestRequested(server.id)),
-          onEdit: () => _showEditDialog(context, server: server),
-          onDelete: () => _confirmDelete(context, bloc, server),
-          onPrompts: onOpenPrompts == null
-              ? null
-              : () => _openPrompts(bloc, server.id),
         );
       },
     );
@@ -245,6 +237,64 @@ class _DiscoverySection extends StatelessWidget {
           const SizedBox(height: 8),
           ServerDiscoveryScreen(repository: repository),
         ],
+      ),
+    );
+  }
+}
+
+class _ServerListSliver extends StatelessWidget {
+  const _ServerListSliver({
+    required this.state,
+    required this.onActivate,
+    required this.onTest,
+    required this.onEdit,
+    required this.onDelete,
+    required this.onPrompts,
+  });
+
+  final ServersState state;
+  final void Function(String id) onActivate;
+  final void Function(String id) onTest;
+  final void Function(ServerProfile server) onEdit;
+  final void Function(ServerProfile server) onDelete;
+  final void Function(String id)? onPrompts;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state.isLoading && state.servers.isEmpty) {
+      return const SliverFillRemaining(
+        hasScrollBody: false,
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (state.servers.isEmpty) {
+      return const SliverFillRemaining(
+        hasScrollBody: false,
+        child: _EmptyState(
+          icon: Icons.dns_outlined,
+          title: 'No servers yet',
+          message: 'Add a server to get started.',
+        ),
+      );
+    }
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+      sliver: SliverList.builder(
+        itemCount: state.servers.length,
+        itemBuilder: (context, index) {
+          final server = state.servers[index];
+          return ServerCard(
+            server: server,
+            status: state.statuses[server.id] ?? ConnectionStatus.checking,
+            isActive: state.isActive(server.id),
+            isDeleting: state.deletingId == server.id,
+            onActivate: () => onActivate(server.id),
+            onTest: () => onTest(server.id),
+            onEdit: () => onEdit(server),
+            onDelete: () => onDelete(server),
+            onPrompts: onPrompts == null ? null : () => onPrompts!(server.id),
+          );
+        },
       ),
     );
   }

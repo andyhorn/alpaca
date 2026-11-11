@@ -257,14 +257,6 @@ class _DiscoveringServerRepository extends FakeServerRepository {
       latency: const Duration(milliseconds: 14),
     );
     yield DiscoveredServer(
-      host: 'nas.local',
-      ip: '192.168.1.50',
-      discoveredAt: now,
-      isOllama: true,
-      version: '0.39.2',
-      latency: const Duration(milliseconds: 41),
-    );
-    yield DiscoveredServer(
       host: 'printer.local',
       ip: '192.168.1.60',
       discoveredAt: now,
@@ -463,13 +455,23 @@ final Map<String, _Scene> _scenes = {
       _ScreenshotApp(
         theme,
         Scaffold(
-          appBar: AppBar(title: const Text('Discover servers')),
+          appBar: AppBar(title: const Text('Servers')),
           body: BlocProvider(
             create: (_) =>
                 ServerDiscoveryBloc(repo)..add(const DiscoveryStarted()),
-            child: const Padding(
-              padding: EdgeInsets.all(AppSpacing.mdLg),
-              child: ServerDiscoveryView(),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.mdLg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Discover Servers',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  const ServerDiscoveryView(),
+                ],
+              ),
             ),
           ),
         ),

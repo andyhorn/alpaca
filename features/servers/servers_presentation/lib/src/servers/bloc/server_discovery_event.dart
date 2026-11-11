@@ -31,6 +31,15 @@ class DiscoveryCompleted extends ServerDiscoveryEvent {
   List<Object> get props => [];
 }
 
+class DiscoveryFailed extends ServerDiscoveryEvent {
+  const DiscoveryFailed(this.message);
+
+  final String message;
+
+  @override
+  List<Object> get props => [message];
+}
+
 class DiscoveryCancelled extends ServerDiscoveryEvent {
   const DiscoveryCancelled();
 
