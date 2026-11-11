@@ -20,7 +20,7 @@ dependencies:
   shared_preferences: ^2.5.6
   uuid: ^4.6.0
   lan_scanner: ^4.0.0
-  network_info_plus: ^5.0.0
+  network_info_plus: ^8.2.2
 
 dev_dependencies:
   flutter_test:
