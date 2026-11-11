@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../colors/app_colors.dart';
 import '../shapes/app_shapes.dart';
+import '../typography/app_typography.dart';
 
 /// Input decorations that the Material themes have no slot for.
 class AppInputDecorations {
@@ -26,7 +28,11 @@ class AppInputDecorations {
     );
     return InputDecoration(
       hintText: hintText,
+      hintStyle: AppTypography.bodyMedium.copyWith(
+        color: AppColors.getTextTertiaryColor(colorScheme.brightness),
+      ),
       prefixIcon: prefixIcon,
+      prefixIconColor: AppColors.getTextTertiaryColor(colorScheme.brightness),
       labelText: labelText,
       helperText: helperText,
       errorText: errorText,

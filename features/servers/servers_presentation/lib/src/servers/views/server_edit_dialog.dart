@@ -172,6 +172,7 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
             ),
             const SizedBox(height: 16),
             TextField(
+              style: Theme.of(context).textTheme.bodyMedium,
               key: const Key('server-name-field'),
               controller: _nameController,
               decoration: AppInputDecorations.outlined(
@@ -185,6 +186,7 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
             ),
             const SizedBox(height: 16),
             TextField(
+              style: Theme.of(context).textTheme.bodyMedium,
               key: const Key('server-url-field'),
               controller: _urlController,
               decoration: AppInputDecorations.outlined(

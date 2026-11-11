@@ -93,6 +93,7 @@ class _ModelLoadDialogState extends State<ModelLoadDialog> {
       content: Form(
         key: _formKey,
         child: TextFormField(
+          style: Theme.of(context).textTheme.bodyMedium,
           key: const Key('context-length-field'),
           controller: _controller,
           autofocus: true,

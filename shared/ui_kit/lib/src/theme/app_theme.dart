@@ -38,6 +38,8 @@ class AppTheme {
       onTertiary: AppColors.onTertiary,
       onTertiaryContainer: AppColors.onTertiaryContainer,
       surface: AppColors.surface,
+      onSurface: AppColors.textPrimary,
+      onSurfaceVariant: AppColors.textSecondary,
       outline: AppColors.border,
       outlineVariant: AppColors.border,
       surfaceContainerHighest: AppColors.surfaceContainerHighest,
@@ -60,6 +62,9 @@ class AppTheme {
       fontFamilyFallback: AppFonts.fontFamily,
       textTheme: _buildLightTextTheme(colorScheme),
       primaryTextTheme: _buildLightTextTheme(colorScheme),
+      iconTheme: IconThemeData(
+        color: AppColors.getTextSecondaryColor(Brightness.light),
+      ),
       appBarTheme: _buildAppBarTheme(colorScheme),
       cardTheme: _buildCardTheme(colorScheme),
       dialogTheme: _buildDialogTheme(colorScheme),
@@ -99,6 +104,8 @@ class AppTheme {
       onTertiary: AppDarkColors.onTertiary,
       onTertiaryContainer: AppDarkColors.onTertiaryContainer,
       surface: AppDarkColors.surface,
+      onSurface: AppDarkColors.textPrimary,
+      onSurfaceVariant: AppDarkColors.textSecondary,
       outline: AppDarkColors.border,
       outlineVariant: AppDarkColors.border,
       surfaceContainerHighest: AppDarkColors.surfaceContainerHighest,
@@ -121,6 +128,9 @@ class AppTheme {
       fontFamilyFallback: AppFonts.fontFamily,
       textTheme: _buildDarkTextTheme(colorScheme),
       primaryTextTheme: _buildDarkTextTheme(colorScheme),
+      iconTheme: IconThemeData(
+        color: AppColors.getTextSecondaryColor(Brightness.dark),
+      ),
       appBarTheme: _buildAppBarTheme(colorScheme, isDark: true),
       cardTheme: _buildCardTheme(colorScheme, isDark: true),
       dialogTheme: _buildDialogTheme(colorScheme, isDark: true),
@@ -257,6 +267,12 @@ class AppTheme {
     return AppBarTheme(
       backgroundColor: colorScheme.surface,
       foregroundColor: colorScheme.onSurface,
+      iconTheme: IconThemeData(
+        color: AppColors.getTextPrimaryColor(colorScheme.brightness),
+      ),
+      actionsIconTheme: IconThemeData(
+        color: AppColors.getTextSecondaryColor(colorScheme.brightness),
+      ),
       elevation: 0,
       centerTitle: false,
       titleTextStyle: AppTypography.titleLarge.copyWith(
@@ -401,7 +417,7 @@ class AppTheme {
       style: TextButton.styleFrom(
         foregroundColor: colorScheme.primary,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        textStyle: AppTypography.labelMedium,
+        textStyle: AppTypography.labelLarge,
         minimumSize: const Size(48, 48),
       ),
     );
@@ -414,7 +430,9 @@ class AppTheme {
   }) {
     return IconButtonThemeData(
       style: IconButton.styleFrom(
-        foregroundColor: colorScheme.onSurfaceVariant,
+        foregroundColor: AppColors.getTextSecondaryColor(
+          colorScheme.brightness,
+        ),
         padding: const EdgeInsets.all(8),
         minimumSize: const Size(40, 40),
         tapTargetSize: MaterialTapTargetSize.padded,
@@ -458,11 +476,11 @@ class AppTheme {
       hintStyle: AppTypography.bodyMedium.copyWith(
         color: isDark ? AppDarkColors.textTertiary : AppColors.textSecondary,
       ),
-      labelStyle: AppTypography.labelMedium.copyWith(
+      labelStyle: AppTypography.labelLarge.copyWith(
         color: colorScheme.onSurfaceVariant,
       ),
       errorStyle: AppTypography.labelSmall.copyWith(color: colorScheme.error),
-      helperStyle: AppTypography.labelSmall.copyWith(
+      helperStyle: AppTypography.bodySmall.copyWith(
         color: colorScheme.onSurfaceVariant,
       ),
     );
@@ -479,12 +497,12 @@ class AppTheme {
         color: colorScheme.onSurface,
       ),
       subtitleTextStyle: AppTypography.bodySmall.copyWith(
-        color: colorScheme.onSurfaceVariant,
+        color: AppColors.getTextTertiaryColor(colorScheme.brightness),
       ),
       leadingAndTrailingTextStyle: AppTypography.labelSmall.copyWith(
         color: colorScheme.onSurfaceVariant,
       ),
-      iconColor: colorScheme.onSurfaceVariant,
+      iconColor: AppColors.getTextSecondaryColor(colorScheme.brightness),
       tileColor: colorScheme.surface,
       selectedTileColor: colorScheme.primaryContainer,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

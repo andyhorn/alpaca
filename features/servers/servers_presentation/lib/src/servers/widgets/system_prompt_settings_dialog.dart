@@ -155,6 +155,7 @@ class _SystemPromptSettingsBody extends StatelessWidget {
             const Center(child: CircularProgressIndicator())
           else if (isReady)
             TextField(
+              style: Theme.of(context).textTheme.bodyMedium,
               controller: controller,
               onChanged: onChanged,
               enabled: !state.isSaving,

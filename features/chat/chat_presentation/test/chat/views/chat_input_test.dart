@@ -29,5 +29,23 @@ void main() {
       expect(enabled.borderRadius, AppShapes.radiusSm2Border);
       expect(focused.borderSide.color, theme.colorScheme.primary);
     });
+
+    testWidgets('draws the send arrow in onPrimary in the $name theme', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(body: ChatInput(enabled: true, onSubmitted: (_) {})),
+        ),
+      );
+
+      final style = tester.widget<IconButton>(find.byType(IconButton)).style!;
+      expect(style.foregroundColor?.resolve({}), theme.colorScheme.onPrimary);
+      expect(
+        style.foregroundColor?.resolve({WidgetState.disabled}),
+        AppColors.getTextMutedColor(theme.brightness),
+      );
+    });
   }
 }

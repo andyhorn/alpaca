@@ -55,12 +55,13 @@ class ModelsView extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                   child: TextField(
+                    style: Theme.of(context).textTheme.bodyMedium,
                     key: const Key('model-search-field'),
                     onChanged: (query) => bloc.add(ModelsSearchChanged(query)),
                     decoration: AppInputDecorations.outlined(
                       Theme.of(context).colorScheme,
                       hintText: 'Search models',
-                      prefixIcon: const Icon(Icons.search),
+                      prefixIcon: const Icon(Icons.search, size: 20),
                     ),
                   ),
                 ),
