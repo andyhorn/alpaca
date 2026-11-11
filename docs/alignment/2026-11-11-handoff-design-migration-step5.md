@@ -1,0 +1,30 @@
+# Handoff: design migration, Step 5 (final pass and docs)
+
+Paste the prompt below into a new session started in `/Users/andrew/Development/alpaca`.
+
+---
+
+Continue the design migration in `docs/alignment/2026-11-09-feat-design-migration.md`. Read its "Progress" section and "Step 5". Steps P, 0, 1, 1a, 2, 3a, 3b, 3c and 4 are done and merged to `main` (4: `a3bcb48`, merged in `6e27124`). Step 5 reruns the harness and the design export, reviews all 34 pairs light and dark (the user's visual gate G1), and updates docs. The user wants a polish phase here, so work through the advisories below.
+
+What Step 4 changed: the `kReleaseMode` gate and test-mode stub are gone; `ServerDiscoveryView` is a `Column(min)` with a shrink-wrapped results list capped at `min(240, 0.3 x screen height)`; `DiscoveredServerCard` is the design's info column with the Primary `Add` or a `Not Ollama` note; the Discover button stays visible while scanning; `state.error` shows under the button. `servers_view_test.dart` has a `discovery` group (found server, non-Ollama, 30 results with drag, 844x390 landscape). The discovery source is the `ServerRepository` already passed to `ServersScreen`.
+
+Not confirmed: that the full-screen discovery test fails on the old layout with only the gate removed. Two attempts to run the old layout under the test tool hung, so no clean failure exists.
+
+Advisories for the polish phase:
+
+- Step 4: the `servers-discovered` scene clips the third (Not Ollama) card at the cap, so no golden shows it; shorten the fixture or add a scene. The scene renders the view alone, without the section heading.
+- Step 4: a short screen with the servers error banner, a discovery `state.error` and a larger text scale can still overflow; add a test or put the section and saved list in one scroll view. The landscape test's `find.text('Local')` should become an on-screen rect check. No widget test covers the discovery `state.error` line.
+- Step 3c: add a 390 px widget test asserting the Chat title is not ellipsized with a `BackButton`; recheck `chat-wide-light` at selector width 120; record the 140 to 120 `ModelSelector` width as a deviation from the board (the board keeps 140); extract the nested `router.dart` builders and rewrap the comment near `router.dart:56-57`.
+- Step 3b and 3a advisories: see `docs/alignment/2026-11-11-handoff-design-migration-step3c.md`.
+
+How this environment works:
+
+- **Running tests.** The VGV hook (`block-cli-workarounds.sh`) blocks any Bash command part starting `flutter test` or `dart test`, including inside a heredoc commit message. Use the very_good_cli MCP `test` tool (load it with ToolSearch `select:mcp__plugin_vgv-ai-flutter-plugin_very-good-cli__test`; set `directory` to the package path). The harness: `directory` = `apps/alpaca_app`, `paths` = `["test/screenshots"]`, `tags` = `screenshots`, `run_skipped` = true, `update_goldens` = true; it must report `+36: All tests passed!`. `flutter analyze` works from Bash. `dart run build_runner build` should work from Bash: confirm the hook allows it.
+- **Verify.** `./scripts/verify.sh` from Bash: 15 sections, each "No issues found!" and "All tests passed!". Put `$ ./scripts/verify.sh` as the first line of the output file, redirect to it in the scratchpad, add `exit=$?`. Rerun it after every code change. Note that `flutter test` run without the `screenshots` tag still compares goldens when a stale `out/` exists, so regenerate the harness output before reading a failure there as real.
+- **Formatter hook.** A PostToolUse hook reformats files after an Edit and can rewrite unrelated lines. `dart format` on a whole directory also reflows untouched test files: format only files you changed, and `git checkout` anything unrelated. If an Edit produces diff noise, re-apply the change with a Python script, which does not trigger the hook. `sed -i` needs an empty-string argument on macOS.
+- **Commit messages.** Write to a file and use `git commit -F`. End them with the attribution lines from the session's system reminder.
+- **No real model servers.** Nothing may contact a real server (bigmac.local, LAN hosts, localhost ports 11434 or 1234), not even a GET. Tests and scenes use the in-memory fakes in each feature's `test/support`. State this in every worker brief.
+- **Grading.** Follow the rigor `grade-loop`: build a packet in the scratchpad with the task quote, `strictness:balanced` (pass 85, MUST-FIX cap 3), an acceptance checklist, claims, the verify output (full, not truncated), the harness command and output saved verbatim with its exit status (the reviewer cannot run commands), `git status --short --untracked-files=all`, and the diff path. State attributions for any visual difference carefully (layout versus fixture): 3b round 1 failed on a misattributed claim. Do not include prior scores in a packet. From round 2, add the prior must-fix items and the review journal.
+- **Comparing with the board.** Run the harness (writes 36 PNGs to `apps/alpaca_app/test/screenshots/out/`), run `design/verify/export-screens.sh OUT_DIR` (writes 34 crops at 2x), then make pairs with `/opt/homebrew/bin/magick out/X.png -resize 780x a.png` and `magick a.png OUT_DIR/X.png +append pair.png` (Flutter on the left, board on the right). The harness has no router, so a back arrow cannot show there. It leaves text fields focused where the boards show them unfocused: note it, don't call it a mismatch.
+- **Merging.** The user wants each sub-branch graded, committed only after the grade-loop passes, then merged with `--no-ff` (no remote, no PR), the plan's Progress table updated, and the merged branch deleted. `feat/lm-studio-support` is an old branch, already an ancestor of `main`, and not part of this work: leave it. After 3c, write the handoff for the next step.
+- **Other.** The data layer (`chat_data`, `servers_data`) still uses `DateTime.now()`; under `testWidgets`, `clock` is FakeAsync's clock, so tests that build displayed timestamps use `clock.now()`. OpenPencil is the only design source of truth; never use Penpot.
