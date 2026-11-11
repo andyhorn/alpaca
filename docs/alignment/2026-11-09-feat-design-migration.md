@@ -17,7 +17,8 @@ status: in progress (Steps P, 0, 1 and 1a done; Step 2 next)
 | 1a | Done 2026-11-10 | `3e27228`, merged in `a27e5d0` |
 | 2 | Done 2026-11-10 | `2858d51`, merged in `15c352f` |
 | 3a (models) | Done 2026-11-10 | `4eff947`, merged in `819ffd5` |
-| 3b (servers), 3c (navigation) | Not started | |
+| 3b (servers) | Done 2026-11-11 | `99486e5`, merged in `c335fa0` |
+| 3c (navigation) | Not started | |
 | 4, 5 | Not started | |
 
 Step 0 differs from its text below in three ways:
@@ -34,6 +35,8 @@ How to compare a screen with its board:
 1. Run the harness: `flutter test --tags screenshots --run-skipped --update-goldens test/screenshots` from `apps/alpaca_app`. In this environment, a hook blocks that command in Bash, so run it through the very_good_cli MCP `test` tool with the same options (see `docs/alignment/2026-11-10-handoff-design-migration.md`). It writes 36 PNGs to `test/screenshots/out/` (gitignored) in about 4 seconds. The harness also reads a `SCENES=chat,servers` environment variable to run some scenes only, but the MCP tool cannot set environment variables, so run all of them.
 2. From the repo root: `design/verify/export-screens.sh OUT_DIR`. It writes `<scene>-<light|dark>.png` at 2x.
 3. Put each pair side by side, for example `out/servers-light.png` and `OUT_DIR/servers-light.png`.
+
+Step 3b leftovers for Step 5: the server card's info column is about 160 dp at 390 px against about 210 dp on the board, because three 48 dp targets take 144 dp where the design's 20 px icons take about 76 dp. The Active chip therefore wraps under the name and long URLs and status lines ellipsize or wrap. This is the accepted cost of D3. To close it, tighten the icon gaps or move refresh into the menu. Also open: the tap-target test runs under the default theme, not `AppTheme`; the spinner inset `14` and `_ActiveChip` literals are not tokens; the colour test does not assert the `more_vert` colour.
 
 Open advisories from the Step 0 review: the harness imports the feature packages' `test/support` fakes through relative paths, and the 549-line file has no section grouping.
 
