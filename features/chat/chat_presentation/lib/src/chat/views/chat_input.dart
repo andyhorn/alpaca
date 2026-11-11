@@ -52,6 +52,7 @@ class _ChatInputState extends State<ChatInput> {
           children: [
             Expanded(
               child: TextField(
+                style: Theme.of(context).textTheme.bodyMedium,
                 controller: _controller,
                 minLines: 1,
                 maxLines: 5,
@@ -65,6 +66,13 @@ class _ChatInputState extends State<ChatInput> {
             ),
             const SizedBox(width: 8),
             IconButton.filled(
+              style: IconButton.styleFrom(
+                foregroundColor: colors.onPrimary,
+                disabledForegroundColor: AppColors.getTextMutedColor(colors.brightness),
+                disabledBackgroundColor: AppColors.getSurfaceVariantColor(
+                  colors.brightness,
+                ),
+              ),
               onPressed: widget.enabled ? _submit : null,
               tooltip: 'Send',
               icon: const Icon(Icons.send),

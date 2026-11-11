@@ -248,6 +248,20 @@ class AppColors {
         : AppDarkColors.textTertiary;
   }
 
+  /// Returns the appropriate surface variant color based on brightness
+  static Color getSurfaceVariantColor(Brightness brightness) {
+    return brightness == Brightness.light
+        ? AppSurfaceColors.surfaceVariant
+        : AppDarkColors.surfaceVariant;
+  }
+
+  /// Returns the appropriate muted text color based on brightness
+  static Color getTextMutedColor(Brightness brightness) {
+    return brightness == Brightness.light
+        ? AppNeutralColors.textMuted
+        : AppDarkColors.textMuted;
+  }
+
   /// Returns the appropriate background color based on brightness
   static Color getBackgroundColor(Brightness brightness) {
     return brightness == Brightness.light 

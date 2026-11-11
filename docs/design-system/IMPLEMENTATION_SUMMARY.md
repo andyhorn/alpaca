@@ -98,8 +98,6 @@ Contains:
 - `AppTheme` - Complete Material 3 theme configuration
 - Light theme and dark theme
 - All component themes (AppBar, Card, Dialog, Button, Input, etc.)
-- `AppThemeExtensions` - Custom theme extensions
-- `ChatTheme` - Chat-specific theme
 
 ## How to Use
 

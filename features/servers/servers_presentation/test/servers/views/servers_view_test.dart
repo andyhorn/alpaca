@@ -8,6 +8,14 @@ import 'package:ui_kit/ui_kit.dart';
 
 import '../../support/fake_server_repository.dart';
 
+bool retestItemEnabled(WidgetTester tester) {
+  final item = find.ancestor(
+    of: find.text('Retest connection'),
+    matching: find.byWidgetPredicate((widget) => widget is PopupMenuItem),
+  );
+  return (tester.widget(item) as PopupMenuItem).enabled;
+}
+
 void main() {
   /// Pumps the screen and settles past the initial load + status sweep,
   /// where per-row spinners would otherwise keep the scheduler busy.
@@ -70,8 +78,9 @@ void main() {
     final fake = await pumpServers(tester);
     fake.testedUrls.clear();
 
-    // The first card's retest (the app-bar refresh is a different icon).
-    await tester.tap(find.byTooltip('Retest connection').first);
+    await tester.tap(find.byTooltip('More actions').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Retest connection'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
@@ -308,20 +317,29 @@ void main() {
     final held = Completer<ConnectionTest>();
     fake.heldTest = held;
 
-    await tester.tap(find.byTooltip('Retest connection').first);
+    await tester.tap(find.byTooltip('More actions').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Retest connection'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
 
     expect(find.text('Testing…'), findsOneWidget);
-    // The retest button is disabled on the row being tested; the other
-    // row's stays enabled.
-    final retestButtons = tester
-        .widgetList<IconButton>(find.byType(IconButton))
-        .where((button) => button.tooltip == 'Retest connection')
-        .toList();
-    expect(retestButtons, hasLength(2));
-    expect(retestButtons.first.onPressed, isNull);
-    expect(retestButtons.last.onPressed, isNotNull);
+    // The retest item is disabled on the row being tested; the other row's
+    // stays enabled.
+    await tester.tap(find.byTooltip('More actions').first);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(retestItemEnabled(tester), isFalse);
+    await tester.tapAt(const Offset(1, 1));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byTooltip('More actions').last);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(retestItemEnabled(tester), isTrue);
+    await tester.tapAt(const Offset(1, 1));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
 
     held.complete(
       ConnectionTest.success(
@@ -539,7 +557,6 @@ void main() {
       expect(info, findsOneWidget);
       final card = tester.getSize(find.byType(ServerCard)).width;
       final actions =
-          tester.getSize(find.byTooltip('Retest connection')).width +
           tester.getSize(find.byTooltip('Edit server')).width +
           tester.getSize(find.byTooltip('More actions')).width;
       expect(actions, lessThanOrEqualTo(card / 2));
@@ -550,9 +567,11 @@ void main() {
     testWidgets('lays out inside the screen and lists a found server', (
       tester,
     ) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetDevicePixelRatio);
       await pumpServers(tester);
 
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.widgetWithText(FilledButton, 'Discover Servers'));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
@@ -561,7 +580,21 @@ void main() {
       expect(find.text('Latency: 50ms'), findsOneWidget);
       expect(find.widgetWithText(ElevatedButton, 'Add'), findsOneWidget);
       // The saved servers stay on screen beneath the section.
-      expect(find.text('Local'), findsOneWidget);
+      final viewport = Offset.zero & tester.view.physicalSize;
+      expect(viewport.contains(tester.getCenter(find.text('Local'))), isTrue);
+    });
+
+    testWidgets('says nothing until a scan finds nothing', (tester) async {
+      await pumpServers(
+        tester,
+        repository: _DiscoveringRepository(count: 0, isOllama: true),
+      );
+      expect(find.text('No servers discovered'), findsNothing);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Discover Servers'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No servers discovered'), findsOneWidget);
     });
 
     testWidgets('shows a non-Ollama host without an Add button', (
@@ -572,7 +605,7 @@ void main() {
         repository: _DiscoveringRepository(count: 1, isOllama: false),
       );
 
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.widgetWithText(FilledButton, 'Discover Servers'));
       await tester.pumpAndSettle();
 
       expect(find.text('Not Ollama'), findsOneWidget);
@@ -587,12 +620,11 @@ void main() {
         repository: _DiscoveringRepository(count: 30, isOllama: true),
       );
 
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.widgetWithText(FilledButton, 'Discover Servers'));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
       expect(find.text('host-0'), findsOneWidget);
-      expect(find.text('Local'), findsOneWidget);
 
       await tester.drag(find.byType(ListView).first, const Offset(0, -3000));
       await tester.pumpAndSettle();
@@ -608,13 +640,57 @@ void main() {
         repository: _DiscoveringRepository(count: 30, isOllama: true),
       );
 
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.widgetWithText(FilledButton, 'Discover Servers'));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Local'), findsOneWidget);
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      final viewport = Offset.zero & tester.view.physicalSize;
+      expect(viewport.contains(tester.getCenter(find.text('Local'))), isTrue);
+    });
+
+    testWidgets('a short screen with both errors and large text scrolls', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final repository = _FailingDiscoveryRepository()
+        ..listError = StateError('prefs unavailable');
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: ServersScreen(repository: repository, onActiveChanged: () {}),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(
+        find.widgetWithText(FilledButton, 'Discover Servers'),
+      );
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Discover Servers'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('prefs unavailable'), findsOneWidget);
+      expect(find.textContaining('scan failed'), findsOneWidget);
     });
   });
+}
+
+class _FailingDiscoveryRepository extends FakeServerRepository {
+  @override
+  Stream<DiscoveredServer> discoverServers() =>
+      Stream.error(StateError('scan failed'));
 }
 
 class _DiscoveringRepository extends FakeServerRepository {

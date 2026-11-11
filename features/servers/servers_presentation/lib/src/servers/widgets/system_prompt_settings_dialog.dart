@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:servers_domain/servers_domain.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 import '../bloc/servers.dart';
 
@@ -93,6 +94,7 @@ class _SystemPromptSettingsFrameState
         final bloc = context.read<SystemPromptSettingsBloc>();
         final canSave = state.hasChanges && !state.isSaving;
         return AlertDialog(
+          contentPadding: AppSpacing.dialogContent,
           title: const Text('System prompt'),
           content: SizedBox(
             width: 480,
@@ -154,14 +156,26 @@ class _SystemPromptSettingsBody extends StatelessWidget {
             const Center(child: CircularProgressIndicator())
           else if (isReady)
             TextField(
+              style: Theme.of(context).textTheme.bodyMedium,
               controller: controller,
               onChanged: onChanged,
               enabled: !state.isSaving,
-              maxLines: 6,
+              maxLines: 5,
+              buildCounter:
+                  (
+                    context, {
+                    required currentLength,
+                    required isFocused,
+                    maxLength,
+                  }) => Text(
+                    '$currentLength / $maxLength',
+                    style: Theme.of(context).inputDecorationTheme.helperStyle,
+                  ),
               maxLength: SystemPromptConfiguration.maxPromptLength,
-              decoration: const InputDecoration(
+              decoration: AppInputDecorations.outlined(
+                theme.colorScheme,
+                isDense: false,
                 labelText: 'Global system prompt',
-                border: OutlineInputBorder(),
               ),
             ),
           if (state.error case final error?) ...[

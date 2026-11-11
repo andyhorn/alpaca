@@ -15,6 +15,7 @@ class ServerDiscoveryBloc extends Bloc<ServerDiscoveryEvent, ServerDiscoveryStat
     on<DiscoveryStarted>(_onStarted);
     on<DiscoveryProgress>(_onProgress);
     on<DiscoveryCompleted>(_onCompleted);
+    on<DiscoveryFailed>(_onFailed);
     on<DiscoveryCancelled>(_onCancelled);
     on<ServerAddRequested>(_onAddRequested);
   }
@@ -25,6 +26,7 @@ class ServerDiscoveryBloc extends Bloc<ServerDiscoveryEvent, ServerDiscoveryStat
   ) async {
     emit(state.copyWith(
       isLoading: true,
+      hasScanned: true,
       error: null,
       discoveredServers: [],
     ));
@@ -39,12 +41,9 @@ class ServerDiscoveryBloc extends Bloc<ServerDiscoveryEvent, ServerDiscoveryStat
             add(DiscoveryProgress(server));
           }
         },
-        onError: (error) {
+        onError: (Object error) {
           if (!isClosed) {
-            emit(state.copyWith(
-              isLoading: false,
-              error: error.toString(),
-            ));
+            add(DiscoveryFailed(error.toString()));
           }
         },
         onDone: () {
@@ -77,6 +76,15 @@ class ServerDiscoveryBloc extends Bloc<ServerDiscoveryEvent, ServerDiscoveryStat
     Emitter<ServerDiscoveryState> emit,
   ) async {
     emit(state.copyWith(isLoading: false));
+    _discoverySubscription?.cancel();
+    _discoverySubscription = null;
+  }
+
+  Future<void> _onFailed(
+    DiscoveryFailed event,
+    Emitter<ServerDiscoveryState> emit,
+  ) async {
+    emit(state.copyWith(isLoading: false, error: event.message));
     _discoverySubscription?.cancel();
     _discoverySubscription = null;
   }

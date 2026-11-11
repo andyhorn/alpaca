@@ -136,47 +136,44 @@ class _ModelCardInfo extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final brightness = theme.brightness;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            Icons.memory_outlined,
-            color: AppColors.getTextTertiaryColor(brightness),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: AppColors.getTextPrimaryColor(brightness),
-                  ),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          Icons.memory_outlined,
+          color: AppColors.getTextTertiaryColor(brightness),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: AppColors.getTextPrimaryColor(brightness),
                 ),
-                if (details case final details?) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    details,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.getTextSecondaryColor(brightness),
-                    ),
-                  ),
-                ],
+              ),
+              if (details case final details?) ...[
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  meta,
+                  details,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.getTextTertiaryColor(brightness),
+                    color: AppColors.getTextSecondaryColor(brightness),
                   ),
                 ),
               ],
-            ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                meta,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppColors.getTextTertiaryColor(brightness),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -243,6 +240,7 @@ class _InstanceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final secondaryColor = AppColors.getTextSecondaryColor(theme.brightness);
     return Row(
       children: [
         Expanded(
@@ -259,7 +257,7 @@ class _InstanceRow extends StatelessWidget {
                 Text(
                   instance.id,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.getTextSecondaryColor(theme.brightness),
+                    color: secondaryColor,
                   ),
                 ),
             ],
@@ -272,18 +270,14 @@ class _InstanceRow extends StatelessWidget {
             IconButton(
               tooltip: 'Change context length',
               iconSize: 20,
-              color: AppColors.getTextSecondaryColor(
-                Theme.of(context).brightness,
-              ),
+              color: secondaryColor,
               icon: const Icon(Icons.tune),
               onPressed: change,
             ),
           IconButton(
             tooltip: 'Unload',
             iconSize: 20,
-            color: AppColors.getTextSecondaryColor(
-              Theme.of(context).brightness,
-            ),
+            color: secondaryColor,
             icon: const Icon(Icons.eject_outlined),
             onPressed: onUnload,
           ),

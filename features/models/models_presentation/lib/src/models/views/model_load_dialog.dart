@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 import 'number_format.dart';
 
@@ -88,16 +89,20 @@ class _ModelLoadDialogState extends State<ModelLoadDialog> {
     final max = widget.maxContextLength;
     final helper = max == null ? null : 'Maximum ${formatCount(max)}';
     return AlertDialog(
+      contentPadding: AppSpacing.dialogContent,
       title: Text(widget.modelName),
       content: Form(
         key: _formKey,
         child: TextFormField(
+          style: Theme.of(context).textTheme.bodyMedium,
           key: const Key('context-length-field'),
           controller: _controller,
           autofocus: true,
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: InputDecoration(
+          decoration: AppInputDecorations.outlined(
+            Theme.of(context).colorScheme,
+            isDense: false,
             labelText: 'Context length (tokens)',
             helperText: helper,
           ),

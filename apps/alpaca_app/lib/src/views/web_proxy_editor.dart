@@ -65,6 +65,7 @@ class _WebProxyEditorState extends State<WebProxyEditor> {
         children: [
           Expanded(
             child: TextField(
+              style: Theme.of(context).textTheme.bodyMedium,
               key: const Key('proxy-url-field'),
               controller: _controller,
               decoration:

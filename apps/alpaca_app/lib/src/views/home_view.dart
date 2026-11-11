@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 import '../router.dart';
 import '../../routes/route_names.dart';
@@ -21,7 +22,7 @@ class HomeView extends StatelessWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
         children: [
           _FeatureTile(
             title: 'Chat',
@@ -55,10 +56,15 @@ class _FeatureTile extends StatelessWidget {
   final String subtitle;
   final VoidCallback onTap;
 
+  static const double _tileHeight = 80;
+
   @override
   Widget build(BuildContext context) {
     return Card(
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+        minTileHeight: _tileHeight,
         title: Text(title),
         subtitle: Text(subtitle),
         trailing: const Icon(Icons.chevron_right),

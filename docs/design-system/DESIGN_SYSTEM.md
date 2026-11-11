@@ -405,6 +405,11 @@ Weights: `displayLarge` to `headlineSmall` and `titleLarge` use 700; `titleMediu
   - Error: Border 1px `color.error`
   - Disabled: Background `color.surfaceContainerLowest`, border `color.borderSubtle`
 
+**Outlined field** (Search field, Chat input, Pull bar, Proxy editor):
+- No fill: the field is transparent over `color.background`
+- Border: 1px `color.border`, `radius.sm2`; focus is `color.primary` (Flutter draws it 1px; the 2px focus stroke is the Text Field's)
+- Flutter: `AppInputDecorations.outlined` in `shared/ui_kit`; the theme fill stays for the dialog Text Field only
+
 **Text Area:**
 - Same as text field but with:
 - Min height: 100px
@@ -814,6 +819,16 @@ ThemeData(
   fontFamily: 'Figtree',
 )
 ```
+
+**Mapping from the design to Flutter** (set in `shared/ui_kit/lib/src/theme/app_theme.dart` unless noted):
+- Page background is `color.background` (`scaffoldBackgroundColor`); the app bar and cards are `color.surface`.
+- `Card` uses `radius.md` and `elevation.level1`; `FloatingActionButton.extended` is a `radius.full` pill.
+- Text and icon colours follow the design tokens, not the seed-generated scheme: `onSurface` is `color.textPrimary` and `onSurfaceVariant` is `color.textSecondary`; app bar leading icons are `textPrimary`, trailing and default icons `textSecondary`, field prefix icons and hints `textTertiary`, and list tile subtitles `textTertiary`.
+- Button labels are 16 px `labelLarge` (text and filled buttons); field text is `bodyMedium` 16 px and helper text `bodySmall` 14 px; a field label rests at 16 px and floats to 12 px.
+- Outline strokes bind `color.border` through `outline` and `outlineVariant` in the colour scheme.
+- The Secondary button is `AppButtonStyles.secondary(colorScheme)`; Flutter has no tonal button theme slot, so it is a per-button style.
+- Every screen below Home is a nested `go_router` route, so `AppBar` adds the back arrow (`apps/alpaca_app/lib/src/router.dart`).
+- Deviation: the chat `ModelSelector` is 120 px wide where the board keeps the 140 px of the resized instance, so the title keeps room beside the back arrow at 390 px.
 
 ### 10.2 Design File Implementation
 

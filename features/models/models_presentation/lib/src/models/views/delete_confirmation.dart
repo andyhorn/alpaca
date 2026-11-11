@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 /// Confirmation dialog shown before a model is deleted (D-5).
 class DeleteConfirmation extends StatelessWidget {
@@ -18,6 +19,7 @@ class DeleteConfirmation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      contentPadding: AppSpacing.dialogContent,
       title: const Text('Delete model?'),
       content: Text(
         '"$modelName" will be deleted from the server. This cannot be undone.',

@@ -7,6 +7,7 @@ class ServerDiscoveryState extends Equatable {
     this.error,
     this.discoveredServers = const [],
     this.isAdding = false,
+    this.hasScanned = false,
   });
 
   final bool isLoading;
@@ -14,17 +15,22 @@ class ServerDiscoveryState extends Equatable {
   final List<DiscoveredServer> discoveredServers;
   final bool isAdding;
 
+  /// Whether a scan has been started since this bloc was created.
+  final bool hasScanned;
+
   ServerDiscoveryState copyWith({
     bool? isLoading,
     String? error,
     List<DiscoveredServer>? discoveredServers,
     bool? isAdding,
+    bool? hasScanned,
   }) {
     return ServerDiscoveryState(
       isLoading: isLoading ?? this.isLoading,
       error: error,
       discoveredServers: discoveredServers ?? this.discoveredServers,
       isAdding: isAdding ?? this.isAdding,
+      hasScanned: hasScanned ?? this.hasScanned,
     );
   }
 
@@ -34,5 +40,6 @@ class ServerDiscoveryState extends Equatable {
         error ?? '',
         discoveredServers,
         isAdding,
+        hasScanned,
       ];
 }

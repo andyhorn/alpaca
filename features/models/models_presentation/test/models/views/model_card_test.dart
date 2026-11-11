@@ -119,4 +119,14 @@ void main() {
       expect(focused.borderSide.color, theme.colorScheme.primary);
     });
   }
+
+  testWidgets('adds no vertical padding beyond the card padding', (
+    tester,
+  ) async {
+    await pumpCard(tester, AppTheme.lightTheme);
+
+    final cardTop = tester.getTopLeft(find.byType(Card)).dy;
+    final iconTop = tester.getTopLeft(find.byIcon(Icons.memory_outlined)).dy;
+    expect(iconTop - cardTop, AppSpacing.md);
+  });
 }

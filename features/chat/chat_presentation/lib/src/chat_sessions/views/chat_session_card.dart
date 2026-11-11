@@ -20,6 +20,7 @@ class ChatSessionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       title: Text(session.title.isEmpty ? 'New chat' : session.title),
       subtitle: Text(
         '${session.model} · '

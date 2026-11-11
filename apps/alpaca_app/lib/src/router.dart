@@ -33,82 +33,123 @@ GoRouter buildAppRouter(
         routes: [
           GoRoute(
             path: const ChatRoute().path,
-            builder: (context, state) =>
-                ValueListenableBuilder<AppDependencies>(
-                  valueListenable: deps,
-                  builder: (context, value, _) => ChatSessionsScreen(
-                    key: ValueKey(value),
-                    repository: value.chatRepository,
-                    onOpenSession: (id) => ChatSessionRoute().go(
-                      context,
-                      data: ChatSessionRouteData(id: id),
-                    ),
-                  ),
-                ),
+            builder: (context, state) => _ChatSessionsRoute(deps: deps),
             routes: [
               GoRoute(
                 path: const ChatSessionRoute().path,
-                builder: (context, state) {
-                  final id = ChatSessionRouteData.fromState(state).id;
-                  return ValueListenableBuilder<AppDependencies>(
-                    valueListenable: deps,
-                    builder: (context, value, _) => ChatScreen(
-                      // The id stays in the key: without it, moving between sessions
-                      // reuses the element and the bloc would keep the old session.
-                      key: ValueKey((value, id)),
-                      repository: value.chatRepository,
-                      tools: value.chatTools,
-                      sessionId: id,
-                      resolveSystemPrompt: systemPromptResolverFor(
-                        value.serverRepository,
-                      ),
-                      onNewChat: () => ChatSessionRoute().go(
-                        context,
-                        data: ChatSessionRouteData(id: const Uuid().v4()),
-                      ),
-                    ),
-                  );
-                },
+                builder: (context, state) => _ChatSessionScreenRoute(
+                  deps: deps,
+                  sessionId: ChatSessionRouteData.fromState(state).id,
+                ),
               ),
             ],
           ),
           GoRoute(
             path: const ModelsRoute().path,
-            builder: (context, state) =>
-                ValueListenableBuilder<AppDependencies>(
-                  valueListenable: deps,
-                  builder: (context, value, _) => ModelsScreen(
-                    key: ValueKey(value),
-                    repository: value.modelRepository,
-                  ),
-                ),
+            builder: (context, state) => _ModelsRoute(deps: deps),
           ),
           GoRoute(
             path: const ServersRoute().path,
-            builder: (context, state) =>
-                ValueListenableBuilder<AppDependencies>(
-                  valueListenable: deps,
-                  builder: (context, value, _) => ServersScreen(
-                    key: ValueKey(value),
-                    repository: value.serverRepository,
-                    onActiveChanged: onDependenciesChanged,
-                    onOpenPrompts: (serverId) => showSystemPromptSettingsDialog(
-                      context,
-                      repository: value.serverRepository,
-                      serverId: serverId,
-                    ),
-                    // S11: the web-fetch proxy setting rides along in a footer
-                    // slot, web only.
-                    footer: kIsWeb
-                        ? WebProxyEditor(onSaved: onDependenciesChanged)
-                        : null,
-                  ),
-                ),
+            builder: (context, state) => _ServersRoute(
+              deps: deps,
+              onDependenciesChanged: onDependenciesChanged,
+            ),
           ),
         ],
       ),
     ],
   );
+}
+
+class _ChatSessionsRoute extends StatelessWidget {
+  const _ChatSessionsRoute({required this.deps});
+
+  final ValueListenable<AppDependencies> deps;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<AppDependencies>(
+      valueListenable: deps,
+      builder: (context, value, _) => ChatSessionsScreen(
+        key: ValueKey(value),
+        repository: value.chatRepository,
+        onOpenSession: (id) =>
+            ChatSessionRoute().go(context, data: ChatSessionRouteData(id: id)),
+      ),
+    );
+  }
+}
+
+class _ChatSessionScreenRoute extends StatelessWidget {
+  const _ChatSessionScreenRoute({required this.deps, required this.sessionId});
+
+  final ValueListenable<AppDependencies> deps;
+  final String sessionId;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<AppDependencies>(
+      valueListenable: deps,
+      builder: (context, value, _) => ChatScreen(
+        // Without the id in the key, moving between sessions reuses the
+        // element and the bloc keeps the old session.
+        key: ValueKey((value, sessionId)),
+        repository: value.chatRepository,
+        tools: value.chatTools,
+        sessionId: sessionId,
+        resolveSystemPrompt: systemPromptResolverFor(value.serverRepository),
+        onNewChat: () => ChatSessionRoute().go(
+          context,
+          data: ChatSessionRouteData(id: const Uuid().v4()),
+        ),
+      ),
+    );
+  }
+}
+
+class _ModelsRoute extends StatelessWidget {
+  const _ModelsRoute({required this.deps});
+
+  final ValueListenable<AppDependencies> deps;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<AppDependencies>(
+      valueListenable: deps,
+      builder: (context, value, _) =>
+          ModelsScreen(key: ValueKey(value), repository: value.modelRepository),
+    );
+  }
+}
+
+class _ServersRoute extends StatelessWidget {
+  const _ServersRoute({
+    required this.deps,
+    required this.onDependenciesChanged,
+  });
+
+  final ValueListenable<AppDependencies> deps;
+  final VoidCallback onDependenciesChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<AppDependencies>(
+      valueListenable: deps,
+      builder: (context, value, _) => ServersScreen(
+        key: ValueKey(value),
+        repository: value.serverRepository,
+        onActiveChanged: onDependenciesChanged,
+        onOpenPrompts: (serverId) => showSystemPromptSettingsDialog(
+          context,
+          repository: value.serverRepository,
+          serverId: serverId,
+        ),
+        // S11: the web-fetch proxy setting rides along in a footer slot, web
+        // only.
+        footer: kIsWeb ? WebProxyEditor(onSaved: onDependenciesChanged) : null,
+      ),
+    );
+  }
 }
 
 /// Navigates to [route] using the generated simple_routes type.

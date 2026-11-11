@@ -37,6 +37,7 @@ function region(parent, name, opts = {}) {
     layout: 'V',
     gap: opts.gap ?? 'spacing/none',
     pad: opts.pad,
+    align: opts.align,
     sizing: opts.sizing ?? { h: 'FILL', v: 'FILL' },
   });
 }
@@ -142,7 +143,12 @@ function messageInstance(parent, role, props) {
 if (!find('Chat')) {
   const screen = screenFrame('Chat', 0, 1);
   await chatAppBar(screen);
-  const messages = region(screen, 'Messages', { gap: 'spacing/sm', pad: { all: 'spacing/md' } });
+  // Flutter's reversed list pins the newest message above the input.
+  const messages = region(screen, 'Messages', {
+    gap: 'spacing/sm',
+    pad: { h: 'spacing/md', t: 'spacing/md', b: 'spacing/xs' },
+    align: { main: 'MAX' },
+  });
   messageInstance(messages, 'User', { Message: 'Can you check my proxy template?' });
   messageInstance(messages, 'Thinking', { Message: 'Your template has {url}, so it is valid.' });
   messageInstance(messages, 'Streaming', {});

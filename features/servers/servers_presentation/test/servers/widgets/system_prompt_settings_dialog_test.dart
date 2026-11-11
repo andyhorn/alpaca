@@ -49,7 +49,7 @@ void main() {
       find.textContaining('while it is the active server'),
       findsOneWidget,
     );
-    expect(find.text('9/4096'), findsOneWidget);
+    expect(find.text('9 / 4096'), findsOneWidget);
     expect(saveButton(tester).onPressed, isNull);
   });
 

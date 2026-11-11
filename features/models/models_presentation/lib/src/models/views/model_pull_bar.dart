@@ -37,6 +37,7 @@ class _ModelPullBarState extends State<ModelPullBar> {
         children: [
           Expanded(
             child: TextField(
+              style: Theme.of(context).textTheme.bodyMedium,
               key: const Key('pull-name-field'),
               controller: _controller,
               enabled: widget.enabled,
@@ -45,15 +46,14 @@ class _ModelPullBarState extends State<ModelPullBar> {
               decoration: AppInputDecorations.outlined(
                 Theme.of(context).colorScheme,
                 hintText: 'Pull a model, e.g. llama3:8b',
-                prefixIcon: const Icon(Icons.download_outlined),
+                prefixIcon: const Icon(Icons.download_outlined, size: 20),
               ),
             ),
           ),
           const SizedBox(width: 8),
-          FilledButton.icon(
+          FilledButton(
             onPressed: widget.enabled ? _submit : null,
-            icon: const Icon(Icons.download),
-            label: const Text('Pull'),
+            child: const Text('Pull'),
           ),
         ],
       ),

@@ -174,5 +174,66 @@ void main() {
         );
       }
     });
+
+    test('colours icons by role like the design', () {
+      for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+        final brightness = theme.brightness;
+        final primary = AppColors.getTextPrimaryColor(brightness);
+        final secondary = AppColors.getTextSecondaryColor(brightness);
+        expect(theme.appBarTheme.iconTheme?.color, primary);
+        expect(theme.appBarTheme.actionsIconTheme?.color, secondary);
+        expect(theme.iconTheme.color, secondary);
+        expect(theme.listTileTheme.iconColor, secondary);
+        expect(
+          theme.iconButtonTheme.style?.foregroundColor?.resolve({}),
+          secondary,
+        );
+      }
+    });
+
+    test('uses the design text tokens for the scheme text colours', () {
+      expect(
+        AppTheme.lightTheme.colorScheme.onSurface,
+        AppColors.getTextPrimaryColor(Brightness.light),
+      );
+      expect(
+        AppTheme.lightTheme.colorScheme.onSurfaceVariant,
+        AppColors.getTextSecondaryColor(Brightness.light),
+      );
+      expect(
+        AppTheme.darkTheme.colorScheme.onSurface,
+        AppColors.getTextPrimaryColor(Brightness.dark),
+      );
+      expect(
+        AppTheme.darkTheme.colorScheme.onSurfaceVariant,
+        AppColors.getTextSecondaryColor(Brightness.dark),
+      );
+    });
+
+    test('sets button labels and field labels to the design sizes', () {
+      for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+        final textButton = theme.textButtonTheme.style?.textStyle?.resolve({});
+        final filled = theme.filledButtonTheme.style?.textStyle?.resolve({});
+        expect(textButton?.fontSize, 16);
+        expect(textButton?.fontWeight, FontWeight.w500);
+        expect(filled?.fontSize, 16);
+        // A floating label shrinks to 75%, which is the design's 12.
+        expect(theme.inputDecorationTheme.labelStyle?.fontSize, 16);
+        expect(theme.inputDecorationTheme.helperStyle?.fontSize, 14);
+      }
+    });
+
+    test('draws dialogs on the surface colour with the design scrim', () {
+      for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+        final dialog = theme.dialogTheme;
+        expect(dialog.backgroundColor, theme.colorScheme.surface);
+        expect(dialog.surfaceTintColor, Colors.transparent);
+        expect(dialog.barrierColor?.a, closeTo(0.45, 0.01));
+      }
+      expect(
+        AppTheme.lightTheme.dialogTheme.barrierColor?.withValues(alpha: 1),
+        AppColors.textPrimary,
+      );
+    });
   });
 }

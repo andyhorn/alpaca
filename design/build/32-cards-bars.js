@@ -292,7 +292,7 @@ async function serverCardVariant(active, status) {
     gap: 'spacing/sm',
     sizing: { h: 'HUG', v: 'HUG' },
   });
-  iconRow(actions, ['refresh', 'edit_outlined', 'more_vert'], 20, 'color/textSecondary');
+  iconRow(actions, ['edit_outlined', 'more_vert'], 20, 'color/textSecondary');
   actions.layoutSizingVertical = 'FIXED';
   actions.resize(actions.width, TOUCH_TARGET);
 

@@ -32,17 +32,21 @@ class BackendSelector extends StatelessWidget {
         child: Text(value.label),
       );
     }
-    return SegmentedButton<BackendType>(
-      key: const Key('backend-selector'),
-      segments: [
-        for (final type in BackendType.values)
-          ButtonSegment(value: type, label: Text(type.label)),
-      ],
-      selected: {value},
-      showSelectedIcon: false,
-      onSelectionChanged: enabled
-          ? (selection) => onChanged(selection.first)
-          : null,
+    return SizedBox(
+      width: double.infinity,
+      child: SegmentedButton<BackendType>(
+        key: const Key('backend-selector'),
+        segments: [
+          for (final type in BackendType.values)
+            ButtonSegment(value: type, label: Text(type.label)),
+        ],
+        selected: {value},
+        showSelectedIcon: false,
+        onSelectionChanged: enabled
+            ? (selection) => onChanged(selection.first)
+            : null,
+        style: SegmentedButton.styleFrom(minimumSize: const Size(0, 48)),
+      ),
     );
   }
 }

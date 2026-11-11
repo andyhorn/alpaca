@@ -1,5 +1,6 @@
 import 'package:chat_domain/chat_domain.dart';
 import 'package:flutter/material.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 /// Dropdown that picks the model used for the conversation.
 ///
@@ -33,6 +34,9 @@ class ModelSelector extends StatelessWidget {
         child: DropdownButton<String>(
           value: value,
           isExpanded: true,
+          iconSize: 20,
+          iconEnabledColor: AppColors.getTextSecondaryColor(theme.brightness),
+          iconDisabledColor: AppColors.getTextMutedColor(theme.brightness),
           hint: const Text('Select model', overflow: TextOverflow.ellipsis),
           borderRadius: BorderRadius.circular(12),
           selectedItemBuilder: (context) => [
