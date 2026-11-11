@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:servers_domain/servers_domain.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 import '../bloc/servers.dart';
 import 'connection_summary.dart';
@@ -36,72 +37,191 @@ class ServerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final urlStyle = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-        leading: isActive
-            ? Icon(Icons.check_circle, color: theme.colorScheme.primary)
-            : IconButton(
-                tooltip: 'Set as active server',
-                icon: const Icon(Icons.bolt_outlined),
-                onPressed: onActivate,
-              ),
-        title: Row(
-          children: [
-            Expanded(child: Text(server.name)),
-            if (isActive) const _ActiveChip(),
-          ],
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Padding(
+        // The 48 px targets carry their own inset, so the side padding shrinks
+        // by that inset to keep the icons where the design puts them.
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.xs,
+          AppSpacing.md,
+          AppSpacing.xs / 2,
+          AppSpacing.md,
         ),
-        subtitle: Column(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(server.url, style: urlStyle, overflow: TextOverflow.ellipsis),
-            const SizedBox(height: 4),
-            _StatusLine(status: status, backendType: server.backendType),
-          ],
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              tooltip: 'Retest connection',
-              icon: const Icon(Icons.refresh),
-              onPressed: status.isChecking ? null : onTest,
-            ),
-            if (onPrompts case final onPrompts?)
-              IconButton(
-                tooltip: 'System prompt',
-                icon: const Icon(Icons.chat_outlined),
-                onPressed: onPrompts,
+            _ServerCardLeading(isActive: isActive, onActivate: onActivate),
+            Expanded(
+              child: _ServerCardInfo(
+                server: server,
+                status: status,
+                isActive: isActive,
               ),
-            IconButton(
-              tooltip: 'Edit server',
-              icon: const Icon(Icons.edit_outlined),
-              onPressed: onEdit,
             ),
-            if (isDeleting)
-              const Padding(
-                padding: EdgeInsets.all(12),
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              )
-            else
-              IconButton(
-                tooltip: 'Delete server',
-                icon: const Icon(Icons.delete_outline),
-                onPressed: onDelete,
-              ),
+            _ServerCardActions(
+              isChecking: status.isChecking,
+              isDeleting: isDeleting,
+              onTest: onTest,
+              onEdit: onEdit,
+              onDelete: onDelete,
+              onPrompts: onPrompts,
+            ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The active check mark, or the button that makes this server active.
+class _ServerCardLeading extends StatelessWidget {
+  const _ServerCardLeading({required this.isActive, required this.onActivate});
+
+  final bool isActive;
+  final VoidCallback onActivate;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (isActive) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        child: Icon(Icons.check_circle, color: theme.colorScheme.primary),
+      );
+    }
+    return IconButton(
+      tooltip: 'Set as active server',
+      color: AppColors.getTextTertiaryColor(theme.brightness),
+      icon: const Icon(Icons.bolt_outlined),
+      onPressed: onActivate,
+    );
+  }
+}
+
+/// The server's name, address and connection status.
+class _ServerCardInfo extends StatelessWidget {
+  const _ServerCardInfo({
+    required this.server,
+    required this.status,
+    required this.isActive,
+  });
+
+  final ServerProfile server;
+  final ConnectionStatus status;
+  final bool isActive;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final brightness = theme.brightness;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              server.name,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: AppColors.getTextPrimaryColor(brightness),
+              ),
+            ),
+            if (isActive) const _ActiveChip(),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          server.url,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: AppColors.getTextTertiaryColor(brightness),
+          ),
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        _StatusLine(status: status, backendType: server.backendType),
+      ],
+    );
+  }
+}
+
+enum _MenuAction { prompts, delete }
+
+/// Retest and edit inline, with system prompt and delete in a ⋮ menu; a
+/// spinner replaces the menu while a delete is in flight.
+class _ServerCardActions extends StatelessWidget {
+  const _ServerCardActions({
+    required this.isChecking,
+    required this.isDeleting,
+    required this.onTest,
+    required this.onEdit,
+    required this.onDelete,
+    required this.onPrompts,
+  });
+
+  final bool isChecking;
+  final bool isDeleting;
+  final VoidCallback onTest;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+  final VoidCallback? onPrompts;
+
+  @override
+  Widget build(BuildContext context) {
+    final iconColor = AppColors.getTextSecondaryColor(
+      Theme.of(context).brightness,
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: 'Retest connection',
+          iconSize: 20,
+          color: iconColor,
+          icon: const Icon(Icons.refresh),
+          onPressed: isChecking ? null : onTest,
+        ),
+        IconButton(
+          tooltip: 'Edit server',
+          iconSize: 20,
+          color: iconColor,
+          icon: const Icon(Icons.edit_outlined),
+          onPressed: onEdit,
+        ),
+        if (isDeleting)
+          const Padding(
+            padding: EdgeInsets.all(14),
+            child: SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          )
+        else
+          PopupMenuButton<_MenuAction>(
+            tooltip: 'More actions',
+            iconSize: 20,
+            iconColor: iconColor,
+            icon: const Icon(Icons.more_vert),
+            onSelected: (action) => switch (action) {
+              _MenuAction.prompts => onPrompts?.call(),
+              _MenuAction.delete => onDelete(),
+            },
+            itemBuilder: (context) => [
+              if (onPrompts != null)
+                const PopupMenuItem(
+                  value: _MenuAction.prompts,
+                  child: Text('System prompt'),
+                ),
+              const PopupMenuItem(
+                value: _MenuAction.delete,
+                child: Text('Delete server'),
+              ),
+            ],
+          ),
+      ],
     );
   }
 }
@@ -113,7 +233,6 @@ class _ActiveChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Container(
-      margin: const EdgeInsets.only(left: 8),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: colors.primaryContainer,
@@ -141,7 +260,7 @@ class _StatusLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final style = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
+      color: AppColors.getTextSecondaryColor(theme.brightness),
     );
 
     if (status.isChecking) {
@@ -182,7 +301,10 @@ class _StatusLine extends StatelessWidget {
           Icon(Icons.error_outline, size: 14, color: theme.colorScheme.error),
           const SizedBox(width: 4),
           Expanded(
-            child: Text(test.error ?? 'Connection failed', style: style),
+            child: Text(
+              test.error ?? 'Connection failed',
+              style: style?.copyWith(color: theme.colorScheme.error),
+            ),
           ),
         ],
       );

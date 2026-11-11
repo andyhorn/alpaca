@@ -509,7 +509,9 @@ void main() {
     await tester.tap(find.text('Servers'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('System prompt').first);
+    await tester.tap(find.byTooltip('More actions').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('System prompt'));
     await tester.pumpAndSettle();
 
     expect(find.byType(AlertDialog), findsOneWidget);
