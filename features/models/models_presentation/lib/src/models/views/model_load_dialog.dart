@@ -89,6 +89,7 @@ class _ModelLoadDialogState extends State<ModelLoadDialog> {
     final max = widget.maxContextLength;
     final helper = max == null ? null : 'Maximum ${formatCount(max)}';
     return AlertDialog(
+      contentPadding: AppSpacing.dialogContent,
       title: Text(widget.modelName),
       content: Form(
         key: _formKey,
@@ -101,6 +102,7 @@ class _ModelLoadDialogState extends State<ModelLoadDialog> {
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           decoration: AppInputDecorations.outlined(
             Theme.of(context).colorScheme,
+            isDense: false,
             labelText: 'Context length (tokens)',
             helperText: helper,
           ),

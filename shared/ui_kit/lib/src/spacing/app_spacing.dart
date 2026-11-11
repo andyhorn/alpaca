@@ -13,6 +13,10 @@ import 'package:flutter/material.dart';
 
 /// Spacing scale based on 4px base grid
 class AppSpacing {
+  /// Padding around an `AlertDialog`'s content: 16 below the title and above
+  /// the actions, 24 at the sides.
+  static const EdgeInsets dialogContent = EdgeInsets.fromLTRB(24, 16, 24, 16);
+
   // No spacing
   static const double none = 0;
   

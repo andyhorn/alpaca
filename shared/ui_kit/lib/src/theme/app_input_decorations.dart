@@ -21,6 +21,7 @@ class AppInputDecorations {
     String? labelText,
     String? helperText,
     String? errorText,
+    bool isDense = true,
   }) {
     final border = OutlineInputBorder(
       borderRadius: AppShapes.radiusSm2Border,
@@ -36,7 +37,10 @@ class AppInputDecorations {
       labelText: labelText,
       helperText: helperText,
       errorText: errorText,
-      isDense: true,
+      isDense: isDense,
+      contentPadding: isDense
+          ? null
+          : const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       filled: false,
       border: border,
       enabledBorder: border,

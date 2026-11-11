@@ -159,6 +159,7 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
     final result = _lastResult;
     final backendType = _backendType;
     return AlertDialog(
+      contentPadding: AppSpacing.dialogContent,
       title: Text(widget.profile == null ? 'Add server' : 'Edit server'),
       content: SingleChildScrollView(
         child: Column(
@@ -177,6 +178,7 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
               controller: _nameController,
               decoration: AppInputDecorations.outlined(
                 theme.colorScheme,
+                isDense: false,
                 labelText: 'Name',
                 hintText: 'Home server',
                 errorText: _nameError,
@@ -191,6 +193,7 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
               controller: _urlController,
               decoration: AppInputDecorations.outlined(
                 theme.colorScheme,
+                isDense: false,
                 labelText: 'Server URL',
                 hintText: backendType.defaultUrl,
                 errorText: _urlError,

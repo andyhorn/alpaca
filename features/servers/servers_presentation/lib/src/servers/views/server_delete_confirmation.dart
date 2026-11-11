@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ui_kit/ui_kit.dart';
 import 'package:servers_domain/servers_domain.dart';
 
 /// Confirmation dialog shown before a server profile is deleted.
@@ -19,6 +20,7 @@ class ServerDeleteConfirmation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      contentPadding: AppSpacing.dialogContent,
       title: const Text('Delete server?'),
       content: Text(
         '"${server.name}" (${server.url}) will be removed from this app. '

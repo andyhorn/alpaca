@@ -1,5 +1,6 @@
 import 'package:chat_domain/chat_domain.dart';
 import 'package:flutter/material.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 /// Confirmation dialog shown before a chat session is deleted.
 class ChatSessionDelete extends StatelessWidget {
@@ -20,6 +21,7 @@ class ChatSessionDelete extends StatelessWidget {
   Widget build(BuildContext context) {
     final title = session.title.isEmpty ? 'New chat' : session.title;
     return AlertDialog(
+      contentPadding: AppSpacing.dialogContent,
       title: const Text('Delete chat?'),
       content: Text(
         '"$title" will be deleted permanently. This cannot be undone.',

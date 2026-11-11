@@ -94,6 +94,7 @@ class _SystemPromptSettingsFrameState
         final bloc = context.read<SystemPromptSettingsBloc>();
         final canSave = state.hasChanges && !state.isSaving;
         return AlertDialog(
+          contentPadding: AppSpacing.dialogContent,
           title: const Text('System prompt'),
           content: SizedBox(
             width: 480,
@@ -159,10 +160,21 @@ class _SystemPromptSettingsBody extends StatelessWidget {
               controller: controller,
               onChanged: onChanged,
               enabled: !state.isSaving,
-              maxLines: 6,
+              maxLines: 5,
+              buildCounter:
+                  (
+                    context, {
+                    required currentLength,
+                    required isFocused,
+                    maxLength,
+                  }) => Text(
+                    '$currentLength / $maxLength',
+                    style: Theme.of(context).inputDecorationTheme.helperStyle,
+                  ),
               maxLength: SystemPromptConfiguration.maxPromptLength,
               decoration: AppInputDecorations.outlined(
                 theme.colorScheme,
+                isDense: false,
                 labelText: 'Global system prompt',
               ),
             ),
