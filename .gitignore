@@ -57,3 +57,4 @@ app.*.map.json
 design/out/tokens/
 lore/.curation/
 apps/alpaca_app/test/screenshots/out/
+.firebase/
