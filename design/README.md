@@ -91,6 +91,10 @@ In the design file:
 
 ## Design changes
 
+### 2026-11-11: chat messages anchor to the bottom
+
+User decision during Step 5 (G1 review): the `Chat` board's `Messages` region is bottom-aligned (`align: { main: 'MAX' }`, 12 px sides and top, 4 px bottom, `design/build/40-screens.js`), as the app's reversed list is, so the newest message sits above the input. This supersedes the D1 note that the board does not show anchoring. `Chat (Dark)` follows from the clone. `alpaca.fig` was regenerated (`fresh`, then `all`); `file-check` and `audit` report 0 failures, `parity.py` 0 mismatches and `determinism.sh` is identical.
+
 ### 2026-11-11: retest moves into the server card menu
 
 User decision during Step 5 (G1 review): the `Server card` action row is `edit_outlined` and `more_vert` only (`design/build/32-cards-bars.js`), because retesting a connection is rarely used. `Retest connection` is the first item of the overflow menu, which the design still does not draw, alongside System prompt and Delete server. The row keeps its 48 px height. `Servers` and `Servers (Dark)` follow through the component. `alpaca.fig` was regenerated (`fresh`, then `all`): `file-check` and `audit` report 0 failures, `parity.py` 0 mismatches, and `determinism.sh` is identical. This supersedes the `refresh` icon in the D3 entry below.
