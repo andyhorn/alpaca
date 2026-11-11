@@ -63,6 +63,7 @@ class ServersView extends StatelessWidget {
             label: const Text('Add server'),
           ),
           body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (state.error case final error?)
                 _ErrorBanner(

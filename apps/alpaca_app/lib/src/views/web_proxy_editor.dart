@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 import '../app_dependencies.dart';
 
@@ -66,14 +67,17 @@ class _WebProxyEditorState extends State<WebProxyEditor> {
             child: TextField(
               key: const Key('proxy-url-field'),
               controller: _controller,
-              decoration: InputDecoration(
-                labelText: 'Web fetch proxy (optional)',
-                hintText: 'http://localhost:8787/?url={url}',
-                helperText:
-                    'Relay for fetching pages that block CORS; must '
-                    'contain {url}.',
-                errorText: _error,
-              ),
+              decoration:
+                  AppInputDecorations.outlined(
+                    Theme.of(context).colorScheme,
+                    hintText: 'http://localhost:8787/?url={url}',
+                  ).copyWith(
+                    labelText: 'Web fetch proxy (optional)',
+                    helperText:
+                        'Relay for fetching pages that block CORS; must '
+                        'contain {url}.',
+                    errorText: _error,
+                  ),
               keyboardType: TextInputType.url,
               autocorrect: false,
             ),

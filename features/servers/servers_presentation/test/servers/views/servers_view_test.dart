@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:servers_domain/servers_domain.dart';
 import 'package:servers_presentation/servers_presentation.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 import '../../support/fake_server_repository.dart';
 
@@ -141,7 +142,9 @@ void main() {
   ) async {
     final fake = await pumpServers(tester);
 
-    await tester.tap(find.byIcon(Icons.delete_outline).last);
+    await tester.tap(find.byTooltip('More actions').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete server'));
     await tester.pumpAndSettle();
 
     expect(find.text('Delete server?'), findsOneWidget);
@@ -149,7 +152,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('LAN box'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.delete_outline).last);
+    await tester.tap(find.byTooltip('More actions').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete server'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));
     await tester.pump();
@@ -362,7 +367,11 @@ void main() {
     testWidgets('is hidden when onOpenPrompts is not provided', (tester) async {
       await pumpServers(tester);
 
-      expect(find.byTooltip('System prompt'), findsNothing);
+      await tester.tap(find.byTooltip('More actions').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('System prompt'), findsNothing);
+      expect(find.text('Delete server'), findsOneWidget);
     });
 
     testWidgets('reloads the servers after onOpenPrompts completes', (
@@ -387,7 +396,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Local'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('System prompt').first);
+      await tester.tap(find.byTooltip('More actions').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('System prompt'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
@@ -399,9 +410,16 @@ void main() {
   });
 
   group('ServerCard', () {
-    Future<void> pumpCard(WidgetTester tester, {VoidCallback? onPrompts}) {
+    Future<void> pumpCard(
+      WidgetTester tester, {
+      VoidCallback? onPrompts,
+      ThemeData? theme,
+      ConnectionStatus status = ConnectionStatus.checking,
+      bool isDeleting = false,
+    }) {
       return tester.pumpWidget(
         MaterialApp(
+          theme: theme,
           home: Scaffold(
             body: ServerCard(
               server: ServerProfile(
@@ -410,9 +428,9 @@ void main() {
                 url: 'http://box:11434',
                 addedAt: DateTime.utc(2026, 11, 5),
               ),
-              status: ConnectionStatus.checking,
+              status: status,
               isActive: false,
-              isDeleting: false,
+              isDeleting: isDeleting,
               onActivate: () {},
               onTest: () {},
               onEdit: () {},
@@ -426,17 +444,105 @@ void main() {
 
     testWidgets('shows no prompts action without onPrompts', (tester) async {
       await pumpCard(tester);
+      await tester.tap(find.byTooltip('More actions'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
 
-      expect(find.byTooltip('System prompt'), findsNothing);
+      expect(find.text('System prompt'), findsNothing);
     });
 
     testWidgets('shows the prompts action and fires onPrompts', (tester) async {
       var fired = 0;
       await pumpCard(tester, onPrompts: () => fired++);
 
-      await tester.tap(find.byTooltip('System prompt'));
+      await tester.tap(find.byTooltip('More actions'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('System prompt'));
 
       expect(fired, equals(1));
+    });
+
+    testWidgets('colours name, url and actions per the design', (tester) async {
+      for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+        await pumpCard(tester, theme: theme);
+        await tester.pump(const Duration(seconds: 1));
+        final brightness = theme.brightness;
+
+        expect(
+          tester.widget<Text>(find.text('Box')).style?.color,
+          AppColors.getTextPrimaryColor(brightness),
+        );
+        expect(
+          tester.widget<Text>(find.text('http://box:11434')).style?.color,
+          AppColors.getTextTertiaryColor(brightness),
+        );
+        final edit = tester.widget<IconButton>(
+          find.widgetWithIcon(IconButton, Icons.edit_outlined),
+        );
+        expect(edit.color, AppColors.getTextSecondaryColor(brightness));
+      }
+    });
+
+    testWidgets('colours the status line per the design', (tester) async {
+      final reachable = ConnectionStatus.of(
+        ConnectionTest.success(
+          version: '0.5.1',
+          latency: const Duration(milliseconds: 42),
+        ),
+      );
+      final failed = ConnectionStatus.of(ConnectionTest.failure('Boom'));
+      for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+        await pumpCard(tester, theme: theme, status: reachable);
+        await tester.pump(const Duration(seconds: 1));
+        expect(
+          tester.widget<Text>(find.textContaining('42 ms')).style?.color,
+          AppColors.getTextSecondaryColor(theme.brightness),
+        );
+
+        await pumpCard(tester, theme: theme, status: failed);
+        await tester.pump(const Duration(seconds: 1));
+        expect(
+          tester.widget<Text>(find.text('Boom')).style?.color,
+          theme.colorScheme.error,
+        );
+      }
+    });
+
+    testWidgets('swaps the menu for a spinner while deleting', (tester) async {
+      await pumpCard(tester, isDeleting: true);
+
+      expect(find.byTooltip('More actions'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsWidgets);
+    });
+
+    testWidgets('keeps 48 px targets for its inline actions', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpCard(tester, onPrompts: () {});
+
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      handle.dispose();
+    });
+
+    testWidgets('gives the name the width the fixed actions leave', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpCard(tester);
+
+      final info = find.ancestor(
+        of: find.text('Box'),
+        matching: find.byType(Expanded),
+      );
+      expect(info, findsOneWidget);
+      final card = tester.getSize(find.byType(ServerCard)).width;
+      final actions =
+          tester.getSize(find.byTooltip('Retest connection')).width +
+          tester.getSize(find.byTooltip('Edit server')).width +
+          tester.getSize(find.byTooltip('More actions')).width;
+      expect(actions, lessThanOrEqualTo(card / 2));
     });
   });
 }

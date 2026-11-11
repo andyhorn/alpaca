@@ -42,6 +42,30 @@ void main() {
     );
   });
 
+  testWidgets('draws the design\'s unfilled field with a primary focus ring', (
+    tester,
+  ) async {
+    await pumpEditor(tester, onSaved: () {});
+
+    final field = tester.widget<TextField>(
+      find.byKey(const Key('proxy-url-field')),
+    );
+    final decoration = field.decoration!;
+    final scheme = Theme.of(tester.element(find.byType(WebProxyEditor)))
+        .colorScheme;
+
+    expect(decoration.filled, isFalse);
+    expect(
+      (decoration.enabledBorder! as OutlineInputBorder).borderSide.color,
+      scheme.outline,
+    );
+    expect(
+      (decoration.focusedBorder! as OutlineInputBorder).borderSide.color,
+      scheme.primary,
+    );
+    expect(decoration.labelText, 'Web fetch proxy (optional)');
+  });
+
   testWidgets('shows the stored value on load', (tester) async {
     var saved = 0;
     await pumpEditor(

@@ -492,7 +492,9 @@ final Map<String, _Scene> _scenes = {
     repo.modelNames = const ['llama3.2:3b', 'qwen2.5-coder:7b'];
     await tester.pumpWidget(_ScreenshotApp(theme, _ServersScene(repo)));
     await _settleFor(tester);
-    await tester.tap(find.byTooltip('System prompt').first);
+    await tester.tap(find.byTooltip('More actions').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('System prompt'));
     await tester.pumpAndSettle();
   },
 };
