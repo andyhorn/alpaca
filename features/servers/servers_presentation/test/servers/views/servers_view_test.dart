@@ -545,4 +545,92 @@ void main() {
       expect(actions, lessThanOrEqualTo(card / 2));
     });
   });
+
+  group('discovery', () {
+    testWidgets('lays out inside the screen and lists a found server', (
+      tester,
+    ) async {
+      await pumpServers(tester);
+
+      await tester.tap(find.byIcon(Icons.search));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('test.local'), findsOneWidget);
+      expect(find.text('Version: 0.40.11'), findsOneWidget);
+      expect(find.text('Latency: 50ms'), findsOneWidget);
+      expect(find.widgetWithText(ElevatedButton, 'Add'), findsOneWidget);
+      // The saved servers stay on screen beneath the section.
+      expect(find.text('Local'), findsOneWidget);
+    });
+
+    testWidgets('shows a non-Ollama host without an Add button', (
+      tester,
+    ) async {
+      await pumpServers(
+        tester,
+        repository: _DiscoveringRepository(count: 1, isOllama: false),
+      );
+
+      await tester.tap(find.byIcon(Icons.search));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Not Ollama'), findsOneWidget);
+      expect(find.widgetWithText(ElevatedButton, 'Add'), findsNothing);
+    });
+
+    testWidgets('a long result list scrolls without a layout error', (
+      tester,
+    ) async {
+      await pumpServers(
+        tester,
+        repository: _DiscoveringRepository(count: 30, isOllama: true),
+      );
+
+      await tester.tap(find.byIcon(Icons.search));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('host-0'), findsOneWidget);
+      expect(find.text('Local'), findsOneWidget);
+
+      await tester.drag(find.byType(ListView).first, const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      expect(find.text('host-29'), findsOneWidget);
+    });
+
+    testWidgets('a phone in landscape does not overflow', (tester) async {
+      tester.view.physicalSize = const Size(844, 390);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpServers(
+        tester,
+        repository: _DiscoveringRepository(count: 30, isOllama: true),
+      );
+
+      await tester.tap(find.byIcon(Icons.search));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Local'), findsOneWidget);
+    });
+  });
+}
+
+class _DiscoveringRepository extends FakeServerRepository {
+  _DiscoveringRepository({required this.count, required this.isOllama});
+
+  final int count;
+  final bool isOllama;
+
+  @override
+  Stream<DiscoveredServer> discoverServers() => Stream.fromIterable([
+    for (var i = 0; i < count; i++)
+      DiscoveredServer(
+        host: 'host-$i',
+        discoveredAt: DateTime(2026, 11, 11),
+        isOllama: isOllama,
+        version: isOllama ? '0.40.11' : null,
+      ),
+  ]);
 }
