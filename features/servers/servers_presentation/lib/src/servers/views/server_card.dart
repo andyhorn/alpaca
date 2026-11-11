@@ -147,10 +147,10 @@ class _ServerCardInfo extends StatelessWidget {
   }
 }
 
-enum _MenuAction { prompts, delete }
+enum _MenuAction { retest, prompts, delete }
 
-/// Retest and edit inline, with system prompt and delete in a ⋮ menu; a
-/// spinner replaces the menu while a delete is in flight.
+/// Edit inline, with retest, system prompt and delete in a ⋮ menu; a spinner
+/// replaces the menu while a delete is in flight.
 class _ServerCardActions extends StatelessWidget {
   const _ServerCardActions({
     required this.isChecking,
@@ -177,13 +177,6 @@ class _ServerCardActions extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          tooltip: 'Retest connection',
-          iconSize: 20,
-          color: iconColor,
-          icon: const Icon(Icons.refresh),
-          onPressed: isChecking ? null : onTest,
-        ),
-        IconButton(
           tooltip: 'Edit server',
           iconSize: 20,
           color: iconColor,
@@ -206,10 +199,16 @@ class _ServerCardActions extends StatelessWidget {
             iconColor: iconColor,
             icon: const Icon(Icons.more_vert),
             onSelected: (action) => switch (action) {
+              _MenuAction.retest => onTest(),
               _MenuAction.prompts => onPrompts?.call(),
               _MenuAction.delete => onDelete(),
             },
             itemBuilder: (context) => [
+              PopupMenuItem(
+                value: _MenuAction.retest,
+                enabled: !isChecking,
+                child: const Text('Retest connection'),
+              ),
               if (onPrompts != null)
                 const PopupMenuItem(
                   value: _MenuAction.prompts,

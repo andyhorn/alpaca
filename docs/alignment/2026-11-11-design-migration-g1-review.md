@@ -8,7 +8,7 @@ Step 5 reruns the harness (`+36: All tests passed!`) and the design export (34 c
 - Text fields stay focused in the harness where the boards show them unfocused.
 - Flutter draws real elevation shadows; the boards' are lighter, and dark boards use light shadows (Flutter keeps `darkElevation1` to `3`).
 - Fixture text differs from the boards.
-- Servers: the card info column is about 160 dp at 390 px against about 210 dp on the board, because three 48 dp targets replace the design's 20 px icons (D3). Open question for the user: tighten the icon gaps or move refresh into the menu.
+- Servers (deviation from the board, user decision 2026-11-11): the retest action moves into the ⋮ menu as `Retest connection`, so the card shows edit and ⋮ inline instead of the board's refresh, edit and ⋮. The board is not changed. This widens the info column (the Laptop error now wraps to two lines, not three); a long name can still wrap the Active chip under it, which is accepted.
 - Open question for the user: the Pull field truncates its hint, because its 48 dp prefix icon and the `Pull` button are wider than the design's 20 dp icon and tertiary button. The spec does not say which to change, so it is left as is.
 - Chat: the `ModelSelector` is 120 px wide, the board keeps 140 px (see `docs/design-system/DESIGN_SYSTEM.md` 10.1).
 - Discovery: the Flutter button carries a search icon the board does not draw, and the gap between button and cards is 8 dp against about 24 on the board.
