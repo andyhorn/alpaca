@@ -47,13 +47,12 @@ class ServerDiscoveryView extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: FilledButton.icon(
+                  child: FilledButton(
                     style: AppButtonStyles.secondary(
                       Theme.of(context).colorScheme,
                     ),
-                    icon: const Icon(Icons.search),
-                    label: const Text('Discover Servers'),
                     onPressed: () => bloc.add(const DiscoveryStarted()),
+                    child: const Text('Discover Servers'),
                   ),
                 ),
                 if (state.isLoading)

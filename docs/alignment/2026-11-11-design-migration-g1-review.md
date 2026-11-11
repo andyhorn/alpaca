@@ -9,9 +9,9 @@ Step 5 reruns the harness (`+36: All tests passed!`) and the design export (34 c
 - Flutter draws real elevation shadows; the boards' are lighter, and dark boards use light shadows (Flutter keeps `darkElevation1` to `3`).
 - Fixture text differs from the boards.
 - Servers: the card shows edit and ⋮ only, with `Retest connection` in the menu. The board was changed to match on 2026-11-11 (`design/README.md`, Design changes). The Laptop error wraps to two lines in Flutter against one line on the board; the long error text is fixture text.
-- Open question for the user: the Pull field truncates its hint, because its 48 dp prefix icon and the `Pull` button are wider than the design's 20 dp icon and tertiary button. The spec does not say which to change, so it is left as is.
+- Models: the Pull field truncates its hint in Flutter (`models-pulling-*`), because its 48 dp prefix icon and the `Pull` button are wider than the design's. Accepted by the user on 2026-11-11.
 - Chat: the `ModelSelector` is 120 px wide, the board keeps 140 px (see `docs/design-system/DESIGN_SYSTEM.md` 10.1).
-- Discovery: the Flutter button carries a search icon the board does not draw, and the gap between button and cards is 8 dp against about 24 on the board.
+- Discovery: the gap between the button and the cards is 8 dp against about 24 on the board. The button's search icon was removed from the app on 2026-11-11 to match the board.
 
 ## Pairs
 

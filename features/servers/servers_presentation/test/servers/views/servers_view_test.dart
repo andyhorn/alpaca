@@ -571,7 +571,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await pumpServers(tester);
 
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.widgetWithText(FilledButton, 'Discover Servers'));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
@@ -592,7 +592,7 @@ void main() {
         repository: _DiscoveringRepository(count: 1, isOllama: false),
       );
 
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.widgetWithText(FilledButton, 'Discover Servers'));
       await tester.pumpAndSettle();
 
       expect(find.text('Not Ollama'), findsOneWidget);
@@ -607,7 +607,7 @@ void main() {
         repository: _DiscoveringRepository(count: 30, isOllama: true),
       );
 
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.widgetWithText(FilledButton, 'Discover Servers'));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
@@ -627,7 +627,7 @@ void main() {
         repository: _DiscoveringRepository(count: 30, isOllama: true),
       );
 
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.widgetWithText(FilledButton, 'Discover Servers'));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
@@ -660,9 +660,11 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.byIcon(Icons.search));
+      await tester.ensureVisible(
+        find.widgetWithText(FilledButton, 'Discover Servers'),
+      );
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.widgetWithText(FilledButton, 'Discover Servers'));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
