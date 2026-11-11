@@ -91,6 +91,10 @@ In the design file:
 
 ## Design changes
 
+### 2026-11-11: retest moves into the server card menu
+
+User decision during Step 5 (G1 review): the `Server card` action row is `edit_outlined` and `more_vert` only (`design/build/32-cards-bars.js`), because retesting a connection is rarely used. `Retest connection` is the first item of the overflow menu, which the design still does not draw, alongside System prompt and Delete server. The row keeps its 48 px height. `Servers` and `Servers (Dark)` follow through the component. `alpaca.fig` was regenerated (`fresh`, then `all`): `file-check` and `audit` report 0 failures, `parity.py` 0 mismatches, and `determinism.sh` is identical. This supersedes the `refresh` icon in the D3 entry below.
+
 ### 2026-11-10: user messages on the right, server card overflow menu
 
 Both follow user decisions of 2026-11-09 (D1 and D3 in `docs/alignment/2026-11-09-feat-design-migration.md`). D1 matches what the Flutter app already does. D3 is the spec for Step 3: until then the Flutter server card still has four trailing actions.
