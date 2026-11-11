@@ -18,7 +18,7 @@ status: in progress (Steps P, 0, 1 and 1a done; Step 2 next)
 | 2 | Done 2026-11-10 | `2858d51`, merged in `15c352f` |
 | 3a (models) | Done 2026-11-10 | `4eff947`, merged in `819ffd5` |
 | 3b (servers) | Done 2026-11-11 | `99486e5`, merged in `c335fa0` |
-| 3c (navigation) | Not started | |
+| 3c (navigation) | Not started | Handoff: `docs/alignment/2026-11-11-handoff-design-migration-step3c.md` |
 | 4, 5 | Not started | |
 
 Step 0 differs from its text below in three ways:
