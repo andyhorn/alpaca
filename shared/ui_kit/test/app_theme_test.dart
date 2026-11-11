@@ -222,5 +222,18 @@ void main() {
         expect(theme.inputDecorationTheme.helperStyle?.fontSize, 14);
       }
     });
+
+    test('draws dialogs on the surface colour with the design scrim', () {
+      for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+        final dialog = theme.dialogTheme;
+        expect(dialog.backgroundColor, theme.colorScheme.surface);
+        expect(dialog.surfaceTintColor, Colors.transparent);
+        expect(dialog.barrierColor?.a, closeTo(0.45, 0.01));
+      }
+      expect(
+        AppTheme.lightTheme.dialogTheme.barrierColor?.withValues(alpha: 1),
+        AppColors.textPrimary,
+      );
+    });
   });
 }

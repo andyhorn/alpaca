@@ -305,7 +305,10 @@ class AppTheme {
   }) {
     return DialogThemeData(
       backgroundColor: colorScheme.surface,
-      surfaceTintColor: colorScheme.primary,
+      surfaceTintColor: Colors.transparent,
+      barrierColor:
+          (isDark ? colorScheme.surfaceContainerLowest : AppColors.textPrimary)
+              .withValues(alpha: 0.45),
       elevation: 3,
       shadowColor: isDark ? Colors.black : null,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
