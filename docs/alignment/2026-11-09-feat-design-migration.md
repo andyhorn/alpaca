@@ -2,7 +2,7 @@
 title: "feat: migrate the Flutter UI to the alpaca.fig designs"
 type: feat
 date: 2026-11-09
-status: in progress (Steps P to 4 merged; Step 5 built, awaiting G1 sign-off)
+status: complete (Steps P to 5 merged; G1 approved 2026-11-11)
 ---
 
 # Migrate the Flutter UI to the alpaca.fig designs
@@ -20,7 +20,7 @@ status: in progress (Steps P to 4 merged; Step 5 built, awaiting G1 sign-off)
 | 3b (servers) | Done 2026-11-11 | `99486e5`, merged in `c335fa0` |
 | 3c (navigation) | Done 2026-11-11 | `52efa4b`, merged in `4e650d9` |
 | 4 (discovery) | Done 2026-11-11 | `a3bcb48`, merged in `6e27124` |
-| 5 | Built on `feat/design-step5-polish`; awaiting G1 sign-off | Review sheet: `docs/alignment/2026-11-11-design-migration-g1-review.md` |
+| 5 | Merged to main as `ea7b714` (G1 approved 2026-11-11) | Review sheet: `docs/alignment/2026-11-11-design-migration-g1-review.md` |
 
 Step 0 differs from its text below in three ways:
 
