@@ -6,14 +6,14 @@ part 'route_names.g.dart';
 @Route('/')
 abstract class Root {}
 
-@Route('chat')
+@Route('chat', parent: Root)
 abstract class Chat {}
 
-@Route('chat/:sessionId')
+@Route(':sessionId', parent: Chat)
 abstract class ChatSession({@Path('sessionId') required final String id}) {}
 
-@Route('models')
+@Route('models', parent: Root)
 abstract class Models {}
 
-@Route('servers')
+@Route('servers', parent: Root)
 abstract class Servers {}

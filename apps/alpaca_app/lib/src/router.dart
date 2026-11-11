@@ -30,75 +30,82 @@ GoRouter buildAppRouter(
       GoRoute(
         path: const RootRoute().path,
         builder: (context, state) => const HomeView(),
-      ),
-      GoRoute(
-        path: const ChatRoute().path,
-        builder: (context, state) => ValueListenableBuilder<AppDependencies>(
-          valueListenable: deps,
-          builder: (context, value, _) => ChatSessionsScreen(
-            key: ValueKey(value),
-            repository: value.chatRepository,
-            onOpenSession: (id) => ChatSessionRoute().go(
-              context,
-              data: ChatSessionRouteData(id: id),
-            ),
-          ),
-        ),
-      ),
-      GoRoute(
-        path: const ChatSessionRoute().path,
-        builder: (context, state) {
-          final id = ChatSessionRouteData.fromState(state).id;
-          return ValueListenableBuilder<AppDependencies>(
-            valueListenable: deps,
-            builder: (context, value, _) => ChatScreen(
-              // The id stays in the key: without it, moving between sessions
-              // reuses the element and the bloc would keep the old session.
-              key: ValueKey((value, id)),
-              repository: value.chatRepository,
-              tools: value.chatTools,
-              sessionId: id,
-              resolveSystemPrompt: systemPromptResolverFor(
-                value.serverRepository,
+        routes: [
+          GoRoute(
+            path: const ChatRoute().path,
+            builder: (context, state) =>
+                ValueListenableBuilder<AppDependencies>(
+                  valueListenable: deps,
+                  builder: (context, value, _) => ChatSessionsScreen(
+                    key: ValueKey(value),
+                    repository: value.chatRepository,
+                    onOpenSession: (id) => ChatSessionRoute().go(
+                      context,
+                      data: ChatSessionRouteData(id: id),
+                    ),
+                  ),
+                ),
+            routes: [
+              GoRoute(
+                path: const ChatSessionRoute().path,
+                builder: (context, state) {
+                  final id = ChatSessionRouteData.fromState(state).id;
+                  return ValueListenableBuilder<AppDependencies>(
+                    valueListenable: deps,
+                    builder: (context, value, _) => ChatScreen(
+                      // The id stays in the key: without it, moving between sessions
+                      // reuses the element and the bloc would keep the old session.
+                      key: ValueKey((value, id)),
+                      repository: value.chatRepository,
+                      tools: value.chatTools,
+                      sessionId: id,
+                      resolveSystemPrompt: systemPromptResolverFor(
+                        value.serverRepository,
+                      ),
+                      onNewChat: () => ChatSessionRoute().go(
+                        context,
+                        data: ChatSessionRouteData(id: const Uuid().v4()),
+                      ),
+                    ),
+                  );
+                },
               ),
-              onNewChat: () => ChatSessionRoute().go(
-                context,
-                data: ChatSessionRouteData(id: const Uuid().v4()),
-              ),
-            ),
-          );
-        },
-      ),
-      GoRoute(
-        path: const ModelsRoute().path,
-        builder: (context, state) => ValueListenableBuilder<AppDependencies>(
-          valueListenable: deps,
-          builder: (context, value, _) => ModelsScreen(
-            key: ValueKey(value),
-            repository: value.modelRepository,
+            ],
           ),
-        ),
-      ),
-      GoRoute(
-        path: const ServersRoute().path,
-        builder: (context, state) => ValueListenableBuilder<AppDependencies>(
-          valueListenable: deps,
-          builder: (context, value, _) => ServersScreen(
-            key: ValueKey(value),
-            repository: value.serverRepository,
-            onActiveChanged: onDependenciesChanged,
-            onOpenPrompts: (serverId) => showSystemPromptSettingsDialog(
-              context,
-              repository: value.serverRepository,
-              serverId: serverId,
-            ),
-            // S11: the web-fetch proxy setting rides along in a footer
-            // slot, web only.
-            footer: kIsWeb
-                ? WebProxyEditor(onSaved: onDependenciesChanged)
-                : null,
+          GoRoute(
+            path: const ModelsRoute().path,
+            builder: (context, state) =>
+                ValueListenableBuilder<AppDependencies>(
+                  valueListenable: deps,
+                  builder: (context, value, _) => ModelsScreen(
+                    key: ValueKey(value),
+                    repository: value.modelRepository,
+                  ),
+                ),
           ),
-        ),
+          GoRoute(
+            path: const ServersRoute().path,
+            builder: (context, state) =>
+                ValueListenableBuilder<AppDependencies>(
+                  valueListenable: deps,
+                  builder: (context, value, _) => ServersScreen(
+                    key: ValueKey(value),
+                    repository: value.serverRepository,
+                    onActiveChanged: onDependenciesChanged,
+                    onOpenPrompts: (serverId) => showSystemPromptSettingsDialog(
+                      context,
+                      repository: value.serverRepository,
+                      serverId: serverId,
+                    ),
+                    // S11: the web-fetch proxy setting rides along in a footer
+                    // slot, web only.
+                    footer: kIsWeb
+                        ? WebProxyEditor(onSaved: onDependenciesChanged)
+                        : null,
+                  ),
+                ),
+          ),
+        ],
       ),
     ],
   );

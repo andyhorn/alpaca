@@ -10,8 +10,11 @@ class RootRoute extends SimpleRoute {
   const RootRoute() : super('/');
 }
 
-class ChatRoute extends SimpleRoute {
+class ChatRoute extends SimpleRoute implements ChildRoute<RootRoute> {
   const ChatRoute() : super('chat');
+
+  @override
+  RootRoute get parent => const RootRoute();
 }
 
 class ChatSessionRouteData implements SimpleRouteData {
@@ -32,14 +35,24 @@ class ChatSessionRouteData implements SimpleRouteData {
   Object? get extra => null;
 }
 
-class ChatSessionRoute extends SimpleDataRoute<ChatSessionRouteData> {
-  const ChatSessionRoute() : super('chat/:sessionId');
+class ChatSessionRoute extends SimpleDataRoute<ChatSessionRouteData>
+    implements ChildRoute<ChatRoute> {
+  const ChatSessionRoute() : super(':sessionId');
+
+  @override
+  ChatRoute get parent => const ChatRoute();
 }
 
-class ModelsRoute extends SimpleRoute {
+class ModelsRoute extends SimpleRoute implements ChildRoute<RootRoute> {
   const ModelsRoute() : super('models');
+
+  @override
+  RootRoute get parent => const RootRoute();
 }
 
-class ServersRoute extends SimpleRoute {
+class ServersRoute extends SimpleRoute implements ChildRoute<RootRoute> {
   const ServersRoute() : super('servers');
+
+  @override
+  RootRoute get parent => const RootRoute();
 }
