@@ -467,7 +467,10 @@ final Map<String, _Scene> _scenes = {
           body: BlocProvider(
             create: (_) =>
                 ServerDiscoveryBloc(repo)..add(const DiscoveryStarted()),
-            child: const ServerDiscoveryView(),
+            child: const Padding(
+              padding: EdgeInsets.all(AppSpacing.mdLg),
+              child: ServerDiscoveryView(),
+            ),
           ),
         ),
       ),

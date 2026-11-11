@@ -1,11 +1,13 @@
-import 'package:flutter/foundation.dart';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:servers_domain/servers_domain.dart';
 import 'package:servers_presentation/servers_presentation.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-/// Server discovery screen integrated into existing server management
+/// Server discovery section. [repository] is the discovery source: a scan
+/// only starts when the user taps the button.
 class ServerDiscoveryScreen extends StatelessWidget {
   final ServerRepository repository;
 
@@ -13,28 +15,9 @@ class ServerDiscoveryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // In production, use full BLoC-based discovery
-    // In debug/test mode, use simplified version to avoid stream issues in tests
-    if (kReleaseMode) {
-      return BlocProvider(
-        create: (_) => ServerDiscoveryBloc(repository),
-        child: const ServerDiscoveryView(),
-      );
-    }
-    
-    return const _TestDiscoveryScreen();
-  }
-}
-
-/// Simplified discovery screen for tests
-class _TestDiscoveryScreen extends StatelessWidget {
-  const _TestDiscoveryScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.all(16.0),
-      child: Text('Server discovery (test mode)'),
+    return BlocProvider(
+      create: (_) => ServerDiscoveryBloc(repository),
+      child: const ServerDiscoveryView(),
     );
   }
 }
@@ -43,59 +26,78 @@ class _TestDiscoveryScreen extends StatelessWidget {
 class ServerDiscoveryView extends StatelessWidget {
   const ServerDiscoveryView({super.key});
 
+  /// Results scroll past this height, or past this share of the screen on a
+  /// short one, so a busy network cannot push the saved servers off screen.
+  static const double _maxResultsHeight = 240;
+  static const double _maxResultsScreenShare = 0.3;
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<ServerDiscoveryBloc, ServerDiscoveryState>(
       builder: (context, state) {
-        if (state.isLoading && state.discoveredServers.isEmpty) {
-          return const Center(child: CircularProgressIndicator());
-        }
-
+        final bloc = context.read<ServerDiscoveryBloc>();
+        final maxResultsHeight = min(
+          _maxResultsHeight,
+          MediaQuery.sizeOf(context).height * _maxResultsScreenShare,
+        );
         return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      style: AppButtonStyles.secondary(
-                        Theme.of(context).colorScheme,
-                      ),
-                      icon: const Icon(Icons.search),
-                      label: const Text('Discover Servers'),
-                      onPressed: () => context
-                          .read<ServerDiscoveryBloc>()
-                          .add(const DiscoveryStarted()),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    style: AppButtonStyles.secondary(
+                      Theme.of(context).colorScheme,
                     ),
+                    icon: const Icon(Icons.search),
+                    label: const Text('Discover Servers'),
+                    onPressed: () => bloc.add(const DiscoveryStarted()),
                   ),
-                  if (state.isLoading)
-                    IconButton(
-                      icon: const Icon(Icons.cancel),
-                      onPressed: () => context
-                          .read<ServerDiscoveryBloc>()
-                          .add(const DiscoveryCancelled()),
-                    ),
-                ],
+                ),
+                if (state.isLoading)
+                  IconButton(
+                    tooltip: 'Cancel discovery',
+                    icon: const Icon(Icons.cancel),
+                    onPressed: () => bloc.add(const DiscoveryCancelled()),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            if (state.error case final error?) ...[
+              Text(
+                error,
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: Theme.of(context).colorScheme.error),
               ),
-            ),
-            Expanded(
-              child: state.discoveredServers.isEmpty
-                  ? const Center(child: Text('No servers discovered'))
-                  : ListView.builder(
-                      itemCount: state.discoveredServers.length,
-                      itemBuilder: (context, index) {
-                        final server = state.discoveredServers[index];
-                        return DiscoveredServerCard(
-                          server: server,
-                          onAdd: () => context
-                              .read<ServerDiscoveryBloc>()
-                              .add(ServerAddRequested(server)),
-                          isAdding: state.isAdding,
-                        );
-                      },
-                    ),
-            ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            if (state.discoveredServers.isEmpty)
+              Text(
+                state.isLoading ? 'Scanning...' : 'No servers discovered',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.getTextSecondaryColor(
+                    Theme.of(context).brightness,
+                  ),
+                ),
+              )
+            else
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: maxResultsHeight),
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: state.discoveredServers.length,
+                  itemBuilder: (context, index) {
+                    final server = state.discoveredServers[index];
+                    return DiscoveredServerCard(
+                      server: server,
+                      onAdd: () => bloc.add(ServerAddRequested(server)),
+                      isAdding: state.isAdding,
+                    );
+                  },
+                ),
+              ),
           ],
         );
       },
@@ -103,7 +105,8 @@ class ServerDiscoveryView extends StatelessWidget {
   }
 }
 
-/// Card for displaying a discovered server
+/// Card for displaying a discovered server: its address and version, with an
+/// `Add` button when it is Ollama.
 class DiscoveredServerCard extends StatelessWidget {
   final DiscoveredServer server;
   final VoidCallback onAdd;
@@ -118,12 +121,20 @@ class DiscoveredServerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Card(
-      child: ListTile(
-        title: Text(server.host),
-        subtitle: _buildSubtitle(),
-        trailing: server.isOllama
-            ? ElevatedButton(
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.mdLg,
+          vertical: AppSpacing.md,
+        ),
+        child: Row(
+          children: [
+            Expanded(child: _DiscoveredServerInfo(server: server)),
+            const SizedBox(width: AppSpacing.md),
+            if (server.isOllama)
+              ElevatedButton(
                 onPressed: isAdding ? null : onAdd,
                 child: isAdding
                     ? const SizedBox(
@@ -133,27 +144,56 @@ class DiscoveredServerCard extends StatelessWidget {
                       )
                     : const Text('Add'),
               )
-            : const Text('Not Ollama'),
+            else
+              Text(
+                'Not Ollama',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: AppColors.getTextTertiaryColor(theme.brightness),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
+}
 
-  Widget _buildSubtitle() {
-    if (server.error != null) {
-      return Text('Error: ${server.error}');
-    }
-    
-    if (server.isOllama) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Version: ${server.version}'),
-          if (server.latency != null)
-            Text('Latency: ${server.latency?.inMilliseconds ?? 0}ms'),
+/// The host, then version and latency (or the error) beneath it.
+class _DiscoveredServerInfo extends StatelessWidget {
+  const _DiscoveredServerInfo({required this.server});
+
+  final DiscoveredServer server;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final detailStyle = theme.textTheme.bodySmall?.copyWith(
+      color: AppColors.getTextSecondaryColor(theme.brightness),
+    );
+    final details = [
+      if (server.error != null)
+        'Error: ${server.error}'
+      else if (server.isOllama) ...[
+        'Version: ${server.version}',
+        if (server.latency case final latency?)
+          'Latency: ${latency.inMilliseconds}ms',
+      ] else
+        'Scanning...',
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          server.host,
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: AppColors.getTextPrimaryColor(theme.brightness),
+          ),
+        ),
+        for (final line in details) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(line, style: detailStyle),
         ],
-      );
-    }
-    
-    return Text('Scanning...');
+      ],
+    );
   }
 }
