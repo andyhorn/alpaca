@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 import 'number_format.dart';
 
@@ -97,7 +98,8 @@ class _ModelLoadDialogState extends State<ModelLoadDialog> {
           autofocus: true,
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: InputDecoration(
+          decoration: AppInputDecorations.outlined(
+            Theme.of(context).colorScheme,
             labelText: 'Context length (tokens)',
             helperText: helper,
           ),

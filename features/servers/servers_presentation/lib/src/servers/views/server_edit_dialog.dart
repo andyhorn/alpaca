@@ -174,7 +174,8 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
             TextField(
               key: const Key('server-name-field'),
               controller: _nameController,
-              decoration: InputDecoration(
+              decoration: AppInputDecorations.outlined(
+                theme.colorScheme,
                 labelText: 'Name',
                 hintText: 'Home server',
                 errorText: _nameError,
@@ -186,7 +187,8 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
             TextField(
               key: const Key('server-url-field'),
               controller: _urlController,
-              decoration: InputDecoration(
+              decoration: AppInputDecorations.outlined(
+                theme.colorScheme,
                 labelText: 'Server URL',
                 hintText: backendType.defaultUrl,
                 errorText: _urlError,
@@ -251,18 +253,24 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        FilledButton.icon(
+        FilledButton(
           key: const Key('server-test-button'),
           style: AppButtonStyles.secondary(Theme.of(context).colorScheme),
           onPressed: _testing ? null : _test,
-          icon: _testing
-              ? const SizedBox(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_testing) ...[
+                const SizedBox(
                   width: 14,
                   height: 14,
                   child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.wifi),
-          label: const Text('Test'),
+                ),
+                const SizedBox(width: 8),
+              ],
+              const Text('Test'),
+            ],
+          ),
         ),
         FilledButton(
           key: const Key('server-save-button'),

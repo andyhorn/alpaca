@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:servers_domain/servers_domain.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 import '../bloc/servers.dart';
 
@@ -159,9 +160,9 @@ class _SystemPromptSettingsBody extends StatelessWidget {
               enabled: !state.isSaving,
               maxLines: 6,
               maxLength: SystemPromptConfiguration.maxPromptLength,
-              decoration: const InputDecoration(
+              decoration: AppInputDecorations.outlined(
+                theme.colorScheme,
                 labelText: 'Global system prompt',
-                border: OutlineInputBorder(),
               ),
             ),
           if (state.error case final error?) ...[

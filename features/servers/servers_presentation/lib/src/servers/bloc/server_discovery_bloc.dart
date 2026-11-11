@@ -26,6 +26,7 @@ class ServerDiscoveryBloc extends Bloc<ServerDiscoveryEvent, ServerDiscoveryStat
   ) async {
     emit(state.copyWith(
       isLoading: true,
+      hasScanned: true,
       error: null,
       discoveredServers: [],
     ));

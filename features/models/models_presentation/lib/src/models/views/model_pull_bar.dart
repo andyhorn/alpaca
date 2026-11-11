@@ -50,10 +50,9 @@ class _ModelPullBarState extends State<ModelPullBar> {
             ),
           ),
           const SizedBox(width: 8),
-          FilledButton.icon(
+          FilledButton(
             onPressed: widget.enabled ? _submit : null,
-            icon: const Icon(Icons.download),
-            label: const Text('Pull'),
+            child: const Text('Pull'),
           ),
         ],
       ),

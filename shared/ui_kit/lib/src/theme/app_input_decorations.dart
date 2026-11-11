@@ -16,6 +16,9 @@ class AppInputDecorations {
     ColorScheme colorScheme, {
     String? hintText,
     Widget? prefixIcon,
+    String? labelText,
+    String? helperText,
+    String? errorText,
   }) {
     final border = OutlineInputBorder(
       borderRadius: AppShapes.radiusSm2Border,
@@ -24,6 +27,9 @@ class AppInputDecorations {
     return InputDecoration(
       hintText: hintText,
       prefixIcon: prefixIcon,
+      labelText: labelText,
+      helperText: helperText,
+      errorText: errorText,
       isDense: true,
       filled: false,
       border: border,

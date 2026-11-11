@@ -73,14 +73,17 @@ class ServerDiscoveryView extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
             ],
             if (state.discoveredServers.isEmpty)
-              Text(
-                state.isLoading ? 'Scanning...' : 'No servers discovered',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.getTextSecondaryColor(
-                    Theme.of(context).brightness,
+              if (state.hasScanned)
+                Text(
+                  state.isLoading ? 'Scanning...' : 'No servers discovered',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppColors.getTextSecondaryColor(
+                      Theme.of(context).brightness,
+                    ),
                   ),
-                ),
-              )
+                )
+              else
+                const SizedBox.shrink()
             else
               ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: maxResultsHeight),

@@ -584,6 +584,19 @@ void main() {
       expect(viewport.contains(tester.getCenter(find.text('Local'))), isTrue);
     });
 
+    testWidgets('says nothing until a scan finds nothing', (tester) async {
+      await pumpServers(
+        tester,
+        repository: _DiscoveringRepository(count: 0, isOllama: true),
+      );
+      expect(find.text('No servers discovered'), findsNothing);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Discover Servers'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No servers discovered'), findsOneWidget);
+    });
+
     testWidgets('shows a non-Ollama host without an Add button', (
       tester,
     ) async {

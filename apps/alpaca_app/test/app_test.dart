@@ -440,6 +440,33 @@ void main() {
     expect(paragraph.didExceedMaxLines, isFalse);
   });
 
+  testWidgets('sizes the home tiles and session rows like the board', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final deps = _testDependencies(
+      chatRepository: _FakeChatRepository(
+        storedSessions: [_testSession(id: 's1', title: 'First chat')],
+      ),
+    );
+
+    await tester.pumpWidget(AlpacaApp(deps: deps));
+    await tester.pumpAndSettle();
+
+    final tiles = find.byType(ListTile);
+    expect(tester.getSize(tiles.at(0)).height, 80);
+    expect(
+      tester.getTopLeft(tiles.at(1)).dy - tester.getTopLeft(tiles.at(0)).dy,
+      80 + 8,
+    );
+
+    await tester.tap(find.text('Chat'));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(ListTile).first).height, 72);
+  });
+
   testWidgets('every screen below Home shows a back arrow that returns', (
     tester,
   ) async {
