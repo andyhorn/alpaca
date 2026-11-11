@@ -148,22 +148,25 @@ void main() {
       expect(repository.calls.single.systemPrompt, 'Be brief.');
     });
 
-    test('is a single repository round-trip with no tools advertised', () async {
-      repository.scriptedTurns.add([
-        const ChatUpdate(type: ChatUpdateType.response, content: 'Hey'),
-        const ChatUpdate(type: ChatUpdateType.complete),
-      ]);
+    test(
+      'is a single repository round-trip with no tools advertised',
+      () async {
+        repository.scriptedTurns.add([
+          const ChatUpdate(type: ChatUpdateType.response, content: 'Hey'),
+          const ChatUpdate(type: ChatUpdateType.complete),
+        ]);
 
-      final updates = await SendMessage(repository).call(request()).toList();
+        final updates = await SendMessage(repository).call(request()).toList();
 
-      expect(repository.calls, hasLength(1));
-      expect(repository.calls.single.message, equals('Hi'));
-      expect(repository.calls.single.tools, isEmpty);
-      expect(
-        updates.map((update) => update.type),
-        equals([ChatUpdateType.response, ChatUpdateType.complete]),
-      );
-    });
+        expect(repository.calls, hasLength(1));
+        expect(repository.calls.single.message, equals('Hi'));
+        expect(repository.calls.single.tools, isEmpty);
+        expect(
+          updates.map((update) => update.type),
+          equals([ChatUpdateType.response, ChatUpdateType.complete]),
+        );
+      },
+    );
   });
 
   group('SendMessage tool loop', () {
@@ -187,45 +190,47 @@ void main() {
       );
     });
 
-    test('executes the tool and feeds the result back for a final answer',
-        () async {
-      repository.scriptedTurns.addAll([
-        [_toolCallUpdate('web_fetch', '{"url":"https://example.com"}')],
-        [
-          const ChatUpdate(type: ChatUpdateType.response, content: 'Done'),
-          const ChatUpdate(type: ChatUpdateType.complete),
-        ],
-      ]);
+    test(
+      'executes the tool and feeds the result back for a final answer',
+      () async {
+        repository.scriptedTurns.addAll([
+          [_toolCallUpdate('web_fetch', '{"url":"https://example.com"}')],
+          [
+            const ChatUpdate(type: ChatUpdateType.response, content: 'Done'),
+            const ChatUpdate(type: ChatUpdateType.complete),
+          ],
+        ]);
 
-      final updates = await SendMessage(repository)
-          .call(request(tools: [tool]))
-          .toList();
+        final updates = await SendMessage(repository)
+            .call(request(tools: [tool]))
+            .toList();
 
-      expect(tool.executedArguments, [
-        {'url': 'https://example.com'},
-      ]);
-      expect(updates, hasLength(3));
-      expect(updates[0].type, equals(ChatUpdateType.tool));
-      expect(updates[0].toolCallId, equals('call-1'));
-      expect(updates[0].toolName, equals('web_fetch'));
-      expect(updates[0].toolResult, equals('fetched page'));
-      expect(updates[0].toolSuccess, isTrue);
-      expect(updates[1].content, equals('Done'));
-      expect(updates[2].isComplete, isTrue);
+        expect(tool.executedArguments, [
+          {'url': 'https://example.com'},
+        ]);
+        expect(updates, hasLength(3));
+        expect(updates[0].type, equals(ChatUpdateType.tool));
+        expect(updates[0].toolCallId, equals('call-1'));
+        expect(updates[0].toolName, equals('web_fetch'));
+        expect(updates[0].toolResult, equals('fetched page'));
+        expect(updates[0].toolSuccess, isTrue);
+        expect(updates[1].content, equals('Done'));
+        expect(updates[2].isComplete, isTrue);
 
-      // Second turn continues from the transcript with no new user message.
-      expect(repository.calls, hasLength(2));
-      expect(repository.calls[1].message, isEmpty);
-      expect(repository.calls[1].tools.single.name, equals('web_fetch'));
-      final replayed = repository.calls[1].history;
-      expect(replayed, hasLength(3));
-      expect(replayed[0].role, equals(Role.user));
-      expect(replayed[0].content, equals('Hi'));
-      expect(replayed[1].role, equals(Role.assistant));
-      expect(replayed[1].toolCalls?.single.name, equals('web_fetch'));
-      expect(replayed[2].role, equals(Role.tool));
-      expect(replayed[2].content, equals('fetched page'));
-    });
+        // Second turn continues from the transcript with no new user message.
+        expect(repository.calls, hasLength(2));
+        expect(repository.calls[1].message, isEmpty);
+        expect(repository.calls[1].tools.single.name, equals('web_fetch'));
+        final replayed = repository.calls[1].history;
+        expect(replayed, hasLength(3));
+        expect(replayed[0].role, equals(Role.user));
+        expect(replayed[0].content, equals('Hi'));
+        expect(replayed[1].role, equals(Role.assistant));
+        expect(replayed[1].toolCalls?.single.name, equals('web_fetch'));
+        expect(replayed[2].role, equals(Role.tool));
+        expect(replayed[2].content, equals('fetched page'));
+      },
+    );
 
     test('feeds a failed tool result back to the model', () async {
       final failingTool = _RecordingTool(
@@ -256,19 +261,14 @@ void main() {
       final throwingTool = _RecordingTool(error: StateError('boom'));
       repository.scriptedTurns.addAll([
         [_toolCallUpdate('web_fetch', '{}')],
-        [
-          const ChatUpdate(type: ChatUpdateType.complete),
-        ],
+        [const ChatUpdate(type: ChatUpdateType.complete)],
       ]);
 
       final updates = await SendMessage(repository)
           .call(request(tools: [throwingTool]))
           .toList();
 
-      expect(
-        updates.first.toolResult,
-        contains('The tool failed'),
-      );
+      expect(updates.first.toolResult, contains('The tool failed'));
       expect(updates.first.toolSuccess, isFalse);
       expect(updates.last.isComplete, isTrue);
     });
@@ -316,7 +316,7 @@ void main() {
       expect(tool.executedArguments, hasLength(SendMessage.maxToolRounds));
       final last = updates.last;
       expect(last.isError, isTrue);
-      expect(last.error, contains('3 tool rounds'));
+      expect(last.error, contains('${SendMessage.maxToolRounds} tool rounds'));
     });
 
     test('keeps streamed text issued before the tool call', () async {

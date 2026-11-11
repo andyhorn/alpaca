@@ -40,7 +40,7 @@ class SendMessage {
 
   /// Hard bound on tool executions per submitted message, so a model that
   /// keeps calling tools cannot loop forever.
-  static const int maxToolRounds = 3;
+  static const int maxToolRounds = 20;
 
   Stream<ChatUpdate> call(SendMessageRequest request) async* {
     final registry = ToolRegistry(request.tools);
