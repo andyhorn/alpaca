@@ -28,7 +28,7 @@ class ModelSelector extends StatelessWidget {
     final value = names.contains(selectedModel) ? selectedModel : null;
 
     return SizedBox(
-      width: 140,
+      width: 120,
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: value,

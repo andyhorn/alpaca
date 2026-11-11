@@ -399,6 +399,44 @@ void main() {
     expect(find.text('Add server'), findsOneWidget);
   });
 
+  testWidgets('every screen below Home shows a back arrow that returns', (
+    tester,
+  ) async {
+    final deps = _testDependencies(
+      chatRepository: _FakeChatRepository(
+        storedSessions: [_testSession(id: 's1', title: 'First chat')],
+      ),
+    );
+
+    await tester.pumpWidget(AlpacaApp(deps: deps));
+    await tester.pumpAndSettle();
+    expect(find.byType(BackButton), findsNothing);
+
+    Future<void> expectBackTo(String parent) async {
+      expect(find.byType(BackButton), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(_location(tester), parent);
+    }
+
+    await tester.tap(find.text('Chat'));
+    await tester.pumpAndSettle();
+    expect(_location(tester), '/chat');
+    await tester.tap(find.text('First chat'));
+    await tester.pumpAndSettle();
+    expect(_location(tester), '/chat/s1');
+    await expectBackTo('/chat');
+    await expectBackTo('/');
+
+    await tester.tap(find.text('Models'));
+    await tester.pumpAndSettle();
+    await expectBackTo('/');
+
+    await tester.tap(find.text('Servers'));
+    await tester.pumpAndSettle();
+    await expectBackTo('/');
+  });
+
   testWidgets('switching the active server keeps the current route', (
     tester,
   ) async {
