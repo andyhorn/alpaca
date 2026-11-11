@@ -26,39 +26,39 @@ The side-by-side images are not committed. Regenerate them: run the harness (`ap
 
 | Pair | Verdict | Note |
 |------|---------|------|
-| chat-dark | | |
-| chat-empty-dark | | |
-| chat-empty-light | | |
-| chat-light | | |
-| chat-no-models-dark | | |
-| chat-no-models-light | | |
-| dialog-add-server-dark | | |
-| dialog-add-server-light | | |
-| dialog-delete-chat-dark | | |
-| dialog-delete-chat-light | | |
-| dialog-load-model-dark | | |
-| dialog-load-model-light | | |
-| dialog-system-prompt-dark | | |
-| dialog-system-prompt-light | | |
-| home-dark | | |
-| home-light | | |
-| models-dark | | |
-| models-empty-dark | | |
-| models-empty-light | | |
-| models-light | | |
-| models-pulling-dark | | |
-| models-pulling-light | | |
-| servers-dark | | |
-| servers-discovered-dark | | |
-| servers-discovered-light | | |
-| servers-empty-dark | | |
-| servers-empty-light | | |
-| servers-light | | |
-| sessions-dark | | |
-| sessions-empty-dark | | |
-| sessions-empty-light | | |
-| sessions-error-dark | | |
-| sessions-error-light | | |
-| sessions-light | | |
+| chat-dark | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| chat-empty-dark | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| chat-empty-light | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| chat-light | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| chat-no-models-dark | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| chat-no-models-light | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| dialog-add-server-dark | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| dialog-add-server-light | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| dialog-delete-chat-dark | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| dialog-delete-chat-light | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| dialog-load-model-dark | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| dialog-load-model-light | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| dialog-system-prompt-dark | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| dialog-system-prompt-light | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| home-dark | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| home-light | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| models-dark | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| models-empty-dark | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| models-empty-light | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| models-light | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| models-pulling-dark | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| models-pulling-light | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| servers-dark | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| servers-discovered-dark | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| servers-discovered-light | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| servers-empty-dark | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| servers-empty-light | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| servers-light | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| sessions-dark | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| sessions-empty-dark | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| sessions-empty-light | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| sessions-error-dark | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| sessions-error-light | accepted: differences listed above only | Approved by the user on 2026-11-11 |
+| sessions-light | accepted: differences listed above only | Approved by the user on 2026-11-11 |
 
-G1 sign-off: ______
+G1 sign-off: approved by the user ("Approved"), 2026-11-11. All 34 pairs accepted with the differences listed above.
