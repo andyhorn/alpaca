@@ -73,6 +73,9 @@ class AppDependencies {
           // [webFetchProxyKey]; native builds fetch directly.
           proxyTemplate: kIsWeb ? prefs.getString(webFetchProxyKey) : null,
         ),
+        CurrentDatetimeTool(),
+        const CalculatorTool(),
+        const UnitConvertTool(),
       ],
     );
   }
