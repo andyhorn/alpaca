@@ -236,4 +236,109 @@ if (!find('Dialog model load')) {
   placeDialog(component, 3);
 }
 
+const SNACKBAR_WIDTH = 358;
+const SNACKBAR_MESSAGE = 'Conversation cleared';
+const SNACKBAR_ACTION = 'Undo';
+
+if (!find('Snackbar')) {
+  const bar = frame({
+    name: 'Snackbar',
+    layout: 'H',
+    gap: 'spacing/sm',
+    align: { main: 'MIN', cross: 'CENTER' },
+    pad: { l: 'spacing/mdLg', r: 'spacing/sm' },
+    radius: 'radius/sm2',
+    fill: 'color/inverseSurface',
+    width: SNACKBAR_WIDTH,
+    sizing: { h: 'FIXED', v: 'HUG' },
+  });
+  shadow(bar, 'elevation/level3');
+  await dialogText(bar, 'Message', SNACKBAR_MESSAGE, 'text/bodyMedium', 'color/onInverseSurface');
+  const action = frame({
+    parent: bar,
+    name: 'Undo button',
+    layout: 'H',
+    align: { main: 'CENTER', cross: 'CENTER' },
+    pad: { h: 'spacing/mdLg', v: 'spacing/md' },
+    radius: 'radius/sm2',
+    sizing: { h: 'HUG', v: 'HUG' },
+  });
+  await text({ parent: action, name: 'Label', chars: SNACKBAR_ACTION, style: 'text/labelLarge', fill: 'color/inversePrimary' });
+  const component = figma.createComponentFromNode(bar);
+  textProp(component, partOf(component, 'Message'), 'Message', SNACKBAR_MESSAGE);
+  textProp(component, partOf(partOf(component, 'Undo button'), 'Label'), 'Action label', SNACKBAR_ACTION);
+  placeDialog(component, 5);
+}
+
+const STATUS_LABEL_WIDTH = 88;
+const STATUS_BAR_HEIGHT = 6;
+const STATUS_BAR_WIDTH = 156;
+const STATUS_ROWS = [
+  ['Model', 'llama3.2:3b'],
+  ['Server', 'http://localhost:11434'],
+  ['Messages', '4 sent · 4 replies'],
+  ['Tool calls', 'fetch_url ×2 · 1 failed'],
+  ['Created', 'Nov 12, 14:02'],
+  ['Updated', 'Nov 12, 14:20'],
+  ['Tokens', '3,420 prompt · 910 completion processed'],
+];
+const STATUS_CONTEXT = '4,120 / 8,192 tokens';
+
+async function statusRow(parent, label, value) {
+  const row = frame({
+    parent,
+    name: label,
+    layout: 'H',
+    gap: 'spacing/sm',
+    align: { main: 'MIN', cross: 'MIN' },
+    sizing: { h: 'FILL', v: 'HUG' },
+  });
+  const key = await text({
+    parent: row,
+    name: 'Label',
+    chars: label,
+    style: 'text/bodySmall',
+    fill: 'color/textSecondary',
+    width: STATUS_LABEL_WIDTH,
+  });
+  key.textAutoResize = 'HEIGHT';
+  await dialogText(row, 'Value', value, 'text/bodyMedium', 'color/textPrimary');
+  return row;
+}
+
+if (!find('Dialog status')) {
+  const title = 'Conversation status';
+  const shell = dialogShell('Dialog status');
+  await dialogText(shell, 'Title', title, 'text/titleLarge', 'color/textPrimary');
+  const details = frame({
+    parent: shell,
+    name: 'details',
+    layout: 'V',
+    gap: 'spacing/sm',
+    sizing: { h: 'FILL', v: 'HUG' },
+  });
+  for (const [label, value] of STATUS_ROWS) await statusRow(details, label, value);
+  await statusRow(details, 'Context', STATUS_CONTEXT);
+  const track = frame({
+    parent: details,
+    name: 'context track',
+    layout: 'H',
+    radius: 'radius/full',
+    fill: 'color/surfaceVariant',
+    height: STATUS_BAR_HEIGHT,
+    clip: true,
+    sizing: { h: 'FILL', v: 'FIXED' },
+  });
+  const bar = figma.createRectangle();
+  bar.name = 'bar';
+  append(track, bar);
+  bar.resize(STATUS_BAR_WIDTH, STATUS_BAR_HEIGHT);
+  bar.fills = [solid('color/primary')];
+  bindFill(bar, 'color/primary');
+  dialogActions(shell, [['Tertiary', 'Close']]);
+  const component = figma.createComponentFromNode(shell);
+  textProp(component, partOf(component, 'Title'), 'Title', title);
+  placeDialog(component, 4);
+}
+
 JSON.stringify(page().children.filter((c) => c.y >= MESSAGES_Y).map((c) => [c.id, c.type, c.name]));

@@ -16,6 +16,13 @@ const FAB_Y_NO_FOOTER = SCREEN_HEIGHT - FAB_GAP - FAB_HEIGHT;
 const SESSIONS_FAB_POSITION = { x: 231, y: FAB_Y_NO_FOOTER };
 // Natural width of the longest Meta line on the Models screen; the component's fixed 195 wraps it.
 const WIDE_META_WIDTH = 199;
+// The picker sits above the input field: the Chat input bar pads its field 8 px from the top, and the picker floats 4 px above the field.
+const INPUT_TOP_INSET = 8;
+const PICKER_GAP = 4;
+const PICKER_X = 12;
+const SNACKBAR_X = 16;
+const SNACKBAR_BOTTOM_GAP = 16;
+const EMPTY_ICON_SIZE = 48;
 
 function screenFrame(name, column, row) {
   const screen = frame({
@@ -97,7 +104,19 @@ if (!find('Chat sessions')) {
   pinned(variantInstance('FAB', 'Label=New chat', screen, 'FAB'), SESSIONS_FAB_POSITION);
 }
 
-async function chatAppBar(parent) {
+function addScrim(screen) {
+  const scrim = figma.createRectangle();
+  scrim.name = 'scrim';
+  append(screen, scrim);
+  scrim.resize(SCREEN_WIDTH, SCREEN_HEIGHT);
+  scrim.fills = [solid('color/textPrimary')];
+  bindFill(scrim, 'color/textPrimary');
+  scrim.opacity = SCRIM_OPACITY;
+  absolute(scrim, 0, 0);
+  return scrim;
+}
+
+async function chatAppBar(parent, title = 'Proxy chat') {
   const bar = frame({
     parent,
     name: 'Chat app bar',
@@ -111,15 +130,15 @@ async function chatAppBar(parent) {
     sizing: { h: 'FIXED', v: 'FIXED' },
   });
   iconInstance({ parent: bar, icon: 'arrow_back', size: 24, fill: 'color/textPrimary', name: 'ic_arrow_back' });
-  const title = await text({
+  const titleText = await text({
     parent: bar,
     name: 'Title',
-    chars: 'Proxy chat',
+    chars: title,
     style: 'text/titleLarge',
     fill: 'color/textPrimary',
     sizing: { h: 'FILL' },
   });
-  title.textAutoResize = 'HEIGHT';
+  titleText.textAutoResize = 'HEIGHT';
   const selector = variantInstance('Model selector', 'State=Closed', bar, 'Model selector');
   selector.layoutSizingHorizontal = 'FIXED';
   selector.resize(MODEL_SELECTOR_WIDTH, selector.height);
@@ -144,8 +163,8 @@ function messageInstance(parent, role, props) {
   return message;
 }
 
-if (!find('Chat')) {
-  const screen = screenFrame('Chat', 0, 1);
+async function chatBoard(name, column, row, replies) {
+  const screen = screenFrame(name, column, row);
   await chatAppBar(screen);
   // Flutter's reversed list pins the newest message above the input.
   const messages = region(screen, 'Messages', {
@@ -154,11 +173,31 @@ if (!find('Chat')) {
     align: { main: 'MAX' },
   });
   messageInstance(messages, 'User', { Message: 'Can you check my proxy template?' });
-  messageInstance(messages, 'Thinking', { Message: 'Your template has {url}, so it is valid.' });
-  messageInstance(messages, 'Streaming', {});
+  for (const [role, props] of replies) messageInstance(messages, role, props);
   const input = find('Chat input').createInstance();
   input.name = 'Chat input';
   append(screen, input);
+  return { screen, input };
+}
+
+if (!find('Chat')) {
+  await chatBoard('Chat', 0, 1, [
+    ['Thinking', { Message: 'Your template has {url}, so it is valid.' }],
+    ['Streaming', {}],
+  ]);
+}
+
+if (!find('Chat (picker)')) {
+  const { screen, input } = await chatBoard('Chat (picker)', 2, 1, [
+    ['Assistant', { Message: 'Your template has {url}, so it is valid.' }],
+  ]);
+  instanceTextProp(input, 'Hint', '/');
+  const typed = input.children.find((c) => c.name === 'input field').children.find((c) => c.name === 'Hint');
+  typed.fills = [solid('color/textPrimary')];
+  bindFill(typed, 'color/textPrimary');
+  const picker = variantInstance('Slash command picker', 'Filter=All', screen, 'Slash command picker');
+  const anchorY = SCREEN_HEIGHT - input.height + INPUT_TOP_INSET;
+  pinned(picker, { x: PICKER_X, y: anchorY - PICKER_GAP - picker.height });
 }
 
 if (!find('Models')) {
@@ -224,18 +263,51 @@ if (!find('Servers')) {
 
 if (!find('Dialog: add server')) {
   const screen = await serversScreen('Dialog: add server', 0, 4);
-  const scrim = figma.createRectangle();
-  scrim.name = 'scrim';
-  append(screen, scrim);
-  scrim.resize(SCREEN_WIDTH, SCREEN_HEIGHT);
-  scrim.fills = [solid('color/textPrimary')];
-  bindFill(scrim, 'color/textPrimary');
-  scrim.opacity = SCRIM_OPACITY;
-  absolute(scrim, 0, 0);
+  addScrim(screen);
   const dialog = find('Dialog server edit').createInstance();
   dialog.name = 'Dialog server edit';
   append(screen, dialog);
   pinned(dialog, DIALOG_POSITION);
+}
+
+if (!find('Dialog: status')) {
+  const { screen } = await chatBoard('Dialog: status', 2, 4, [
+    ['Thinking', { Message: 'Your template has {url}, so it is valid.' }],
+    ['Assistant', { Message: 'Anything else you want me to check?' }],
+  ]);
+  addScrim(screen);
+  const dialog = find('Dialog status').createInstance();
+  dialog.name = 'Dialog status';
+  append(screen, dialog);
+  pinned(dialog, { x: DIALOG_POSITION.x, y: Math.round((SCREEN_HEIGHT - dialog.height) / 2) });
+}
+
+if (!find('Chat (cleared)')) {
+  const screen = screenFrame('Chat (cleared)', 2, 2);
+  await chatAppBar(screen, 'New chat');
+  const body = region(screen, 'Body', { align: { main: 'CENTER', cross: 'CENTER' } });
+  const empty = find('Empty state').createInstance();
+  empty.name = 'Empty state';
+  append(body, empty);
+  setProps(empty, { Title: 'Start a conversation', Message: 'Pick a model and send your first message.' });
+  const slot = empty.children[0];
+  const base = iconComponent('chat_bubble_outline');
+  slot.resize(base.width, base.height);
+  slot.swapComponent(base);
+  slot.resize(EMPTY_ICON_SIZE, EMPTY_ICON_SIZE);
+  slot.name = 'ic_chat_bubble_outline';
+  for (const vec of vectorsIn(slot)) {
+    vec.fills = [solid('color/textTertiary')];
+    bindFill(vec, 'color/textTertiary');
+  }
+  const input = find('Chat input').createInstance();
+  input.name = 'Chat input';
+  append(screen, input);
+  instanceTextProp(input, 'Hint', 'Send a message');
+  const snackbar = find('Snackbar').createInstance();
+  snackbar.name = 'Snackbar';
+  append(screen, snackbar);
+  pinned(snackbar, { x: SNACKBAR_X, y: SCREEN_HEIGHT - SNACKBAR_BOTTOM_GAP - snackbar.height });
 }
 
 JSON.stringify(page().children.filter((c) => c.y >= SCREENS_Y).map((c) => [c.id, c.type, c.name]));

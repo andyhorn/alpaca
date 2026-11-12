@@ -8,11 +8,11 @@ const WRAP = 2600;
 const SCREENS = [
   ['Home', ['Home']],
   ['Settings', ['Settings', 'Settings (web)'], true],
-  ['Chat', ['Chat', 'Chat (empty)', 'Chat (no models)']],
+  ['Chat', ['Chat', 'Chat (empty)', 'Chat (no models)', 'Chat (picker)', 'Chat (cleared)']],
   ['Chat sessions', ['Chat sessions', 'Chat sessions (empty)', 'Chat sessions (error)']],
   ['Models', ['Models', 'Models (empty)', 'Models (pulling)']],
   ['Servers', ['Servers', 'Servers (empty)', 'Servers (discovered)']],
-  ['Dialogs', ['Dialog: add server', 'Dialog: delete chat', 'Dialog: load model', 'Dialog: system prompt']],
+  ['Dialogs', ['Dialog: add server', 'Dialog: delete chat', 'Dialog: load model', 'Dialog: system prompt', 'Dialog: status']],
 ];
 
 const ICON_NAMES = Object.keys(ICONS).map((key) => `Icon/${key.replace(/^ic_/, '')}`);
@@ -34,13 +34,13 @@ const PAGES = [
       { name: 'Primitives', items: ['Spinner', 'Chip', 'Status line', 'Empty state'] },
       {
         name: 'Controls',
-        items: ['Button', 'Banner', 'Icon button filled', 'Field', 'Text Field', 'Search Bar', 'Search field', 'Segmented backend', 'Segmented search', 'Model selector', 'FAB'],
+        items: ['Button', 'Banner', 'Icon button filled', 'Field', 'Text Field', 'Search Bar', 'Search field', 'Segmented backend', 'Segmented search', 'Model selector', 'Slash command picker', 'FAB'],
       },
       {
         name: 'Cards and bars',
         items: ['Card', 'Chat session card', 'Home tile', 'Pull progress', 'Pull bar', 'Server card', 'Model card', 'Discovered server card', 'App bar', 'Chat input', 'Proxy editor', 'Web search editor'],
       },
-      { name: 'Messages and dialogs', items: ['Message', 'Dialog confirm delete', 'Dialog server edit', 'Dialog system prompt', 'Dialog model load'] },
+      { name: 'Messages and dialogs', items: ['Message', 'Dialog confirm delete', 'Dialog server edit', 'Dialog system prompt', 'Dialog model load', 'Dialog status', 'Snackbar'] },
     ],
   },
   { name: 'Components (Dark)', sections: [{ name: 'All variants in Dark mode', items: ['Components (Dark)'] }] },

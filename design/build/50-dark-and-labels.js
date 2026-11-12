@@ -20,6 +20,9 @@ const DARK_CLONES = [
   'Dialog: system prompt',
   'Settings',
   'Settings (web)',
+  'Chat (picker)',
+  'Dialog: status',
+  'Chat (cleared)',
 ];
 
 // Light x + 440 is occupied for Home: Chat sessions (light) sits there, so its twin takes the next free slot in the row.
@@ -72,9 +75,26 @@ function restoreDisabledSend(clone) {
   }
 }
 
+// The typed "/" on Chat (picker) is the Hint text recoloured to textPrimary, an override the clone also loses, so the clone gets a fresh Chat input with it applied again. Re-appending the picker keeps it above the input.
+function restoreTypedInput(clone) {
+  const old = find('Chat input', clone);
+  const hintKey = Object.keys(old.componentProperties).find((k) => k.startsWith('Hint#'));
+  const hint = old.componentProperties[hintKey].value;
+  old.remove();
+  const input = find('Chat input').createInstance();
+  input.name = 'Chat input';
+  append(clone, input);
+  instanceTextProp(input, 'Hint', hint);
+  const typed = find('input field', input).children.find((c) => c.name === 'Hint');
+  typed.fills = [solid('color/textPrimary')];
+  bindFill(typed, 'color/textPrimary');
+  append(clone, find('Slash command picker', clone));
+}
+
 // The same save-time loss hits the icon swapped inside the Empty state of these screens, so the clone gets a fresh Empty state (as swapIcon in 41-screens-tier2.js does).
 const FRESH_EMPTY_ICON_SCREENS = {
   'Chat (empty)': 'chat_bubble_outline',
+  'Chat (cleared)': 'chat_bubble_outline',
   'Chat (no models)': 'dns_outlined',
   'Models (empty)': 'dns_outlined',
   'Servers (empty)': 'dns_outlined',
@@ -117,6 +137,7 @@ function darkClone(lightName) {
   clone.y = override ? override.y : light.y;
   if (FRESH_DIALOG_SCREENS[lightName]) freshDialogInstance(clone, FRESH_DIALOG_SCREENS[lightName]);
   if (lightName === 'Chat (no models)') restoreDisabledSend(clone);
+  if (lightName === 'Chat (picker)') restoreTypedInput(clone);
   if (FRESH_EMPTY_ICON_SCREENS[lightName]) restoreEmptyIcon(clone, FRESH_EMPTY_ICON_SCREENS[lightName]);
   setMode(clone, MODE_COLLECTION, 'Dark');
   if (lightName.startsWith(DIALOG_SCREEN_PREFIX)) darkenScrim(clone);
@@ -171,6 +192,8 @@ const COMPONENT_ROWS = [
       ['Web search editor', 'Provider=Exa, Field State=Default'],
       ['Web search editor', 'Provider=Brave, Field State=Default'],
       ['Web search editor', 'Provider=Exa, Field State=Error'],
+      ['Slash command picker', 'Filter=All'],
+      ['Slash command picker', 'Filter=Rename'],
     ],
     [
       ['Button', 'Type=Primary, State=Default'],
@@ -203,6 +226,8 @@ const COMPONENT_ROWS = [
       ['Dialog server edit', null],
       ['Dialog system prompt', null],
       ['Dialog model load', null],
+      ['Dialog status', null],
+      ['Snackbar', null],
     ],
 ];
 

@@ -445,6 +445,89 @@ if (!find('Model selector')) {
   set.y = CONTROLS_Y;
 }
 
+const SLASH_PICKER_WIDTH = 366;
+const SLASH_COMMANDS = [
+  { name: '/summarize', description: 'Summarize text concisely' },
+  { name: '/explain', description: 'Explain step by step' },
+  { name: '/translate', description: 'Translate into English or another language' },
+  { name: '/fix', description: 'Fix grammar and spelling' },
+  { name: '/rename', description: 'Rename this conversation', hint: '<title>' },
+  { name: '/new', description: 'Start a new chat' },
+  { name: '/status', description: 'Show conversation details' },
+  { name: '/clear', description: 'Clear this conversation' },
+];
+
+async function slashCommandRow(menu, command, highlighted) {
+  const row = frame({
+    parent: menu,
+    name: command.name,
+    layout: 'V',
+    gap: 'spacing/none',
+    pad: { h: 'spacing/mdLg', v: 'spacing/sm' },
+    fill: highlighted ? 'color/secondaryContainer' : undefined,
+    sizing: { h: 'FILL', v: 'HUG' },
+  });
+  const title = frame({
+    parent: row,
+    name: 'title',
+    layout: 'H',
+    gap: 'spacing/sm',
+    align: { main: 'MIN', cross: 'CENTER' },
+    sizing: { h: 'FILL', v: 'HUG' },
+  });
+  const nameFill = highlighted ? 'color/onSecondaryContainer' : 'color/textPrimary';
+  const detailFill = highlighted ? 'color/onSecondaryContainer' : 'color/textTertiary';
+  await text({ parent: title, name: 'Name', chars: command.name, style: 'text/bodyMedium', fill: nameFill });
+  if (command.hint) {
+    await text({ parent: title, name: 'Hint', chars: command.hint, style: 'text/bodyMedium', fill: detailFill });
+  }
+  const description = await text({
+    parent: row,
+    name: 'Description',
+    chars: command.description,
+    style: 'text/labelSmall',
+    fill: detailFill,
+    sizing: { h: 'FILL' },
+  });
+  description.textAutoResize = 'HEIGHT';
+}
+
+async function slashCommandPickerVariant(filter, commands) {
+  const menu = frame({
+    name: `Filter=${filter}`,
+    layout: 'V',
+    gap: 'spacing/none',
+    pad: { t: 'spacing/sm', b: 'spacing/sm' },
+    radius: 'radius/md',
+    fill: 'color/surface',
+    width: SLASH_PICKER_WIDTH,
+    sizing: { h: 'FIXED', v: 'HUG' },
+  });
+  shadow(menu, 'elevation/level2');
+  for (const [i, command] of commands.entries()) await slashCommandRow(menu, command, i === 0);
+  const component = figma.createComponentFromNode(menu);
+  for (const [i, command] of commands.entries()) {
+    const row = part(component, command.name);
+    const title = part(row, 'title');
+    textProp(component, part(title, 'Name'), `Command ${i + 1} name`, command.name);
+    if (command.hint) textProp(component, part(title, 'Hint'), `Command ${i + 1} hint`, command.hint);
+    textProp(component, part(row, 'Description'), `Command ${i + 1} description`, command.description);
+  }
+  return component;
+}
+
+if (!find('Slash command picker')) {
+  const rename = SLASH_COMMANDS.filter((c) => c.name === '/rename');
+  const comps = [
+    await slashCommandPickerVariant('All', SLASH_COMMANDS),
+    await slashCommandPickerVariant('Rename', rename),
+  ];
+  const set = variantSet('Slash command picker', comps);
+  arrangeVariants(set, 30, 30);
+  set.x = 2400;
+  set.y = CONTROLS_Y;
+}
+
 async function fabVariant(label, icon) {
   const fab = frame({
     name: `Label=${label}`,
