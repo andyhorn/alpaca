@@ -1,5 +1,5 @@
 import 'package:chat_presentation/chat_presentation.dart';
-import 'package:flutter/foundation.dart' show kIsWeb, ValueListenable;
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:models_presentation/models_presentation.dart';
@@ -11,8 +11,7 @@ import '../routes/route_names.dart';
 import 'app_dependencies.dart';
 import 'system_prompt_resolver.dart';
 import 'views/home_view.dart';
-import 'views/web_proxy_editor.dart';
-import 'views/web_search_editor.dart';
+import 'views/settings_screen.dart';
 
 /// Builds the app's [GoRouter] once, from [deps].
 ///
@@ -55,6 +54,11 @@ GoRouter buildAppRouter(
               deps: deps,
               onDependenciesChanged: onDependenciesChanged,
             ),
+          ),
+          GoRoute(
+            path: const SettingsRoute().path,
+            builder: (context, state) =>
+                _SettingsRoute(onDependenciesChanged: onDependenciesChanged),
           ),
         ],
       ),
@@ -145,13 +149,19 @@ class _ServersRoute extends StatelessWidget {
           repository: value.serverRepository,
           serverId: serverId,
         ),
-        // S11: app-level settings ride along in a footer slot: the web-fetch
-        // proxy on web, web-search keys elsewhere.
-        footer: kIsWeb
-            ? WebProxyEditor(onSaved: onDependenciesChanged)
-            : WebSearchEditor(onSaved: onDependenciesChanged),
       ),
     );
+  }
+}
+
+class _SettingsRoute extends StatelessWidget {
+  const _SettingsRoute({required this.onDependenciesChanged});
+
+  final VoidCallback onDependenciesChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SettingsScreen(onSaved: onDependenciesChanged);
   }
 }
 

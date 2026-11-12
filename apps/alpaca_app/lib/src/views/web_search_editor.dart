@@ -21,9 +21,8 @@ enum _SearchChoice {
   );
 }
 
-/// The web-search settings editor, rendered as a footer on the servers screen
-/// on native builds: picks the search provider and holds the user's API key
-/// for each.
+/// The web-search settings editor, shown on the settings screen on native
+/// builds: picks the search provider and holds the user's API key for each.
 class WebSearchEditor extends StatefulWidget {
   const WebSearchEditor({super.key, required this.onSaved});
 

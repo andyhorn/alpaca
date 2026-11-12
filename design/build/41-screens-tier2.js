@@ -11,7 +11,7 @@ const MESSAGE_WIDTH_ON_SCREEN = 320;
 const MODEL_SELECTOR_WIDTH = 140;
 const SCRIM_OPACITY = 0.45;
 const SERVERS_FAB_X = 222;
-// Scaffold places the extended FAB (a fixed 56 px) 16 px above the bottom edge, or above the bottom bar when there is one.
+// Scaffold places the extended FAB (a fixed 56 px) 16 px above the bottom edge.
 const FAB_HEIGHT = 56;
 const FAB_GAP = 16;
 const FAB_Y_NO_FOOTER = SCREEN_HEIGHT - FAB_GAP - FAB_HEIGHT;
@@ -318,10 +318,7 @@ async function serversListScreen(screen) {
     const card = variantInstance('Server card', `Active=${active}, Status=${status}`, list, 'Server card');
     setProps(card, props);
   }
-  const editor = variantInstance('Web search editor', 'Provider=Off, Field State=Default', screen, 'Web search editor');
-  const footerTop = SCREEN_HEIGHT - editor.height;
-  absolute(editor, 0, footerTop);
-  pinned(variantInstance('FAB', 'Label=Add server', screen, 'FAB'), { x: SERVERS_FAB_X, y: footerTop - FAB_GAP - FAB_HEIGHT });
+  pinned(variantInstance('FAB', 'Label=Add server', screen, 'FAB'), SERVERS_EMPTY_FAB_POSITION);
 }
 
 if (!find('Servers (empty)')) {
@@ -361,6 +358,18 @@ if (!find('Dialog: system prompt')) {
   const screen = screenFrame('Dialog: system prompt', 10);
   await serversListScreen(screen);
   scrimAndDialog(screen, 'Dialog system prompt');
+}
+
+if (!find('Settings')) {
+  const screen = screenFrame('Settings', 11);
+  appBar(screen, 'Detail', 'Settings');
+  variantInstance('Web search editor', 'Provider=Exa, Field State=Default', screen, 'Web search editor');
+}
+
+if (!find('Settings (web)')) {
+  const screen = screenFrame('Settings (web)', 12);
+  appBar(screen, 'Detail', 'Settings');
+  plain('Proxy editor', screen);
 }
 
 JSON.stringify(page().children.filter((c) => c.y >= T2_Y).map((c) => [c.id, c.type, c.name]));

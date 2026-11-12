@@ -30,7 +30,7 @@ export_page() {
       const scenes = new Set([
         "home", "chat", "chat-empty", "chat-no-models", "sessions", "sessions-empty", "sessions-error",
         "dialog-delete-chat", "models", "models-empty", "models-pulling", "dialog-load-model",
-        "servers", "servers-empty", "servers-discovered", "dialog-add-server", "dialog-system-prompt",
+        "servers", "servers-empty", "servers-discovered", "dialog-add-server", "dialog-system-prompt", "settings", "settings-web",
       ]);
       const slug = (name) => {
         const scene = name
@@ -75,8 +75,8 @@ export_page "Screens (Light)" light
 export_page "Screens (Dark)" dark
 
 count="$(wc -l <"$work/written" | tr -d ' ')"
-if [ "$count" -ne 34 ]; then
-  echo "expected 34 crops, wrote $count" >&2
+if [ "$count" -ne 38 ]; then
+  echo "expected 38 crops, wrote $count" >&2
   exit 1
 fi
 echo "wrote $count crops to $out"

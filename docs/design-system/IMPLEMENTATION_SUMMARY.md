@@ -33,7 +33,7 @@ Contains:
 Describes the generated design file `design/out/alpaca.fig`:
 1. Build scripts in `design/build/` (tokens, icons, components, foundations boards, screens, dark clones, cover)
 2. Verify scripts in `design/verify/` (file check, binding audit, Dart parity, negative tests)
-3. Structure: variable collections (Color with Light and Dark modes, Spacing, Radius, Typography, Border), 33 icons, 32 components, 17 screens and 17 dark clones
+3. Structure: variable collections (Color with Light and Dark modes, Spacing, Radius, Typography, Border), 33 icons, 32 components, 19 screens and 19 dark clones
 4. Dark mode through an explicit `Dark` mode on the clone root
 5. The stable 0.16.0 API traps and how to change a token
 

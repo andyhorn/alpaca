@@ -10,13 +10,12 @@ import 'server_edit_dialog.dart';
 import '../widgets/server_discovery_screen.dart';
 
 /// The servers screen: the profile list with per-row status and actions,
-/// plus the add/edit dialogs and the optional footer slot (S11).
+/// plus the add/edit dialogs.
 class ServersView extends StatelessWidget {
   const ServersView({
     super.key,
     required this.testConnection,
     required this.repository,
-    this.footer,
     this.onOpenPrompts,
   });
 
@@ -31,10 +30,6 @@ class ServersView extends StatelessWidget {
   /// Repository for server operations
   final ServerRepository repository;
 
-  /// Pinned below the list as the scaffold's bottom bar, so the floating
-  /// action button rides above it instead of covering it.
-  final Widget? footer;
-
   /// Opens the system prompt settings for a server id; null hides the
   /// action. The profile list is reloaded after the returned future
   /// completes.
@@ -45,9 +40,6 @@ class ServersView extends StatelessWidget {
     return BlocBuilder<ServersBloc, ServersState>(
       builder: (context, state) {
         final bloc = context.read<ServersBloc>();
-        final footerBar = footer == null
-            ? null
-            : Column(mainAxisSize: MainAxisSize.min, children: [footer!]);
         return Scaffold(
           appBar: AppBar(
             title: const Text('Servers'),
@@ -67,7 +59,6 @@ class ServersView extends StatelessWidget {
             icon: const Icon(Icons.add),
             label: const Text('Add server'),
           ),
-          bottomNavigationBar: footerBar,
           body: CustomScrollView(
             slivers: [
               SliverToBoxAdapter(

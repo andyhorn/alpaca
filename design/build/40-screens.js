@@ -9,7 +9,7 @@ const MODEL_SELECTOR_WIDTH = 140;
 const SCRIM_OPACITY = 0.45;
 const DIALOG_POSITION = { x: 16, y: 206 };
 const SERVERS_FAB_X = 222;
-// Scaffold places the extended FAB (a fixed 56 px) 16 px above the bottom edge, or above the bottom bar when there is one.
+// Scaffold places the extended FAB (a fixed 56 px) 16 px above the bottom edge.
 const FAB_HEIGHT = 56;
 const FAB_GAP = 16;
 const FAB_Y_NO_FOOTER = SCREEN_HEIGHT - FAB_GAP - FAB_HEIGHT;
@@ -185,7 +185,7 @@ if (!find('Models')) {
   wideMeta.resize(WIDE_META_WIDTH, wideMeta.height);
 }
 
-async function serversScreen(name, column, row, provider = 'Off') {
+async function serversScreen(name, column, row) {
   const screen = screenFrame(name, column, row);
   appBar(screen, 'Refresh', 'Servers');
   const discover = region(screen, 'Discover section', {
@@ -214,15 +214,12 @@ async function serversScreen(name, column, row, provider = 'Off') {
     const card = variantInstance('Server card', `Active=${active}, Status=${status}`, list, 'Server card');
     setProps(card, props);
   }
-  const editor = variantInstance('Web search editor', `Provider=${provider}, Field State=Default`, screen, 'Web search editor');
-  const footerTop = SCREEN_HEIGHT - editor.height;
-  absolute(editor, 0, footerTop);
-  pinned(variantInstance('FAB', 'Label=Add server', screen, 'FAB'), { x: SERVERS_FAB_X, y: footerTop - FAB_GAP - FAB_HEIGHT });
+  pinned(variantInstance('FAB', 'Label=Add server', screen, 'FAB'), { x: SERVERS_FAB_X, y: FAB_Y_NO_FOOTER });
   return screen;
 }
 
 if (!find('Servers')) {
-  await serversScreen('Servers', 0, 3, 'Exa');
+  await serversScreen('Servers', 0, 3);
 }
 
 if (!find('Dialog: add server')) {

@@ -23,7 +23,6 @@ void main() {
     WidgetTester tester, {
     FakeServerRepository? repository,
     VoidCallback? onActiveChanged,
-    Widget? footer,
   }) async {
     final fake = repository ?? FakeServerRepository();
     await tester.pumpWidget(
@@ -31,7 +30,6 @@ void main() {
         home: ServersScreen(
           repository: fake,
           onActiveChanged: onActiveChanged ?? () {},
-          footer: footer,
         ),
       ),
     );
@@ -205,35 +203,6 @@ void main() {
       find.descendant(of: localCard, matching: find.text('Active')),
       findsNothing,
     );
-  });
-
-  testWidgets('renders the footer slot', (tester) async {
-    await pumpServers(tester, footer: const Text('proxy footer'));
-
-    expect(find.text('proxy footer'), findsOneWidget);
-  });
-
-  testWidgets('leaves the list room beside a column footer', (tester) async {
-    await pumpServers(
-      tester,
-      footer: const Column(children: [Text('stretchy footer')]),
-    );
-
-    expect(find.text('Local'), findsOneWidget);
-    expect(find.text('LAN box'), findsOneWidget);
-  });
-
-  testWidgets('keeps the add button clear of a tall footer', (tester) async {
-    await pumpServers(
-      tester,
-      footer: const SizedBox(key: Key('tall-footer'), height: 256),
-    );
-
-    final footer = tester.getRect(find.byKey(const Key('tall-footer')));
-    final button = tester.getRect(find.byType(FloatingActionButton));
-
-    expect(button.overlaps(footer), isFalse);
-    expect(button.bottom, lessThanOrEqualTo(footer.top));
   });
 
   testWidgets('styles the dialog Test button as the secondary button', (

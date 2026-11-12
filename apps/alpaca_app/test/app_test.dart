@@ -390,7 +390,7 @@ void main() {
     expect(find.text('Active'), findsOneWidget);
   });
 
-  testWidgets('the settings action opens the servers screen', (tester) async {
+  testWidgets('the settings action opens the settings screen', (tester) async {
     final deps = _testDependencies();
 
     await tester.pumpWidget(AlpacaApp(deps: deps));
@@ -399,8 +399,22 @@ void main() {
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
 
-    expect(find.text('Local'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget); // app bar title
+    expect(find.text('Web search'), findsOneWidget);
+    expect(find.text('Add server'), findsNothing);
+  });
+
+  testWidgets('the servers screen renders no settings editor', (tester) async {
+    final deps = _testDependencies();
+
+    await tester.pumpWidget(AlpacaApp(deps: deps));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Servers'));
+    await tester.pumpAndSettle();
+
     expect(find.text('Add server'), findsOneWidget);
+    expect(find.text('Web search'), findsNothing);
   });
 
   testWidgets('the chat title is not ellipsized beside the back arrow', (

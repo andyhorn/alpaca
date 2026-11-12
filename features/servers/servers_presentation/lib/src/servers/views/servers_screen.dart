@@ -16,7 +16,6 @@ class ServersScreen extends StatelessWidget {
     super.key,
     required this.repository,
     required this.onActiveChanged,
-    this.footer,
     this.onOpenPrompts,
   });
 
@@ -25,10 +24,6 @@ class ServersScreen extends StatelessWidget {
   /// Called after the active profile changes; the app rebuilds its
   /// dependencies.
   final VoidCallback onActiveChanged;
-
-  /// An optional widget rendered below the profile list (S11: the app
-  /// injects the web-only proxy editor here).
-  final Widget? footer;
 
   /// Opens the system prompt settings for a server id. When null, cards
   /// hide the action. The servers list is reloaded once the future
@@ -56,7 +51,6 @@ class ServersScreen extends StatelessWidget {
         child: ServersView(
           testConnection: testServerConnection.call,
           repository: repository,
-          footer: footer,
           onOpenPrompts: onOpenPrompts,
         ),
       ),

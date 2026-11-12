@@ -36,9 +36,9 @@ design/build/run.sh design/out/alpaca.fig 31-controls   # one phase (script name
 | `33-messages-dialogs.js` | Message and the four dialog components |
 | `35-foundations.js` | `Colors` and `Typography` boards |
 | `36-foundations-tier2.js` | `Spacing, Radius & Elevation` and `Colors (Dark)` boards |
-| `40-screens.js` | Six Tier 1 light screens (the `Servers` footer is a `Web search editor` instance) |
-| `41-screens-tier2.js` | 11 Tier 2 light screens |
-| `50-dark-and-labels.js` | 17 dark clones, `Components (Dark)`, section strips |
+| `40-screens.js` | Six Tier 1 light screens |
+| `41-screens-tier2.js` | 13 Tier 2 light screens (including `Settings` and `Settings (web)`) |
+| `50-dark-and-labels.js` | 19 dark clones, `Components (Dark)`, section strips |
 | `55-dark-glyphs.js` | Copies icon fill bindings from each light screen onto its dark twin (a clone save drops them; a later process restores them and they survive) |
 | `60-cover.js` | `Cover` board |
 | `99-normalize.js` | Re-measures every text node (see Text measurement below) |
@@ -68,7 +68,7 @@ Options: `--subset`, `--subset-names FILE.json` (file-check), `--boards FILE.jso
 
 `design/verify/boards.json` is the board inventory: the names of the top-level boards the file must contain. The audit fails on a missing board and lists boards that are in the file but not in `boards.json` under `info.unlistedBoards`. When a board is added or renamed on purpose, update the list. The audit does not check which token a node uses; the build scripts state that and are code reviewed.
 
-Expected clean result: `file-check` reports 117 variables in 5 collections with no failures; `audit` reports 105 boards audited (19 of them `(Dark)` boards) and 0 failures; `parity.py` ends with `mismatches: 0`. Exit code is 0 on success.
+Expected clean result: `file-check` reports 117 variables in 5 collections with no failures; `audit` reports 109 boards audited (21 of them `(Dark)` boards) and 0 failures; `parity.py` ends with `mismatches: 0`. Exit code is 0 on success.
 
 ## Structure
 
@@ -76,7 +76,7 @@ Expected clean result: `file-check` reports 117 variables in 5 collections with 
 - 33 icon components (`Icon/<name>`). `20-icons.js` builds whatever `design/ref/icons.json` holds.
 - 32 components (primitives, controls, cards and bars, messages and dialogs), with variants as component sets and TEXT and BOOLEAN component properties.
 - Foundations boards: `Colors`, `Typography`, `Spacing, Radius & Elevation`, `Colors (Dark)`.
-- 17 light screens and 17 dark clones, 390x844, each clone named `<name> (Dark)`.
+- 19 light screens and 19 dark clones, 390x844, each clone named `<name> (Dark)`.
 - `Components (Dark)`: every variant in Dark mode.
 - `Cover` (1280x720).
 
@@ -89,8 +89,8 @@ Seven pages, each holding named sections that group the boards (`99-organize.js`
 | `Icons` | Icons (33 components) |
 | `Components` | Primitives, Controls, Cards and bars, Messages and dialogs |
 | `Components (Dark)` | All variants in Dark mode |
-| `Screens (Light)` | Home, Chat, Chat sessions, Models, Servers, Dialogs |
-| `Screens (Dark)` | the same six, each board named `<name> (Dark)` |
+| `Screens (Light)` | Home, Chat, Chat sessions, Models, Servers, Settings, Dialogs |
+| `Screens (Dark)` | the same seven, each board named `<name> (Dark)` |
 
 Icon vectors are named `Glyph` and foundations text layers by role (`Token name`, `Hex value`, `Board title`, and so on), so lint's `no-default-names` reports 0. Boards stay top-level inside their section, so names and the audit are unchanged. `find()` in `prelude.js` searches every page and section (never matching a section, because sections share names with boards such as `Chat`), which keeps a second `all` from duplicating boards. The build first places boards on a single page (the dark-twin offsets in `design/README.md` refer to that); `99-organize.js` then moves them into sections.
 

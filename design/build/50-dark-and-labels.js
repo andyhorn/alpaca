@@ -18,6 +18,8 @@ const DARK_CLONES = [
   'Dialog: delete chat',
   'Dialog: load model',
   'Dialog: system prompt',
+  'Settings',
+  'Settings (web)',
 ];
 
 // Light x + 440 is occupied for Home: Chat sessions (light) sits there, so its twin takes the next free slot in the row.

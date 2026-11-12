@@ -4,9 +4,8 @@ import 'package:ui_kit/ui_kit.dart';
 
 import '../app_dependencies.dart';
 
-/// The web-fetch proxy editor, rendered as a footer on the servers screen
-/// (S11): the proxy half of the old settings dialog, kept app-level so the
-/// servers feature stays free of chat-tool concerns.
+/// The web-fetch proxy editor, shown on the settings screen on web builds.
+/// Kept app-level so the servers feature stays free of chat-tool concerns.
 class WebProxyEditor extends StatefulWidget {
   const WebProxyEditor({super.key, required this.onSaved});
 

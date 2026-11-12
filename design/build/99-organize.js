@@ -7,6 +7,7 @@ const WRAP = 2600;
 
 const SCREENS = [
   ['Home', ['Home']],
+  ['Settings', ['Settings', 'Settings (web)'], true],
   ['Chat', ['Chat', 'Chat (empty)', 'Chat (no models)']],
   ['Chat sessions', ['Chat sessions', 'Chat sessions (empty)', 'Chat sessions (error)']],
   ['Models', ['Models', 'Models (empty)', 'Models (pulling)']],
@@ -43,8 +44,8 @@ const PAGES = [
     ],
   },
   { name: 'Components (Dark)', sections: [{ name: 'All variants in Dark mode', items: ['Components (Dark)'] }] },
-  { name: 'Screens (Light)', sections: SCREENS.map(([name, items]) => ({ name, items })) },
-  { name: 'Screens (Dark)', sections: SCREENS.map(([name, items]) => ({ name, items: items.map((i) => `${i} (Dark)`) })) },
+  { name: 'Screens (Light)', sections: SCREENS.map(([name, items, beside]) => ({ name, items, beside })) },
+  { name: 'Screens (Dark)', sections: SCREENS.map(([name, items, beside]) => ({ name, items: items.map((i) => `${i} (Dark)`), beside })) },
 ];
 
 function pageNamed(name, index) {
@@ -98,6 +99,7 @@ const report = [];
 PAGES.forEach((spec, index) => {
   const pg = pageNamed(spec.name, index);
   let offsetY = 0;
+  let previous = null;
   for (const sec of spec.sections) {
     const found = sec.items.map((n) => [n, findTopLevel(n)]);
     found.filter(([, n]) => !n).forEach(([n]) => missing.push(n));
@@ -105,9 +107,11 @@ PAGES.forEach((spec, index) => {
     const section = sectionOn(pg, sec.name);
     nodes.forEach((n) => section.appendChild(n));
     layOut(section, nodes, sec.grid);
-    section.x = 0;
-    section.y = offsetY;
-    offsetY += section.height + GAP;
+    // A section marked `beside` sits to the right of the one before it, because the headless PNG export at 2x fails once a page passes roughly 13 million px (1x) in area.
+    section.x = sec.beside ? previous.x + previous.width + GAP : 0;
+    section.y = sec.beside ? previous.y : offsetY;
+    if (!sec.beside) offsetY += section.height + GAP;
+    previous = section;
     report.push(`${spec.name}/${sec.name}: ${nodes.length}`);
   }
 });

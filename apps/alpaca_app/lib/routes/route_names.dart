@@ -17,3 +17,6 @@ abstract class Models {}
 
 @Route('servers', parent: Root)
 abstract class Servers {}
+
+@Route('settings', parent: Root)
+abstract class Settings {}

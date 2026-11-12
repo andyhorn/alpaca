@@ -15,9 +15,9 @@ class HomeView extends StatelessWidget {
         title: const Text('Alpaca'),
         actions: [
           IconButton(
-            tooltip: 'Server settings',
+            tooltip: 'Settings',
             icon: const Icon(Icons.settings_outlined),
-            onPressed: () => go(context, const ServersRoute()),
+            onPressed: () => go(context, const SettingsRoute()),
           ),
         ],
       ),

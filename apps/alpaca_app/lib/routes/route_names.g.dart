@@ -56,3 +56,10 @@ class ServersRoute extends SimpleRoute implements ChildRoute<RootRoute> {
   @override
   RootRoute get parent => const RootRoute();
 }
+
+class SettingsRoute extends SimpleRoute implements ChildRoute<RootRoute> {
+  const SettingsRoute() : super('settings');
+
+  @override
+  RootRoute get parent => const RootRoute();
+}
