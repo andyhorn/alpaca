@@ -99,6 +99,20 @@ class ToolDto {
   final ToolFunctionDto function;
 }
 
+/// The `stream_options` of a streaming chat request.
+@JsonSerializable(fieldRename: FieldRename.snake)
+class StreamOptionsDto {
+  const StreamOptionsDto({this.includeUsage = true});
+
+  factory StreamOptionsDto.fromJson(Map<String, dynamic> json) =>
+      _$StreamOptionsDtoFromJson(json);
+
+  Map<String, dynamic> toJson() => _$StreamOptionsDtoToJson(this);
+
+  /// Asks the server to append a final chunk with token usage.
+  final bool includeUsage;
+}
+
 /// The body of `POST /v1/chat/completions`.
 @JsonSerializable(fieldRename: FieldRename.snake, includeIfNull: false)
 class ChatRequestDto {
@@ -106,6 +120,7 @@ class ChatRequestDto {
     required this.model,
     required this.messages,
     this.stream = true,
+    this.streamOptions,
     this.tools,
   });
 
@@ -117,7 +132,25 @@ class ChatRequestDto {
   final String model;
   final List<ChatMessageDto> messages;
   final bool stream;
+  final StreamOptionsDto? streamOptions;
   final List<ToolDto>? tools;
+}
+
+/// Token counts the server reports for a chat completion.
+@JsonSerializable(fieldRename: FieldRename.snake)
+class UsageDto {
+  const UsageDto({this.promptTokens, this.completionTokens});
+
+  factory UsageDto.fromJson(Map<String, dynamic> json) =>
+      _$UsageDtoFromJson(json);
+
+  Map<String, dynamic> toJson() => _$UsageDtoToJson(this);
+
+  /// Tokens in the prompt; null when the server leaves it out.
+  final int? promptTokens;
+
+  /// Tokens generated; null when the server leaves it out.
+  final int? completionTokens;
 }
 
 /// One update from a streamed chat completion.
@@ -131,6 +164,7 @@ class LmStudioChatEvent {
     this.reasoning,
     this.toolCalls = const [],
     this.finishReason,
+    this.usage,
   });
 
   /// The id of the model that actually served the response.
@@ -147,4 +181,8 @@ class LmStudioChatEvent {
 
   /// Why generation stopped, when this update ends the turn.
   final String? finishReason;
+
+  /// Token usage, on the update that reports it. Servers send it either on
+  /// the finish update or on a trailing update with no other content.
+  final UsageDto? usage;
 }

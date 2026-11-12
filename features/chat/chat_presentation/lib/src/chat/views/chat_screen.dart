@@ -47,7 +47,10 @@ class ChatScreen extends StatelessWidget {
         tools: tools,
         resolveSystemPrompt: resolveSystemPrompt,
       )..add(const ChatStarted()),
-      child: ChatView(onNewChat: onNewChat),
+      child: ChatView(
+        onNewChat: onNewChat,
+        getContextLength: GetContextLength(repository),
+      ),
     );
   }
 }

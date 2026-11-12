@@ -124,6 +124,8 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           messages: messages,
           title: title,
           modelFallbackNote: Value(fallbackNote),
+          serverUrl: Value(_serverUrl),
+          createdAt: _sessionCreatedAt,
         ),
       );
       _noteIsServedBy = false;
@@ -362,7 +364,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       );
     }
     if (update.isComplete) {
-      return state.copyWith(status: ChatConversationStatus.ready);
+      return state.copyWith(
+        status: ChatConversationStatus.ready,
+        messages: _withUsage(update.usage, update.totalUsage),
+      );
     }
     if (update.type == ChatUpdateType.tool) {
       return _applyToolUpdate(update);
@@ -391,6 +396,20 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       );
     }
     return state.copyWith(messages: messages);
+  }
+
+  /// The transcript with [usage] and [totalUsage] set on the last assistant
+  /// message; tool messages may follow it.
+  List<Message> _withUsage(TokenUsage? usage, TokenUsage? totalUsage) {
+    if (usage == null && totalUsage == null) return state.messages;
+    final messages = List<Message>.of(state.messages);
+    final index = messages.lastIndexWhere((m) => m.role == Role.assistant);
+    if (index == -1) return state.messages;
+    messages[index] = messages[index].copyWith(
+      usage: Value(usage),
+      totalUsage: Value(totalUsage),
+    );
+    return messages;
   }
 
   /// Folds an executed tool call into the transcript: the call onto the

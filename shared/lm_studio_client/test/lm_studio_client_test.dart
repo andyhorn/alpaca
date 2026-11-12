@@ -668,6 +668,7 @@ void main() {
       expect(body['stream'], isTrue);
       expect(body['model'], 'm');
       expect(body['tools'], hasLength(1));
+      expect(body['stream_options'], {'include_usage': true});
     });
 
     test('emits content and the served model (sse_content.txt)', () async {
@@ -680,7 +681,11 @@ void main() {
       expect(content, '\n\nhello there');
       expect(reasoning, 'Thinking Process');
       expect(events.first.model, 'qwen/qwen3.5-9b');
-      expect(events.last.finishReason, 'stop');
+      expect(
+        events.map((e) => e.finishReason).whereType<String>().single,
+        'stop',
+      );
+      expect(events.last.usage, isNotNull);
       expect(events.every((e) => e.toolCalls.isEmpty), isTrue);
     });
 
@@ -694,7 +699,10 @@ void main() {
         events.map((e) => e.reasoning).whereType<String>().join(),
         'Thinking Process but ex',
       );
-      expect(events.last.finishReason, 'length');
+      expect(
+        events.map((e) => e.finishReason).whereType<String>().single,
+        'length',
+      );
     });
 
     test('tolerates a usage chunk with empty choices', () async {
@@ -703,6 +711,55 @@ void main() {
       );
 
       expect(events, isNotEmpty);
+    });
+
+    test('turns a trailing usage chunk into a usage-only event', () async {
+      final events = await run(
+        StreamingClient(chunks: [fixture('sse_reasoning_usage.txt')]),
+      );
+
+      final withUsage = events.where((e) => e.usage != null).toList();
+      expect(withUsage, hasLength(1));
+      expect(events.last, same(withUsage.single));
+      expect(events.last.usage?.promptTokens, 24);
+      expect(events.last.usage?.completionTokens, 119);
+      expect(events.last.finishReason, isNull);
+      expect(events.last.content, isNull);
+      expect(events.last.model, 'qwen/qwen3.5-9b');
+    });
+
+    test('puts usage on the finish event when the chunk has both', () async {
+      final events = await run(
+        StreamingClient(
+          chunks: const [
+            'data: {"model":"m","choices":[{"delta":{"content":"a"}}]}\n\n',
+            'data: {"model":"m","choices":[{"delta":{},'
+                '"finish_reason":"stop"}],'
+                '"usage":{"prompt_tokens":5,"completion_tokens":7}}\n\n',
+            'data: [DONE]\n\n',
+          ],
+        ),
+      );
+
+      expect(events, hasLength(2));
+      expect(events.last.finishReason, 'stop');
+      expect(events.last.usage?.promptTokens, 5);
+      expect(events.last.usage?.completionTokens, 7);
+    });
+
+    test('ignores a null usage field', () async {
+      final events = await run(
+        StreamingClient(
+          chunks: const [
+            'data: {"model":"m","choices":[{"delta":{"content":"a"}}],'
+                '"usage":null}\n\n',
+            'data: [DONE]\n\n',
+          ],
+        ),
+      );
+
+      expect(events.single.content, 'a');
+      expect(events.single.usage, isNull);
     });
 
     test(
@@ -965,7 +1022,11 @@ void main() {
       final events = await run(StreamingClient(chunks: [text]));
 
       expect(events.map((e) => e.content ?? '').join(), '\n\nhello there');
-      expect(events.last.finishReason, 'stop');
+      expect(
+        events.map((e) => e.finishReason).whereType<String>().single,
+        'stop',
+      );
+      expect(events.last.usage, isNotNull);
     });
 
     test('fails when the stream closes without an end marker', () async {

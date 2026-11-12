@@ -82,6 +82,23 @@ class ToolResult {
       );
 }
 
+/// Token counts a server reported for one request. Either count is null when
+/// the server left it out.
+@JsonSerializable()
+class TokenUsage {
+  /// Tokens in the prompt the server processed; null when not reported.
+  final int? promptTokens;
+
+  /// Tokens the model generated; null when not reported.
+  final int? completionTokens;
+
+  const TokenUsage({this.promptTokens, this.completionTokens});
+
+  factory TokenUsage.fromJson(Map<String, dynamic> json) =>
+      _$TokenUsageFromJson(json);
+  Map<String, dynamic> toJson() => _$TokenUsageToJson(this);
+}
+
 @JsonSerializable()
 class Message {
   final String id;
@@ -96,6 +113,16 @@ class Message {
   /// server in [ChatRepository.sendMessage] history.
   final String? thinking;
 
+  /// The tokens the server reported for the request that produced this
+  /// message; set on assistant messages only, and only when the server
+  /// reports them.
+  final TokenUsage? usage;
+
+  /// The tokens summed over every request made for this reply, when a tool
+  /// loop made more than one. Null when there was a single request (then
+  /// [usage] is the total) or when no request reported usage.
+  final TokenUsage? totalUsage;
+
   Message({
     String? id,
     required this.role,
@@ -104,6 +131,8 @@ class Message {
     this.toolCalls,
     this.toolResults,
     this.thinking,
+    this.usage,
+    this.totalUsage,
   }) : id = id ?? const Uuid().v4(),
        createdAt = createdAt ?? clock.now();
 
@@ -118,6 +147,8 @@ class Message {
     Patch<List<ToolCall>?> toolCalls = const Unchanged(),
     Patch<List<ToolResult>?> toolResults = const Unchanged(),
     Patch<String?> thinking = const Unchanged(),
+    Patch<TokenUsage?> usage = const Unchanged(),
+    Patch<TokenUsage?> totalUsage = const Unchanged(),
   }) {
     return Message(
       id: id.resolve(this.id),
@@ -127,6 +158,8 @@ class Message {
       toolCalls: toolCalls.resolve(this.toolCalls),
       toolResults: toolResults.resolve(this.toolResults),
       thinking: thinking.resolve(this.thinking),
+      usage: usage.resolve(this.usage),
+      totalUsage: totalUsage.resolve(this.totalUsage),
     );
   }
 }

@@ -5,6 +5,7 @@ const _all = SlashCommandContext(
   canNewChat: true,
   canClear: true,
   canRename: true,
+  canStatus: true,
 );
 
 List<String> _names(String input, [SlashCommandContext context = _all]) => [
@@ -22,6 +23,7 @@ void main() {
         'fix',
         'rename',
         'new',
+        'status',
         'clear',
       ]);
     });
@@ -85,6 +87,20 @@ void main() {
           const SlashCommandContext(canNewChat: true, canClear: true),
         ),
         isNot(contains('rename')),
+      );
+    });
+
+    test('leaves out /status when canStatus is false', () {
+      expect(
+        _names(
+          '/',
+          const SlashCommandContext(
+            canNewChat: true,
+            canClear: true,
+            canRename: true,
+          ),
+        ),
+        isNot(contains('status')),
       );
     });
 

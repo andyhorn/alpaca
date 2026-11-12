@@ -28,6 +28,17 @@ class ChatUpdate {
   /// call has executed (non-null [toolResult]).
   final bool? toolSuccess;
 
+  /// The tokens the server reported for the request, when [type] is
+  /// [ChatUpdateType.complete] and the server reports them.
+  final domain.TokenUsage? usage;
+
+  /// The usage summed over every request made for this reply, when
+  /// [type] is [ChatUpdateType.complete]. Null when there was only one
+  /// request (then [usage] is the total) or when no request reported usage.
+  /// It can be set while [usage] is null, when only earlier requests
+  /// reported.
+  final domain.TokenUsage? totalUsage;
+
   const ChatUpdate({
     required this.type,
     this.content,
@@ -40,6 +51,8 @@ class ChatUpdate {
     this.servedBy,
     this.toolCallId,
     this.toolSuccess,
+    this.usage,
+    this.totalUsage,
   });
 
   bool get isError => type == ChatUpdateType.error;
@@ -81,6 +94,11 @@ abstract interface class ChatRepository {
   Future<void> deleteChatSession(String sessionId);
 
   Future<void> clearChatHistory();
+
+  /// The context window, in tokens, that the server has loaded for
+  /// [modelName]; null when the model is unknown or not loaded. Transport
+  /// failures throw.
+  Future<int?> contextLength(String modelName);
 
   Future<void> selectModel(String modelName);
 

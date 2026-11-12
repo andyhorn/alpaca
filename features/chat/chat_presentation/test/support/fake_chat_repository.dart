@@ -37,11 +37,24 @@ class FakeChatRepository implements ChatRepository {
   /// [ChatUpdate.servedBy]; null leaves it unset.
   String? servedBy;
 
+  /// The usage carried on the final complete marker; null leaves it unset.
+  TokenUsage? completeUsage;
+
+  /// The summed usage carried on the final complete marker; null leaves it
+  /// unset.
+  TokenUsage? completeTotalUsage;
+
   /// Reasoning-trace deltas yielded before [chunks], as thinking-capable
   /// models stream them.
   List<String> thinkingChunks = const [];
   Object? listError;
   Object? sendError;
+
+  /// The value [contextLength] returns for every model.
+  int? contextLengthResult;
+
+  /// The model names [contextLength] was called with, in order.
+  final List<String> contextLengthCalls = [];
 
   /// Tool updates yielded after [chunks], mimicking what the real tool loop
   /// emits between the streamed text and the final complete marker.
@@ -130,7 +143,12 @@ class FakeChatRepository implements ChatRepository {
       }
       if (sendError case final error?) throw error;
       controller.add(
-        const ChatUpdate(type: ChatUpdateType.complete, done: true),
+        ChatUpdate(
+          type: ChatUpdateType.complete,
+          done: true,
+          usage: completeUsage,
+          totalUsage: completeTotalUsage,
+        ),
       );
     } catch (error) {
       if (!isCancelled()) controller.addError(error);
@@ -193,6 +211,12 @@ class FakeChatRepository implements ChatRepository {
 
   @override
   Future<String?> getSelectedModel() async => storedModel;
+
+  @override
+  Future<int?> contextLength(String modelName) async {
+    contextLengthCalls.add(modelName);
+    return contextLengthResult;
+  }
 }
 
 /// A single `sendMessage` call recorded by [FakeChatRepository].

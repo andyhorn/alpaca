@@ -135,9 +135,34 @@ class OllamaChatBackend implements ChatBackend {
         }
       }
       if (chunk.done) {
-        yield domain.ChatUpdate(type: .complete, done: true);
+        yield domain.ChatUpdate(
+          type: .complete,
+          done: true,
+          usage: _usage(chunk),
+        );
         break;
       }
     }
+  }
+
+  @override
+  Future<int?> contextLength(String modelName) async {
+    final running = await _client.ps();
+    for (final model in running) {
+      if (model.name == modelName || model.model == modelName) {
+        return model.contextLength;
+      }
+    }
+    return null;
+  }
+
+  domain.TokenUsage? _usage(ChatChunkDto chunk) {
+    final prompt = chunk.promptEvalCount;
+    final completion = chunk.evalCount;
+    if (prompt == null && completion == null) return null;
+    return domain.TokenUsage(
+      promptTokens: prompt,
+      completionTokens: completion,
+    );
   }
 }

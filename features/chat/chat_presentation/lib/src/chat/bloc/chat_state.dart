@@ -27,6 +27,8 @@ class ChatState {
     this.error,
     this.modelFallbackNote,
     this.clearedCount = 0,
+    this.serverUrl,
+    this.createdAt,
   });
 
   /// Models available on the connected server.
@@ -53,6 +55,13 @@ class ChatState {
   /// clear for the view to confirm.
   final int clearedCount;
 
+  /// The server the stored conversation was held on; null for a conversation
+  /// that has not been stored yet.
+  final String? serverUrl;
+
+  /// When the conversation was created, once the session has started.
+  final DateTime? createdAt;
+
   final ChatConversationStatus status;
 
   bool get isStarting => status == ChatConversationStatus.starting;
@@ -76,6 +85,9 @@ class ChatState {
   /// reply can be cleared.
   bool get canClear => !isStarting && !isSending && messages.isNotEmpty;
 
+  /// Whether the conversation's details can be shown: the session has loaded.
+  bool get canStatus => !isStarting;
+
   ChatState copyWith({
     ChatConversationStatus? status,
     List<OllamaModel>? models,
@@ -85,6 +97,8 @@ class ChatState {
     Patch<String?> error = const Unchanged(),
     Patch<String?> modelFallbackNote = const Unchanged(),
     int? clearedCount,
+    Patch<String?> serverUrl = const Unchanged(),
+    DateTime? createdAt,
   }) {
     return ChatState(
       status: status ?? this.status,
@@ -95,6 +109,8 @@ class ChatState {
       error: error.resolve(this.error),
       modelFallbackNote: modelFallbackNote.resolve(this.modelFallbackNote),
       clearedCount: clearedCount ?? this.clearedCount,
+      serverUrl: serverUrl.resolve(this.serverUrl),
+      createdAt: createdAt ?? this.createdAt,
     );
   }
 }

@@ -111,6 +111,32 @@ void main() {
       expect(bloc.state.modelFallbackNote, isNull);
     });
 
+    test('exposes the server and creation time of a stored session', () async {
+      repository.storedSessions = [
+        _storedSession(serverUrl: 'http://other-server:11434'),
+      ];
+      await start();
+
+      expect(bloc.state.serverUrl, 'http://other-server:11434');
+      expect(bloc.state.createdAt, DateTime.utc(2026, 1, 1));
+    });
+
+    test('has no server for a fresh session', () async {
+      await start();
+
+      expect(bloc.state.serverUrl, isNull);
+      expect(bloc.state.createdAt, isNotNull);
+    });
+
+    test('canStatus is false while starting and true once ready', () async {
+      expect(bloc.state.isStarting, isTrue);
+      expect(bloc.state.canStatus, isFalse);
+
+      await start();
+
+      expect(bloc.state.canStatus, isTrue);
+    });
+
     test('ignores other stored sessions when resolving its own id', () async {
       repository.storedSessions = [_storedSession(id: 'other')];
       await start();
@@ -688,6 +714,90 @@ void main() {
       await bloc.stream.firstWhere((state) => state.error == null);
 
       expect(bloc.state.status, ChatConversationStatus.ready);
+    });
+  });
+
+  group('token usage', () {
+    const usage = TokenUsage(promptTokens: 12, completionTokens: 5);
+    const totalUsage = TokenUsage(promptTokens: 30, completionTokens: 9);
+
+    test('lands on the last assistant message and is persisted', () async {
+      repository
+        ..completeUsage = usage
+        ..completeTotalUsage = totalUsage
+        ..toolUpdates = [
+          const ChatUpdate(
+            type: ChatUpdateType.tool,
+            toolCallId: 'c1',
+            toolName: 'fetch_url',
+            toolArguments: '{}',
+            toolResult: 'ok',
+          ),
+        ];
+      await start();
+
+      bloc.add(const ChatMessageSubmitted('Hi'));
+      await bloc.stream.firstWhere(
+        (state) => state.messages.length == 3 && !state.isSending,
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      final messages = bloc.state.messages;
+      expect(messages.map((m) => m.role), [
+        Role.user,
+        Role.assistant,
+        Role.tool,
+      ]);
+      expect(messages[0].usage, isNull);
+      expect(messages[1].usage?.promptTokens, 12);
+      expect(messages[1].usage?.completionTokens, 5);
+      expect(messages[1].totalUsage?.promptTokens, 30);
+      expect(messages[1].totalUsage?.completionTokens, 9);
+      expect(messages[2].usage, isNull);
+      expect(messages[2].totalUsage, isNull);
+
+      final saved = repository.storedSessions.single.messages;
+      expect(saved[1].usage?.promptTokens, 12);
+      expect(saved[1].usage?.completionTokens, 5);
+      expect(saved[1].totalUsage?.promptTokens, 30);
+      expect(saved[1].totalUsage?.completionTokens, 9);
+    });
+
+    test('keeps a total when only earlier requests reported usage', () async {
+      repository.completeTotalUsage = totalUsage;
+      await start();
+
+      bloc.add(const ChatMessageSubmitted('Hi'));
+      await bloc.stream.firstWhere(
+        (state) => state.messages.length == 2 && !state.isSending,
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      final reply = bloc.state.messages.last;
+      expect(reply.usage, isNull);
+      expect(reply.totalUsage?.promptTokens, 30);
+      expect(
+        repository
+            .storedSessions
+            .single
+            .messages
+            .last
+            .totalUsage
+            ?.completionTokens,
+        9,
+      );
+    });
+
+    test('leaves usage unset when the server reports none', () async {
+      await start();
+
+      bloc.add(const ChatMessageSubmitted('Hi'));
+      await bloc.stream.firstWhere(
+        (state) => state.messages.length == 2 && !state.isSending,
+      );
+
+      expect(bloc.state.messages.last.usage, isNull);
+      expect(bloc.state.messages.last.totalUsage, isNull);
     });
   });
 

@@ -390,6 +390,51 @@ void main() {
       expect(find.text('/clear'), findsNothing);
     });
 
+    testWidgets('/status opens the status dialog', (tester) async {
+      await pumpStoredChat(tester);
+
+      await runCommand(tester, '/status');
+
+      expect(find.text('Conversation status'), findsOneWidget);
+      expect(find.text('1 sent · 1 reply'), findsOneWidget);
+      expect(
+        find.text('Not reported by server · Unknown (model not loaded)'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('/status reads the context window of the selected model', (
+      tester,
+    ) async {
+      final withUsage = ChatSession(
+        id: 'session-1',
+        model: 'llama3',
+        title: 'Earlier',
+        messages: [
+          Message(role: Role.user, content: 'Earlier question'),
+          Message(
+            role: Role.assistant,
+            content: 'Earlier answer',
+            usage: const TokenUsage(promptTokens: 300, completionTokens: 50),
+          ),
+        ],
+        createdAt: DateTime.utc(2026, 1, 1),
+      );
+      final fake =
+          FakeChatRepository(
+              models: [testModel('llama3'), testModel('mistral')],
+              storedModel: 'llama3',
+            )
+            ..storedSessions = [withUsage]
+            ..contextLengthResult = 8192;
+      await pumpChat(tester, repository: fake, sessionId: 'session-1');
+
+      await runCommand(tester, '/status');
+
+      expect(find.text('350 / 8,192 tokens'), findsOneWidget);
+      expect(fake.contextLengthCalls, ['llama3']);
+    });
+
     testWidgets('the snackbar shows once per clear', (tester) async {
       await pumpStoredChat(tester);
       await runCommand(tester, '/clear');

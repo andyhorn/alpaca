@@ -66,6 +66,15 @@ class _FakeChatRepository implements ChatRepository {
 
   @override
   Future<String?> getSelectedModel() async => selectedModelName;
+
+  int? contextLengthResult;
+  String? contextLengthModel;
+
+  @override
+  Future<int?> contextLength(String modelName) async {
+    contextLengthModel = modelName;
+    return contextLengthResult;
+  }
 }
 
 class _SendMessageCall {
@@ -187,6 +196,24 @@ void main() {
       await useCase(modelName);
 
       expect(repository.selectedModelName, equals(modelName));
+    });
+  });
+
+  group('GetContextLength', () {
+    test('returns the repository context length for the model', () async {
+      repository.contextLengthResult = 8192;
+      final useCase = GetContextLength(repository);
+
+      final result = await useCase('llama3');
+
+      expect(result, equals(8192));
+      expect(repository.contextLengthModel, equals('llama3'));
+    });
+
+    test('returns null when the repository does not know the model', () async {
+      final useCase = GetContextLength(repository);
+
+      expect(await useCase('llama3'), isNull);
     });
   });
 

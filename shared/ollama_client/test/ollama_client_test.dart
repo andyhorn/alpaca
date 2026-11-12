@@ -161,6 +161,77 @@ void main() {
     });
   });
 
+  group('ps', () {
+    test('parses running models from GET /api/ps', () async {
+      final client = OllamaClient(
+        baseUrl,
+        client: MockClient((request) async {
+          expect(request.method, 'GET');
+          expect(request.url.path, '/api/ps');
+          return http.Response(
+            jsonEncode({
+              'models': [
+                {
+                  'name': 'llama3:latest',
+                  'model': 'llama3:latest',
+                  'context_length': 4096,
+                },
+                {'name': 'tinyllama', 'model': 'tinyllama'},
+              ],
+            }),
+            200,
+          );
+        }),
+      );
+
+      final running = await client.ps();
+
+      expect(running, hasLength(2));
+      expect(running.first.name, 'llama3:latest');
+      expect(running.first.contextLength, 4096);
+      expect(running.last.contextLength, isNull);
+    });
+
+    test('returns an empty list when nothing is loaded', () async {
+      final client = OllamaClient(
+        baseUrl,
+        client: MockClient((_) async => http.Response('{"models": []}', 200)),
+      );
+
+      expect(await client.ps(), isEmpty);
+    });
+
+    test('returns an empty list when the models key is missing', () async {
+      final client = OllamaClient(
+        baseUrl,
+        client: MockClient((_) async => http.Response('{}', 200)),
+      );
+
+      expect(await client.ps(), isEmpty);
+    });
+
+    test('throws OllamaApiException on a non-200 status', () async {
+      final client = OllamaClient(
+        baseUrl,
+        client: MockClient(
+          (_) async => http.Response(jsonEncode({'error': 'boom'}), 500),
+        ),
+      );
+
+      Object? caught;
+      try {
+        await client.ps();
+      } catch (error) {
+        caught = error;
+      }
+
+      expect(caught, isA<OllamaApiException>());
+      final exception = caught as OllamaApiException;
+      expect(exception.statusCode, 500);
+      expect(exception.message, 'boom');
+    });
+  });
+
   group('deleteModel', () {
     test('sends the model name and completes on success', () async {
       http.Request? captured;

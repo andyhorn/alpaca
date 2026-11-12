@@ -57,6 +57,17 @@ class OllamaClient {
         .toList();
   }
 
+  /// Lists the models loaded in memory (`GET /api/ps`).
+  Future<List<RunningModelDto>> ps() async {
+    final response = await _guard(() => _client.get(_uri('/api/ps')));
+    _ensureSuccess(response);
+    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    final models = decoded['models'] as List<dynamic>? ?? const <dynamic>[];
+    return models
+        .map((model) => RunningModelDto.fromJson(model as Map<String, dynamic>))
+        .toList();
+  }
+
   /// Returns the server's version (`GET /api/version`).
   ///
   /// A lightweight reachability check: it answers quickly on a healthy

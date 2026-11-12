@@ -36,6 +36,33 @@ void main() {
   });
 
   group('toApiMessage', () {
+    test('never sends usage to the server', () {
+      const usage = domain.TokenUsage(promptTokens: 1, completionTokens: 2);
+      final turns = [
+        domain.Message(
+          role: .assistant,
+          content: 'Hi',
+          usage: usage,
+          totalUsage: usage,
+        ),
+        domain.Message(
+          role: .assistant,
+          content: '',
+          usage: usage,
+          totalUsage: usage,
+          toolCalls: [domain.ToolCall(name: 'ping', arguments: '{}')],
+        ),
+      ];
+
+      for (final turn in turns) {
+        final json = mapper.toApiMessage(turn).toJson();
+
+        expect(json.containsKey('usage'), isFalse);
+        expect(json.containsKey('totalUsage'), isFalse);
+        expect(json.keys, everyElement(isNot(contains('token'))));
+      }
+    });
+
     test('maps a plain turn to role and content', () {
       final message = mapper.toApiMessage(
         domain.Message(role: .user, content: 'hello'),
