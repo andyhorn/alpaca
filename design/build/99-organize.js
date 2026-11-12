@@ -33,11 +33,11 @@ const PAGES = [
       { name: 'Primitives', items: ['Spinner', 'Chip', 'Status line', 'Empty state'] },
       {
         name: 'Controls',
-        items: ['Button', 'Banner', 'Icon button filled', 'Field', 'Text Field', 'Search Bar', 'Search field', 'Segmented backend', 'Model selector', 'FAB'],
+        items: ['Button', 'Banner', 'Icon button filled', 'Field', 'Text Field', 'Search Bar', 'Search field', 'Segmented backend', 'Segmented search', 'Model selector', 'FAB'],
       },
       {
         name: 'Cards and bars',
-        items: ['Card', 'Chat session card', 'Home tile', 'Pull progress', 'Pull bar', 'Server card', 'Model card', 'Discovered server card', 'App bar', 'Chat input', 'Proxy editor'],
+        items: ['Card', 'Chat session card', 'Home tile', 'Pull progress', 'Pull bar', 'Server card', 'Model card', 'Discovered server card', 'App bar', 'Chat input', 'Proxy editor', 'Web search editor'],
       },
       { name: 'Messages and dialogs', items: ['Message', 'Dialog confirm delete', 'Dialog server edit', 'Dialog system prompt', 'Dialog model load'] },
     ],

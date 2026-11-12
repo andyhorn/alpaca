@@ -1,5 +1,6 @@
 const CARDS_Y = 1200;
 const CARD_ELEVATIONS = { Default: 'elevation/level1', Elevated: 'elevation/level2' };
+const SEARCH_EDITOR_OFFSET_Y = 200;
 const PROGRESS_BAR_WIDTH = 80;
 const PROGRESS_BAR_HEIGHT = 6;
 
@@ -530,6 +531,67 @@ if (!find('Proxy editor')) {
   const component = figma.createComponentFromNode(editor);
   component.x = 2400;
   component.y = COMPOUND_Y;
+}
+
+const SEARCH_EDITOR_PROVIDERS = {
+  Off: null,
+  Exa: { label: 'Exa API key', helper: 'Get a key at exa.ai.', error: 'Enter an API key to use Exa' },
+  Brave: { label: 'Brave API key', helper: 'Get a key at brave.com/search/api.' },
+};
+const SEARCH_EDITOR_VARIANTS = [
+  ['Off', 'Default'],
+  ['Exa', 'Default'],
+  ['Brave', 'Default'],
+  ['Exa', 'Error'],
+];
+const SEARCH_KEY_MASK = '\u2022'.repeat(12);
+
+async function searchEditorVariant(provider, fieldState) {
+  const spec = SEARCH_EDITOR_PROVIDERS[provider];
+  const editor = frame({
+    name: `Provider=${provider}, Field State=${fieldState}`,
+    layout: 'V',
+    gap: 'spacing/md',
+    pad: { l: 'spacing/mdLg', r: 'spacing/mdLg', t: 'spacing/sm', b: 'spacing/mdLg' },
+    width: BAR_WIDTH,
+    sizing: { h: 'FIXED', v: 'HUG' },
+  });
+  const header = frame({
+    parent: editor,
+    name: 'header',
+    layout: 'V',
+    gap: 'spacing/sm',
+    sizing: { h: 'FILL', v: 'HUG' },
+  });
+  await text({ parent: header, name: 'Title', chars: 'Web search', style: 'text/labelLarge', fill: 'color/textPrimary' });
+  const segmented = variantInstance('Segmented search', `Selected=${provider}`, header, 'Segmented search');
+  segmented.layoutSizingHorizontal = 'FILL';
+  if (spec) {
+    const field = variantInstance('Field', `State=${fieldState}`, editor, 'Field');
+    instanceTextProp(field, 'Label', spec.label);
+    instanceTextProp(field, 'Value', SEARCH_KEY_MASK);
+    instanceTextProp(field, 'Helper', fieldState === 'Error' ? spec.error : spec.helper);
+    field.layoutSizingHorizontal = 'FILL';
+  }
+  const actions = frame({
+    parent: editor,
+    name: 'actions',
+    layout: 'H',
+    align: { main: 'MAX', cross: 'CENTER' },
+    sizing: { h: 'FILL', v: 'HUG' },
+  });
+  const save = variantInstance('Button', 'Type=Primary, State=Default', actions, 'Button');
+  instanceTextProp(save, 'Label', 'Save');
+  return figma.createComponentFromNode(editor);
+}
+
+if (!find('Web search editor')) {
+  const comps = [];
+  for (const [provider, fieldState] of SEARCH_EDITOR_VARIANTS) comps.push(await searchEditorVariant(provider, fieldState));
+  const set = variantSet('Web search editor', comps);
+  arrangeVariants(set, 30, 26);
+  set.x = 2400;
+  set.y = COMPOUND_Y + SEARCH_EDITOR_OFFSET_Y;
 }
 
 JSON.stringify(page().children.filter((c) => c.y >= CARDS_Y).map((c) => [c.id, c.type, c.name]));

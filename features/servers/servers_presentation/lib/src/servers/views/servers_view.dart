@@ -31,6 +31,8 @@ class ServersView extends StatelessWidget {
   /// Repository for server operations
   final ServerRepository repository;
 
+  /// Pinned below the list as the scaffold's bottom bar, so the floating
+  /// action button rides above it instead of covering it.
   final Widget? footer;
 
   /// Opens the system prompt settings for a server id; null hides the
@@ -43,6 +45,9 @@ class ServersView extends StatelessWidget {
     return BlocBuilder<ServersBloc, ServersState>(
       builder: (context, state) {
         final bloc = context.read<ServersBloc>();
+        final footerBar = footer == null
+            ? null
+            : Column(mainAxisSize: MainAxisSize.min, children: [footer!]);
         return Scaffold(
           appBar: AppBar(
             title: const Text('Servers'),
@@ -62,42 +67,32 @@ class ServersView extends StatelessWidget {
             icon: const Icon(Icons.add),
             label: const Text('Add server'),
           ),
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: CustomScrollView(
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (state.error case final error?)
-                            _ErrorBanner(
-                              message: error,
-                              onRetry: () =>
-                                  bloc.add(const ServersLoadRequested()),
-                            ),
-                          _DiscoverySection(repository: repository),
-                        ],
+          bottomNavigationBar: footerBar,
+          body: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (state.error case final error?)
+                      _ErrorBanner(
+                        message: error,
+                        onRetry: () => bloc.add(const ServersLoadRequested()),
                       ),
-                    ),
-                    _ServerListSliver(
-                      state: state,
-                      onActivate: (id) => bloc.add(ServerActivateRequested(id)),
-                      onTest: (id) => bloc.add(ServerTestRequested(id)),
-                      onEdit: (server) =>
-                          _showEditDialog(context, server: server),
-                      onDelete: (server) =>
-                          _confirmDelete(context, bloc, server),
-                      onPrompts: onOpenPrompts == null
-                          ? null
-                          : (id) => _openPrompts(bloc, id),
-                    ),
+                    _DiscoverySection(repository: repository),
                   ],
                 ),
               ),
-              if (footer case final widget?) widget,
+              _ServerListSliver(
+                state: state,
+                onActivate: (id) => bloc.add(ServerActivateRequested(id)),
+                onTest: (id) => bloc.add(ServerTestRequested(id)),
+                onEdit: (server) => _showEditDialog(context, server: server),
+                onDelete: (server) => _confirmDelete(context, bloc, server),
+                onPrompts: onOpenPrompts == null
+                    ? null
+                    : (id) => _openPrompts(bloc, id),
+              ),
             ],
           ),
         );

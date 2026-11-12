@@ -7,6 +7,9 @@ const BUTTON_TYPES = {
   Tertiary: { label: 'color/primary' },
 };
 const BUTTON_STATES = ['Default', 'Disabled'];
+const BACKEND_LABELS = ['Ollama', 'LM Studio'];
+const SEARCH_LABELS = ['Off', 'Exa', 'Brave'];
+const SEGMENTED_SEARCH_OFFSET_Y = 260;
 const BUTTON_GRID = { pad: 30, colStep: 200, rowStep: 80, width: 98, height: 48 };
 
 const part = (component, name) => component.children.find((c) => c.name === name);
@@ -324,7 +327,7 @@ async function segment(parent, label, selected) {
   });
 }
 
-async function segmentedVariant(selected) {
+async function segmentedVariant(selected, labels) {
   const pill = frame({
     name: `Selected=${selected}`,
     layout: 'H',
@@ -335,20 +338,30 @@ async function segmentedVariant(selected) {
     width: 310,
     sizing: { h: 'FIXED', v: 'HUG' },
   });
-  for (const label of ['Ollama', 'LM Studio']) await segment(pill, label, label === selected);
+  for (const label of labels) await segment(pill, label, label === selected);
   const component = figma.createComponentFromNode(pill);
-  for (const label of ['Ollama', 'LM Studio']) {
+  for (const label of labels) {
     textProp(component, part(part(component, label), 'Label'), `${label} label`, label);
   }
   return component;
 }
 
 if (!find('Segmented backend')) {
-  const comps = [await segmentedVariant('Ollama'), await segmentedVariant('LM Studio')];
+  const comps = [];
+  for (const label of BACKEND_LABELS) comps.push(await segmentedVariant(label, BACKEND_LABELS));
   const set = variantSet('Segmented backend', comps);
   arrangeVariants(set, 30, 22);
   set.x = 1320;
   set.y = CONTROLS_Y;
+}
+
+if (!find('Segmented search')) {
+  const comps = [];
+  for (const label of SEARCH_LABELS) comps.push(await segmentedVariant(label, SEARCH_LABELS));
+  const set = variantSet('Segmented search', comps);
+  arrangeVariants(set, 30, 22);
+  set.x = 1320;
+  set.y = CONTROLS_Y + SEGMENTED_SEARCH_OFFSET_Y;
 }
 
 const MODELS = [

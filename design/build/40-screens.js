@@ -8,7 +8,9 @@ const MESSAGE_WIDTH_ON_SCREEN = 320;
 const MODEL_SELECTOR_WIDTH = 140;
 const SCRIM_OPACITY = 0.45;
 const DIALOG_POSITION = { x: 16, y: 206 };
-const SERVERS_FAB_POSITION = { x: 222, y: 606 };
+const SERVERS_FAB_X = 222;
+// The native servers footer is the Scaffold bottom bar, flush with the screen bottom; the FAB rides this far above its top edge.
+const SERVERS_FAB_ABOVE_FOOTER = 74;
 const SESSIONS_FAB_POSITION = { x: 231, y: 780 };
 // Natural width of the longest Meta line on the Models screen; the component's fixed 195 wraps it.
 const WIDE_META_WIDTH = 199;
@@ -181,7 +183,7 @@ if (!find('Models')) {
   wideMeta.resize(WIDE_META_WIDTH, wideMeta.height);
 }
 
-async function serversScreen(name, column, row) {
+async function serversScreen(name, column, row, provider = 'Off') {
   const screen = screenFrame(name, column, row);
   appBar(screen, 'Refresh', 'Servers');
   const discover = region(screen, 'Discover section', {
@@ -210,15 +212,15 @@ async function serversScreen(name, column, row) {
     const card = variantInstance('Server card', `Active=${active}, Status=${status}`, list, 'Server card');
     setProps(card, props);
   }
-  const proxy = find('Proxy editor').createInstance();
-  proxy.name = 'Proxy editor';
-  append(screen, proxy);
-  pinned(variantInstance('FAB', 'Label=Add server', screen, 'FAB'), SERVERS_FAB_POSITION);
+  const editor = variantInstance('Web search editor', `Provider=${provider}, Field State=Default`, screen, 'Web search editor');
+  const footerTop = SCREEN_HEIGHT - editor.height;
+  absolute(editor, 0, footerTop);
+  pinned(variantInstance('FAB', 'Label=Add server', screen, 'FAB'), { x: SERVERS_FAB_X, y: footerTop - SERVERS_FAB_ABOVE_FOOTER });
   return screen;
 }
 
 if (!find('Servers')) {
-  await serversScreen('Servers', 0, 3);
+  await serversScreen('Servers', 0, 3, 'Exa');
 }
 
 if (!find('Dialog: add server')) {

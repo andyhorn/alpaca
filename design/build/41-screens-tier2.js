@@ -10,7 +10,9 @@ const SCREEN_HEIGHT = 844;
 const MESSAGE_WIDTH_ON_SCREEN = 320;
 const MODEL_SELECTOR_WIDTH = 140;
 const SCRIM_OPACITY = 0.45;
-const SERVERS_FAB_POSITION = { x: 222, y: 606 };
+const SERVERS_FAB_X = 222;
+// The native servers footer is the Scaffold bottom bar, flush with the screen bottom; the FAB rides this far above its top edge.
+const SERVERS_FAB_ABOVE_FOOTER = 74;
 const SERVERS_EMPTY_FAB_POSITION = { x: 222, y: 780 };
 const SESSIONS_FAB_POSITION = { x: 231, y: 780 };
 const WIDE_META_WIDTH = 199;
@@ -314,8 +316,10 @@ async function serversListScreen(screen) {
     const card = variantInstance('Server card', `Active=${active}, Status=${status}`, list, 'Server card');
     setProps(card, props);
   }
-  plain('Proxy editor', screen);
-  pinned(variantInstance('FAB', 'Label=Add server', screen, 'FAB'), SERVERS_FAB_POSITION);
+  const editor = variantInstance('Web search editor', 'Provider=Off, Field State=Default', screen, 'Web search editor');
+  const footerTop = SCREEN_HEIGHT - editor.height;
+  absolute(editor, 0, footerTop);
+  pinned(variantInstance('FAB', 'Label=Add server', screen, 'FAB'), { x: SERVERS_FAB_X, y: footerTop - SERVERS_FAB_ABOVE_FOOTER });
 }
 
 if (!find('Servers (empty)')) {

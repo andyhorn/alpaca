@@ -36,7 +36,7 @@ design/build/run.sh design/out/alpaca.fig 31-controls   # one phase (script name
 | `33-messages-dialogs.js` | Message and the four dialog components |
 | `35-foundations.js` | `Colors` and `Typography` boards |
 | `36-foundations-tier2.js` | `Spacing, Radius & Elevation` and `Colors (Dark)` boards |
-| `40-screens.js` | Six Tier 1 light screens |
+| `40-screens.js` | Six Tier 1 light screens (the `Servers` footer is a `Web search editor` instance) |
 | `41-screens-tier2.js` | 11 Tier 2 light screens |
 | `50-dark-and-labels.js` | 17 dark clones, `Components (Dark)`, section strips |
 | `55-dark-glyphs.js` | Copies icon fill bindings from each light screen onto its dark twin (a clone save drops them; a later process restores them and they survive) |
@@ -68,13 +68,13 @@ Options: `--subset`, `--subset-names FILE.json` (file-check), `--boards FILE.jso
 
 `design/verify/boards.json` is the board inventory: the names of the top-level boards the file must contain. The audit fails on a missing board and lists boards that are in the file but not in `boards.json` under `info.unlistedBoards`. When a board is added or renamed on purpose, update the list. The audit does not check which token a node uses; the build scripts state that and are code reviewed.
 
-Expected clean result: `file-check` reports 117 variables in 5 collections with no failures; `audit` reports 103 boards audited (19 of them `(Dark)` boards) and 0 failures; `parity.py` ends with `mismatches: 0`. Exit code is 0 on success.
+Expected clean result: `file-check` reports 117 variables in 5 collections with no failures; `audit` reports 105 boards audited (19 of them `(Dark)` boards) and 0 failures; `parity.py` ends with `mismatches: 0`. Exit code is 0 on success.
 
 ## Structure
 
 - Variable collections: `Color` (modes `Light` and `Dark`), `Spacing`, `Radius`, `Typography` (each with the single mode `Mode 1`) and `Border` (design-only: `border/width` 1, `border/widthFocus` 2).
 - 33 icon components (`Icon/<name>`). `20-icons.js` builds whatever `design/ref/icons.json` holds.
-- 30 components (primitives, controls, cards and bars, messages and dialogs), with variants as component sets and TEXT and BOOLEAN component properties.
+- 32 components (primitives, controls, cards and bars, messages and dialogs), with variants as component sets and TEXT and BOOLEAN component properties.
 - Foundations boards: `Colors`, `Typography`, `Spacing, Radius & Elevation`, `Colors (Dark)`.
 - 17 light screens and 17 dark clones, 390x844, each clone named `<name> (Dark)`.
 - `Components (Dark)`: every variant in Dark mode.
