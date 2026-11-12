@@ -40,7 +40,7 @@ class ConversationStatus {
       for (final result in message.toolResults ?? const <ToolResult>[]) {
         if (!result.success) failed++;
       }
-      if (message.usage case final usage?) {
+      if (message.totalUsage ?? message.usage case final usage?) {
         reported = true;
         prompt += usage.promptTokens ?? 0;
         completion += usage.completionTokens ?? 0;
@@ -71,7 +71,8 @@ class ConversationStatus {
   final int failedToolResults;
 
   /// Prompt and completion tokens summed over every message that reports
-  /// usage; null when none does.
+  /// usage, counting every request of a tool-calling reply; null when none
+  /// does.
   final ({int prompt, int completion})? tokenTotals;
 
   /// The usage reported on the last assistant message; null when there is no

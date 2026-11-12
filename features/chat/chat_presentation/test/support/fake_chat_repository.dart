@@ -40,6 +40,10 @@ class FakeChatRepository implements ChatRepository {
   /// The usage carried on the final complete marker; null leaves it unset.
   TokenUsage? completeUsage;
 
+  /// The summed usage carried on the final complete marker; null leaves it
+  /// unset.
+  TokenUsage? completeTotalUsage;
+
   /// Reasoning-trace deltas yielded before [chunks], as thinking-capable
   /// models stream them.
   List<String> thinkingChunks = const [];
@@ -143,6 +147,7 @@ class FakeChatRepository implements ChatRepository {
           type: ChatUpdateType.complete,
           done: true,
           usage: completeUsage,
+          totalUsage: completeTotalUsage,
         ),
       );
     } catch (error) {

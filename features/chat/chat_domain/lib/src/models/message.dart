@@ -118,6 +118,11 @@ class Message {
   /// reports them.
   final TokenUsage? usage;
 
+  /// The tokens summed over every request made for this reply, when a tool
+  /// loop made more than one. Null when there was a single request, in which
+  /// case [usage] is the total.
+  final TokenUsage? totalUsage;
+
   Message({
     String? id,
     required this.role,
@@ -127,6 +132,7 @@ class Message {
     this.toolResults,
     this.thinking,
     this.usage,
+    this.totalUsage,
   }) : id = id ?? const Uuid().v4(),
        createdAt = createdAt ?? clock.now();
 
@@ -142,6 +148,7 @@ class Message {
     Patch<List<ToolResult>?> toolResults = const Unchanged(),
     Patch<String?> thinking = const Unchanged(),
     Patch<TokenUsage?> usage = const Unchanged(),
+    Patch<TokenUsage?> totalUsage = const Unchanged(),
   }) {
     return Message(
       id: id.resolve(this.id),
@@ -152,6 +159,7 @@ class Message {
       toolResults: toolResults.resolve(this.toolResults),
       thinking: thinking.resolve(this.thinking),
       usage: usage.resolve(this.usage),
+      totalUsage: totalUsage.resolve(this.totalUsage),
     );
   }
 }

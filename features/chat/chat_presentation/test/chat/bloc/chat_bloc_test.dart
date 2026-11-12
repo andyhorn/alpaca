@@ -719,10 +719,12 @@ void main() {
 
   group('token usage', () {
     const usage = TokenUsage(promptTokens: 12, completionTokens: 5);
+    const totalUsage = TokenUsage(promptTokens: 30, completionTokens: 9);
 
     test('lands on the last assistant message and is persisted', () async {
       repository
         ..completeUsage = usage
+        ..completeTotalUsage = totalUsage
         ..toolUpdates = [
           const ChatUpdate(
             type: ChatUpdateType.tool,
@@ -749,11 +751,16 @@ void main() {
       expect(messages[0].usage, isNull);
       expect(messages[1].usage?.promptTokens, 12);
       expect(messages[1].usage?.completionTokens, 5);
+      expect(messages[1].totalUsage?.promptTokens, 30);
+      expect(messages[1].totalUsage?.completionTokens, 9);
       expect(messages[2].usage, isNull);
+      expect(messages[2].totalUsage, isNull);
 
       final saved = repository.storedSessions.single.messages;
       expect(saved[1].usage?.promptTokens, 12);
       expect(saved[1].usage?.completionTokens, 5);
+      expect(saved[1].totalUsage?.promptTokens, 30);
+      expect(saved[1].totalUsage?.completionTokens, 9);
     });
 
     test('leaves usage unset when the server reports none', () async {
@@ -765,6 +772,7 @@ void main() {
       );
 
       expect(bloc.state.messages.last.usage, isNull);
+      expect(bloc.state.messages.last.totalUsage, isNull);
     });
   });
 

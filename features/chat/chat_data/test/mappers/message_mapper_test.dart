@@ -41,11 +41,16 @@ void main() {
         role: domain.Role.assistant,
         content: 'Hi',
         usage: const domain.TokenUsage(promptTokens: 1, completionTokens: 2),
+        totalUsage: const domain.TokenUsage(
+          promptTokens: 3,
+          completionTokens: 4,
+        ),
       );
 
       final json = mapper.toApiMessage(domainMessage).toJson();
 
       expect(json.containsKey('usage'), isFalse);
+      expect(json.containsKey('totalUsage'), isFalse);
       expect(json.keys, everyElement(isNot(contains('token'))));
     });
   });

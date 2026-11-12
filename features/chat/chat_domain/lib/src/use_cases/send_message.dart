@@ -56,6 +56,8 @@ class SendMessage {
 
     var history = List<Message>.of(request.history);
     var message = request.message;
+    TokenUsage? total;
+    var usageRounds = 0;
 
     for (var round = 1; round <= maxToolRounds; round++) {
       final turnContent = StringBuffer();
@@ -77,6 +79,10 @@ class SendMessage {
           // The stream ended; whether this turn is over is decided below from
           // the tool calls the model issued.
           usage = update.usage;
+          if (usage != null) {
+            total = _sum(total, usage);
+            usageRounds++;
+          }
           continue;
         }
         if (update.type == ChatUpdateType.tool && update.toolName != null) {
@@ -100,6 +106,7 @@ class SendMessage {
           type: ChatUpdateType.complete,
           done: true,
           usage: usage,
+          totalUsage: usageRounds > 1 ? total : null,
         );
         return;
       }
@@ -144,6 +151,16 @@ class SendMessage {
       error: 'Stopped after $maxToolRounds tool rounds without a final answer.',
     );
   }
+
+  static TokenUsage _sum(TokenUsage? total, TokenUsage next) {
+    if (total == null) return next;
+    return TokenUsage(
+      promptTokens: _add(total.promptTokens, next.promptTokens),
+      completionTokens: _add(total.completionTokens, next.completionTokens),
+    );
+  }
+
+  static int? _add(int? a, int? b) => a == null ? b : (b == null ? a : a + b);
 
   static Future<({bool success, String content})> _run(
     ToolRegistry registry,

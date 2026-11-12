@@ -209,6 +209,71 @@ void main() {
       expect(completes.single.usage, same(usage));
     });
 
+    test('final complete sums the usage of every round with tools', () async {
+      const firstRound = TokenUsage(promptTokens: 5, completionTokens: 6);
+      repository.scriptedTurns.addAll([
+        [
+          _toolCallUpdate('web_fetch', '{"url":"https://example.com"}'),
+          const ChatUpdate(type: ChatUpdateType.complete, usage: firstRound),
+        ],
+        [
+          const ChatUpdate(type: ChatUpdateType.response, content: 'Done'),
+          const ChatUpdate(type: ChatUpdateType.complete, usage: usage),
+        ],
+      ]);
+
+      final updates = await SendMessage(repository)
+          .call(request(tools: [tool]))
+          .toList();
+
+      final complete = updates.singleWhere((update) => update.isComplete);
+      expect(complete.usage, same(usage));
+      expect(complete.totalUsage?.promptTokens, equals(17));
+      expect(complete.totalUsage?.completionTokens, equals(40));
+    });
+
+    test('final complete has no total for a single round with tools', () async {
+      repository.scriptedTurns.add([
+        const ChatUpdate(type: ChatUpdateType.response, content: 'Done'),
+        const ChatUpdate(type: ChatUpdateType.complete, usage: usage),
+      ]);
+
+      final updates = await SendMessage(repository)
+          .call(request(tools: [tool]))
+          .toList();
+
+      final complete = updates.singleWhere((update) => update.isComplete);
+      expect(complete.usage, same(usage));
+      expect(complete.totalUsage, isNull);
+    });
+
+    test('final complete sums rounds that left counts out', () async {
+      repository.scriptedTurns.addAll([
+        [
+          _toolCallUpdate('web_fetch', '{"url":"https://example.com"}'),
+          const ChatUpdate(
+            type: ChatUpdateType.complete,
+            usage: TokenUsage(promptTokens: 5),
+          ),
+        ],
+        [
+          const ChatUpdate(type: ChatUpdateType.response, content: 'Done'),
+          const ChatUpdate(
+            type: ChatUpdateType.complete,
+            usage: TokenUsage(promptTokens: 7),
+          ),
+        ],
+      ]);
+
+      final updates = await SendMessage(repository)
+          .call(request(tools: [tool]))
+          .toList();
+
+      final complete = updates.singleWhere((update) => update.isComplete);
+      expect(complete.totalUsage?.promptTokens, equals(12));
+      expect(complete.totalUsage?.completionTokens, isNull);
+    });
+
     test('final complete has no usage when the server reported none', () async {
       repository.scriptedTurns.addAll([
         [
@@ -227,6 +292,7 @@ void main() {
 
       expect(updates.last.isComplete, isTrue);
       expect(updates.last.usage, isNull);
+      expect(updates.last.totalUsage, isNull);
     });
   });
 

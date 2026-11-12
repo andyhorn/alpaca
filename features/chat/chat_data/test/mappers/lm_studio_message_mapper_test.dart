@@ -39,11 +39,17 @@ void main() {
     test('never sends usage to the server', () {
       const usage = domain.TokenUsage(promptTokens: 1, completionTokens: 2);
       final turns = [
-        domain.Message(role: .assistant, content: 'Hi', usage: usage),
+        domain.Message(
+          role: .assistant,
+          content: 'Hi',
+          usage: usage,
+          totalUsage: usage,
+        ),
         domain.Message(
           role: .assistant,
           content: '',
           usage: usage,
+          totalUsage: usage,
           toolCalls: [domain.ToolCall(name: 'ping', arguments: '{}')],
         ),
       ];
@@ -52,6 +58,7 @@ void main() {
         final json = mapper.toApiMessage(turn).toJson();
 
         expect(json.containsKey('usage'), isFalse);
+        expect(json.containsKey('totalUsage'), isFalse);
         expect(json.keys, everyElement(isNot(contains('token'))));
       }
     });

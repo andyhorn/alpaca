@@ -79,6 +79,42 @@ void main() {
       expect(status.tokenTotals, (prompt: 30, completion: 3));
     });
 
+    test('totals count every request of a reply but Context uses the last', () {
+      final status = ConversationStatus.fromMessages([
+        Message(role: Role.user, content: 'Go'),
+        Message(
+          role: Role.assistant,
+          content: 'Done',
+          usage: const TokenUsage(promptTokens: 20, completionTokens: 2),
+          totalUsage: const TokenUsage(promptTokens: 30, completionTokens: 3),
+        ),
+        Message(role: Role.user, content: 'Again'),
+        Message(
+          role: Role.assistant,
+          content: 'Ok',
+          usage: const TokenUsage(promptTokens: 5, completionTokens: 1),
+        ),
+      ]);
+
+      expect(status.tokenTotals, (prompt: 35, completion: 4));
+      expect(status.lastAssistantUsage?.promptTokens, 5);
+    });
+
+    test('uses totalUsage alone for the last reply Context', () {
+      final status = ConversationStatus.fromMessages([
+        Message(
+          role: Role.assistant,
+          content: 'Done',
+          usage: const TokenUsage(promptTokens: 20, completionTokens: 2),
+          totalUsage: const TokenUsage(promptTokens: 30, completionTokens: 3),
+        ),
+      ]);
+
+      expect(status.lastAssistantUsage?.promptTokens, 20);
+      expect(status.lastAssistantUsage?.completionTokens, 2);
+      expect(status.tokenTotals, (prompt: 30, completion: 3));
+    });
+
     test('has no last usage when only an earlier reply reported it', () {
       final status = ConversationStatus.fromMessages([
         Message(

@@ -156,6 +156,38 @@ void main() {
 
       expect(message.content, equals('Stored before usage existed'));
       expect(message.usage, isNull);
+      expect(message.totalUsage, isNull);
+    });
+
+    test('round-trips totalUsage through JSON', () {
+      final message = Message(
+        role: Role.assistant,
+        content: 'Hi',
+        usage: const TokenUsage(promptTokens: 10, completionTokens: 20),
+        totalUsage: const TokenUsage(promptTokens: 30, completionTokens: 45),
+      );
+
+      final restored = Message.fromJson(
+        jsonDecode(jsonEncode(message.toJson())) as Map<String, dynamic>,
+      );
+
+      expect(restored.usage?.promptTokens, equals(10));
+      expect(restored.totalUsage?.promptTokens, equals(30));
+      expect(restored.totalUsage?.completionTokens, equals(45));
+    });
+
+    test('copyWith sets and clears totalUsage', () {
+      final message = Message(role: Role.assistant, content: 'Hi');
+
+      final withTotal = message.copyWith(
+        totalUsage: const Value(TokenUsage(promptTokens: 3)),
+      );
+      final cleared = withTotal.copyWith(totalUsage: const Value(null));
+      final untouched = withTotal.copyWith(content: 'Changed');
+
+      expect(withTotal.totalUsage?.promptTokens, equals(3));
+      expect(cleared.totalUsage, isNull);
+      expect(untouched.totalUsage?.promptTokens, equals(3));
     });
 
     test('copyWith sets and clears usage', () {

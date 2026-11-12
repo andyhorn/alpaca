@@ -32,6 +32,11 @@ class ChatUpdate {
   /// [ChatUpdateType.complete] and the server reports them.
   final domain.TokenUsage? usage;
 
+  /// The usage summed over every request made for this reply, when
+  /// [type] is [ChatUpdateType.complete]. Null when there was only one
+  /// request, in which case [usage] is the total.
+  final domain.TokenUsage? totalUsage;
+
   const ChatUpdate({
     required this.type,
     this.content,
@@ -45,6 +50,7 @@ class ChatUpdate {
     this.toolCallId,
     this.toolSuccess,
     this.usage,
+    this.totalUsage,
   });
 
   bool get isError => type == ChatUpdateType.error;
