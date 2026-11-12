@@ -763,6 +763,31 @@ void main() {
       expect(saved[1].totalUsage?.completionTokens, 9);
     });
 
+    test('keeps a total when only earlier requests reported usage', () async {
+      repository.completeTotalUsage = totalUsage;
+      await start();
+
+      bloc.add(const ChatMessageSubmitted('Hi'));
+      await bloc.stream.firstWhere(
+        (state) => state.messages.length == 2 && !state.isSending,
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      final reply = bloc.state.messages.last;
+      expect(reply.usage, isNull);
+      expect(reply.totalUsage?.promptTokens, 30);
+      expect(
+        repository
+            .storedSessions
+            .single
+            .messages
+            .last
+            .totalUsage
+            ?.completionTokens,
+        9,
+      );
+    });
+
     test('leaves usage unset when the server reports none', () async {
       await start();
 

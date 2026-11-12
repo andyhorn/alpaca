@@ -57,7 +57,6 @@ class SendMessage {
     var history = List<Message>.of(request.history);
     var message = request.message;
     TokenUsage? total;
-    var usageRounds = 0;
 
     for (var round = 1; round <= maxToolRounds; round++) {
       final turnContent = StringBuffer();
@@ -79,10 +78,7 @@ class SendMessage {
           // The stream ended; whether this turn is over is decided below from
           // the tool calls the model issued.
           usage = update.usage;
-          if (usage != null) {
-            total = _sum(total, usage);
-            usageRounds++;
-          }
+          if (usage != null) total = _sum(total, usage);
           continue;
         }
         if (update.type == ChatUpdateType.tool && update.toolName != null) {
@@ -106,7 +102,8 @@ class SendMessage {
           type: ChatUpdateType.complete,
           done: true,
           usage: usage,
-          totalUsage: usageRounds > 1 ? total : null,
+          // A round that reported nothing must not hide the rounds that did.
+          totalUsage: round > 1 ? total : null,
         );
         return;
       }

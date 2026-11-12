@@ -34,7 +34,9 @@ class ChatUpdate {
 
   /// The usage summed over every request made for this reply, when
   /// [type] is [ChatUpdateType.complete]. Null when there was only one
-  /// request, in which case [usage] is the total.
+  /// request (then [usage] is the total) or when no request reported usage.
+  /// It can be set while [usage] is null, when only earlier requests
+  /// reported.
   final domain.TokenUsage? totalUsage;
 
   const ChatUpdate({

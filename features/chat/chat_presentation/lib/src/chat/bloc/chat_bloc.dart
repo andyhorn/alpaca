@@ -401,7 +401,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   /// The transcript with [usage] and [totalUsage] set on the last assistant
   /// message; tool messages may follow it.
   List<Message> _withUsage(TokenUsage? usage, TokenUsage? totalUsage) {
-    if (usage == null) return state.messages;
+    if (usage == null && totalUsage == null) return state.messages;
     final messages = List<Message>.of(state.messages);
     final index = messages.lastIndexWhere((m) => m.role == Role.assistant);
     if (index == -1) return state.messages;

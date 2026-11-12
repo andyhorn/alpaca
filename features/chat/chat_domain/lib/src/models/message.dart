@@ -119,8 +119,8 @@ class Message {
   final TokenUsage? usage;
 
   /// The tokens summed over every request made for this reply, when a tool
-  /// loop made more than one. Null when there was a single request, in which
-  /// case [usage] is the total.
+  /// loop made more than one. Null when there was a single request (then
+  /// [usage] is the total) or when no request reported usage.
   final TokenUsage? totalUsage;
 
   Message({
