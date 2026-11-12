@@ -146,7 +146,10 @@ class UsageDto {
 
   Map<String, dynamic> toJson() => _$UsageDtoToJson(this);
 
+  /// Tokens in the prompt; null when the server leaves it out.
   final int? promptTokens;
+
+  /// Tokens generated; null when the server leaves it out.
   final int? completionTokens;
 }
 

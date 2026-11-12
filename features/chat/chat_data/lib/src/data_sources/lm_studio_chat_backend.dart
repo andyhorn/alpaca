@@ -62,7 +62,9 @@ class LmStudioChatBackend implements ChatBackend {
           servedBy: _servedBy(event.model),
         );
       }
-      if (event.usage case final reported?) {
+      if (event.usage case final reported?
+          when reported.promptTokens != null ||
+              reported.completionTokens != null) {
         usage = domain.TokenUsage(
           promptTokens: reported.promptTokens,
           completionTokens: reported.completionTokens,

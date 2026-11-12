@@ -34,6 +34,11 @@ const slashCommands = <SlashCommand>[
     action: SlashCommandAction.newChat,
   ),
   ActionCommand(
+    name: 'status',
+    description: 'Show conversation details',
+    action: SlashCommandAction.status,
+  ),
+  ActionCommand(
     name: 'clear',
     description: 'Clear this conversation',
     action: SlashCommandAction.clear,
@@ -65,6 +70,7 @@ bool _isAvailable(SlashCommand command, SlashCommandContext context) {
     TemplateCommand() => true,
     ArgumentCommand() => context.canRename,
     ActionCommand(action: SlashCommandAction.newChat) => context.canNewChat,
+    ActionCommand(action: SlashCommandAction.status) => context.canStatus,
     ActionCommand(action: SlashCommandAction.clear) => context.canClear,
   };
 }

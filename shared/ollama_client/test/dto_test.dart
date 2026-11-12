@@ -290,6 +290,70 @@ void main() {
       expect(restored.message?.content, 'Hello');
       expect(restored.doneReason, 'stop');
     });
+
+    test('reads prompt and completion counts from a done chunk', () {
+      final dto = ChatChunkDto.fromJson({
+        'model': 'llama3',
+        'done': true,
+        'prompt_eval_count': 26,
+        'eval_count': 298,
+      });
+
+      expect(dto.promptEvalCount, 26);
+      expect(dto.evalCount, 298);
+    });
+
+    test('reads a done chunk with only the prompt count', () {
+      final dto = ChatChunkDto.fromJson({
+        'model': 'llama3',
+        'done': true,
+        'prompt_eval_count': 26,
+      });
+
+      expect(dto.promptEvalCount, 26);
+      expect(dto.evalCount, isNull);
+    });
+
+    test('reads a done chunk with only the completion count', () {
+      final dto = ChatChunkDto.fromJson({
+        'model': 'llama3',
+        'done': true,
+        'eval_count': 298,
+      });
+
+      expect(dto.promptEvalCount, isNull);
+      expect(dto.evalCount, 298);
+    });
+
+    test('leaves both counts null when the chunk reports neither', () {
+      final dto = ChatChunkDto.fromJson({'model': 'llama3', 'done': true});
+
+      expect(dto.promptEvalCount, isNull);
+      expect(dto.evalCount, isNull);
+    });
+  });
+
+  group('RunningModelDto', () {
+    test('reads the context length', () {
+      final dto = RunningModelDto.fromJson({
+        'name': 'llama3:latest',
+        'model': 'llama3:latest',
+        'context_length': 4096,
+      });
+
+      expect(dto.name, 'llama3:latest');
+      expect(dto.model, 'llama3:latest');
+      expect(dto.contextLength, 4096);
+    });
+
+    test('leaves the context length null when absent', () {
+      final dto = RunningModelDto.fromJson({
+        'name': 'llama3:latest',
+        'model': 'llama3:latest',
+      });
+
+      expect(dto.contextLength, isNull);
+    });
   });
 
   group('ModelDetailsDto', () {

@@ -17,6 +17,7 @@ abstract interface class ChatBackend {
   });
 
   /// The context window, in tokens, that the server has loaded for
-  /// [modelName], or null when the model is unknown or not loaded.
+  /// [modelName], or null when the model is unknown or not loaded. Transport
+  /// failures throw.
   Future<int?> contextLength(String modelName);
 }

@@ -86,12 +86,16 @@ class ToolResult {
 /// the server left it out.
 @JsonSerializable()
 class TokenUsage {
+  /// Tokens in the prompt the server processed; null when not reported.
   final int? promptTokens;
+
+  /// Tokens the model generated; null when not reported.
   final int? completionTokens;
 
   const TokenUsage({this.promptTokens, this.completionTokens});
 
-  factory TokenUsage.fromJson(Map<String, dynamic> json) => _$TokenUsageFromJson(json);
+  factory TokenUsage.fromJson(Map<String, dynamic> json) =>
+      _$TokenUsageFromJson(json);
   Map<String, dynamic> toJson() => _$TokenUsageToJson(this);
 }
 

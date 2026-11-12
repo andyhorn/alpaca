@@ -39,6 +39,9 @@ enum SlashCommandAction {
   /// Open a fresh conversation.
   newChat,
 
+  /// Show the conversation's details.
+  status,
+
   /// Empty the current conversation.
   clear,
 }
@@ -62,6 +65,7 @@ class SlashCommandContext {
     this.canNewChat = false,
     this.canClear = false,
     this.canRename = false,
+    this.canStatus = false,
   });
 
   /// Whether `/new` is offered.
@@ -73,13 +77,17 @@ class SlashCommandContext {
   /// Whether `/rename` is offered and `/rename <title>` renames on submit.
   final bool canRename;
 
+  /// Whether `/status` is offered.
+  final bool canStatus;
+
   @override
   bool operator ==(Object other) =>
       other is SlashCommandContext &&
       other.canNewChat == canNewChat &&
       other.canClear == canClear &&
-      other.canRename == canRename;
+      other.canRename == canRename &&
+      other.canStatus == canStatus;
 
   @override
-  int get hashCode => Object.hash(canNewChat, canClear, canRename);
+  int get hashCode => Object.hash(canNewChat, canClear, canRename, canStatus);
 }

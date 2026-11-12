@@ -88,7 +88,8 @@ abstract interface class ChatRepository {
   Future<void> clearChatHistory();
 
   /// The context window, in tokens, that the server has loaded for
-  /// [modelName]; null when the model is unknown or not loaded.
+  /// [modelName]; null when the model is unknown or not loaded. Transport
+  /// failures throw.
   Future<int?> contextLength(String modelName);
 
   Future<void> selectModel(String modelName);

@@ -8,6 +8,7 @@ class _FakeOllamaClient extends OllamaClient {
 
   List<OllamaModelDto> models = [];
   List<RunningModelDto> running = [];
+  Object? psError;
   List<ChatChunkDto> chunks = [];
   List<ChatMessageDto>? lastMessages;
   List<ToolDto>? lastTools;
@@ -17,7 +18,10 @@ class _FakeOllamaClient extends OllamaClient {
   Future<List<OllamaModelDto>> listModels() async => models;
 
   @override
-  Future<List<RunningModelDto>> ps() async => running;
+  Future<List<RunningModelDto>> ps() async {
+    if (psError case final error?) throw error;
+    return running;
+  }
 
   @override
   Stream<ChatChunkDto> chat({
@@ -435,6 +439,12 @@ void main() {
       ];
 
       expect(await backend.contextLength('llama3:latest'), isNull);
+    });
+
+    test('throws when listing running models fails', () async {
+      client.psError = Exception('offline');
+
+      expect(backend.contextLength('llama3:latest'), throwsException);
     });
 
     test('is null when nothing is loaded', () async {

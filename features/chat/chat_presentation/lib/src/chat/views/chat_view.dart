@@ -8,13 +8,18 @@ import '../bloc/chat.dart';
 import '../commands/commands.dart';
 import 'chat_input.dart';
 import 'message_bubble.dart';
+import 'status_dialog.dart';
 
 /// The chat screen: conversation history, model picker, and composer.
 class ChatView extends StatelessWidget {
-  const ChatView({super.key, this.onNewChat});
+  const ChatView({super.key, this.onNewChat, this.getContextLength});
 
   /// Opens a fresh conversation; when null the new-chat action is hidden.
   final VoidCallback? onNewChat;
+
+  /// Reads the context window a model has loaded on the server, for the
+  /// status dialog; when null the window reads as unknown.
+  final GetContextLength? getContextLength;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +71,7 @@ class ChatView extends StatelessWidget {
                     canNewChat: onNewChat != null,
                     canClear: state.canClear,
                     canRename: state.canRename,
+                    canStatus: state.canStatus,
                   ),
                   onSubmitted: (text) {
                     ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -79,6 +85,8 @@ class ChatView extends StatelessWidget {
                     switch (command.action) {
                       case SlashCommandAction.newChat:
                         onNewChat?.call();
+                      case SlashCommandAction.status:
+                        _showStatus(context, state);
                       case SlashCommandAction.clear:
                         bloc.add(const ChatCleared());
                     }
@@ -89,6 +97,21 @@ class ChatView extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+
+  void _showStatus(BuildContext context, ChatState state) {
+    final model = state.selectedModel;
+    final getContextLength = this.getContextLength;
+    Future<int?> loadContextLength() async {
+      if (model == null || getContextLength == null) return null;
+      return getContextLength(model);
+    }
+
+    showDialog<void>(
+      context: context,
+      builder: (_) =>
+          StatusDialog(state: state, loadContextLength: loadContextLength),
     );
   }
 

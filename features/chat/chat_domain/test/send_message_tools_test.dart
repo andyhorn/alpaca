@@ -200,9 +200,9 @@ void main() {
         ],
       ]);
 
-      final updates = await SendMessage(
-        repository,
-      ).call(request(tools: [tool])).toList();
+      final updates = await SendMessage(repository)
+          .call(request(tools: [tool]))
+          .toList();
 
       final completes = updates.where((update) => update.isComplete).toList();
       expect(completes, hasLength(1));
@@ -221,9 +221,9 @@ void main() {
         ],
       ]);
 
-      final updates = await SendMessage(
-        repository,
-      ).call(request(tools: [tool])).toList();
+      final updates = await SendMessage(repository)
+          .call(request(tools: [tool]))
+          .toList();
 
       expect(updates.last.isComplete, isTrue);
       expect(updates.last.usage, isNull);

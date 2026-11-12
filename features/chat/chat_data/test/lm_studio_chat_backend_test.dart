@@ -8,13 +8,17 @@ class _FakeLmStudioClient extends LmStudioClient {
   _FakeLmStudioClient() : super(Uri.parse('http://localhost:1234'));
 
   List<LmStudioModelDto> models = [];
+  Object? listModelsError;
   List<LmStudioChatEvent> events = [];
   List<ChatMessageDto>? lastMessages;
   List<ToolDto>? lastTools;
   String? lastModel;
 
   @override
-  Future<List<LmStudioModelDto>> listModels() async => models;
+  Future<List<LmStudioModelDto>> listModels() async {
+    if (listModelsError case final error?) throw error;
+    return models;
+  }
 
   @override
   Stream<LmStudioChatEvent> chat({
@@ -134,6 +138,20 @@ void main() {
 
     test('completes with no usage when the server reports none', () async {
       client.events = [const LmStudioChatEvent(content: 'Hi'), _finish];
+
+      final updates = await backend
+          .sendMessage(message: 'Hello', modelName: 'm')
+          .toList();
+
+      expect(updates.last.isComplete, isTrue);
+      expect(updates.last.usage, isNull);
+    });
+
+    test('completes with no usage when the server reports no counts', () async {
+      client.events = [
+        const LmStudioChatEvent(content: 'Hi'),
+        const LmStudioChatEvent(finishReason: 'stop', usage: UsageDto()),
+      ];
 
       final updates = await backend
           .sendMessage(message: 'Hello', modelName: 'm')
@@ -364,6 +382,12 @@ void main() {
       ];
 
       expect(await backend.contextLength('qwen/qwen3.5-9b'), isNull);
+    });
+
+    test('throws when listing models fails', () async {
+      client.listModelsError = Exception('offline');
+
+      expect(backend.contextLength('qwen/qwen3.5-9b'), throwsException);
     });
 
     test('is null when the instance reports no context length', () async {
