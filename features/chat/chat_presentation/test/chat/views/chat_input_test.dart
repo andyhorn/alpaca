@@ -1,4 +1,5 @@
 import 'package:chat_presentation/chat_presentation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -437,7 +438,7 @@ void main() {
       expect(find.text('/new'), findsNothing);
       expect(find.text('/summarize'), findsOneWidget);
     });
-      testWidgets('the Send button selects while the picker is open', (
+    testWidgets('the Send button selects while the picker is open', (
       tester,
     ) async {
       await pumpInput(tester);
@@ -451,9 +452,25 @@ void main() {
       expect(sent, isEmpty);
     });
 
-    testWidgets('numpad Enter selects the highlighted command', (
-      tester,
-    ) async {
+    for (final platform in [TargetPlatform.android, TargetPlatform.macOS]) {
+      testWidgets('a mouse click on Send selects while the picker is open '
+          '(${platform.name})', (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        await pumpInput(tester);
+        await tester.enterText(find.byType(TextField), '/cl');
+        await tester.pump();
+
+        await tester.tap(find.byTooltip('Send'), kind: PointerDeviceKind.mouse);
+        await tester.pump();
+
+        expect(actions.single.action, SlashCommandAction.clear);
+        expect(sent, isEmpty);
+        debugDefaultTargetPlatformOverride = null;
+      });
+    }
+
+    testWidgets('numpad Enter selects the highlighted command', (tester) async {
       await pumpInput(tester);
       await tester.enterText(find.byType(TextField), '/su');
       await tester.pump();

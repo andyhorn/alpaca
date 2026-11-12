@@ -253,17 +253,21 @@ class _ChatInputState extends State<ChatInput> {
               ),
             ),
             const SizedBox(width: 8),
-            IconButton.filled(
-              style: IconButton.styleFrom(
-                foregroundColor: colors.onPrimary,
-                disabledForegroundColor: AppColors.getTextMutedColor(colors.brightness),
-                disabledBackgroundColor: AppColors.getSurfaceVariantColor(
-                  colors.brightness,
+            // Part of the field's tap region, so pressing Send does not
+            // unfocus the field and close the picker before the tap lands.
+            TextFieldTapRegion(
+              child: IconButton.filled(
+                style: IconButton.styleFrom(
+                  foregroundColor: colors.onPrimary,
+                  disabledForegroundColor: AppColors.getTextMutedColor(colors.brightness),
+                  disabledBackgroundColor: AppColors.getSurfaceVariantColor(
+                    colors.brightness,
+                  ),
                 ),
+                onPressed: widget.enabled ? _send : null,
+                tooltip: 'Send',
+                icon: const Icon(Icons.send),
               ),
-              onPressed: widget.enabled ? _send : null,
-              tooltip: 'Send',
-              icon: const Icon(Icons.send),
             ),
           ],
         ),

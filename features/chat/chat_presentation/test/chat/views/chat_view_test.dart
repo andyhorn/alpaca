@@ -380,7 +380,7 @@ void main() {
       gate.complete();
       await tester.pumpAndSettle();
     });
-      testWidgets('/clear is not offered on an empty chat', (tester) async {
+    testWidgets('/clear is not offered on an empty chat', (tester) async {
       await pumpChat(tester);
 
       await tester.enterText(find.byType(TextField), '/');
@@ -407,30 +407,27 @@ void main() {
     });
 
     for (final accessibleNavigation in [false, true]) {
-      testWidgets(
-        'leaving the chat hides the snackbar '
-        '(accessibleNavigation: $accessibleNavigation)',
-        (tester) async {
-          tester.platformDispatcher.accessibilityFeaturesTestValue =
-              FakeAccessibilityFeatures(
-                accessibleNavigation: accessibleNavigation,
-              );
-          addTearDown(
-            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-          );
-          await pumpStoredChat(tester);
-          await runCommand(tester, '/clear');
-          expect(find.text('Conversation cleared'), findsOneWidget);
+      testWidgets('leaving the chat hides the snackbar '
+          '(accessibleNavigation: $accessibleNavigation)', (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(
+              accessibleNavigation: accessibleNavigation,
+            );
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        await pumpStoredChat(tester);
+        await runCommand(tester, '/clear');
+        expect(find.text('Conversation cleared'), findsOneWidget);
 
-          await tester.pumpWidget(
-            const MaterialApp(home: Scaffold(body: Text('Elsewhere'))),
-          );
-          await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          const MaterialApp(home: Scaffold(body: Text('Elsewhere'))),
+        );
+        await tester.pumpAndSettle();
 
-          expect(find.text('Elsewhere'), findsOneWidget);
-          expect(find.text('Conversation cleared'), findsNothing);
-        },
-      );
+        expect(find.text('Elsewhere'), findsOneWidget);
+        expect(find.text('Conversation cleared'), findsNothing);
+      });
     }
   });
 }
