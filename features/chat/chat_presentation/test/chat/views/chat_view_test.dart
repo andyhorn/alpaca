@@ -120,6 +120,51 @@ void main() {
     },
   );
 
+  testWidgets('shows a tool call and its result in one bubble', (
+    tester,
+  ) async {
+    final session = ChatSession(
+      id: 'session-1',
+      model: 'llama3',
+      title: 'Tools',
+      messages: [
+        Message(role: Role.user, content: 'What time is it?'),
+        Message(
+          role: Role.assistant,
+          content: '',
+          toolCalls: [
+            ToolCall(id: 'c1', name: 'current_datetime', arguments: '{}'),
+          ],
+        ),
+        Message(
+          role: Role.tool,
+          content: '2026-11-11T22:57:00Z',
+          toolResults: [
+            const ToolResult(
+              toolCallId: 'c1',
+              content: '2026-11-11T22:57:00Z',
+            ),
+          ],
+        ),
+      ],
+      createdAt: DateTime.utc(2026, 1, 1),
+    );
+    final fake = FakeChatRepository(
+      models: [testModel('llama3')],
+      storedModel: 'llama3',
+    )..storedSessions = [session];
+    await pumpChat(tester, repository: fake, sessionId: 'session-1');
+
+    expect(find.text('Tool'), findsNothing);
+    expect(find.text('current_datetime'), findsOneWidget);
+    expect(find.text('2026-11-11T22:57:00Z'), findsNothing);
+
+    await tester.tap(find.text('current_datetime'));
+    await tester.pump();
+
+    expect(find.text('2026-11-11T22:57:00Z'), findsOneWidget);
+  });
+
   testWidgets('sends a message and renders the streamed reply', (tester) async {
     final fake = await pumpChat(tester);
 

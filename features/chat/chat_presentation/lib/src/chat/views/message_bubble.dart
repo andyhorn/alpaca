@@ -12,14 +12,14 @@ class MessageBubble extends StatelessWidget {
     super.key,
     required this.message,
     this.isStreaming = false,
-    this.toolName,
+    this.toolResults = const {},
   });
 
   final Message message;
 
-  /// Name of the tool that produced [message], shown as the trigger of a
-  /// tool message's collapsible body. Falls back to a generic label.
-  final String? toolName;
+  /// Results of this message's tool calls, keyed by tool call id. A call with
+  /// a result renders as a collapsible section under the tool's name.
+  final Map<String, String> toolResults;
 
   /// Whether this bubble belongs to a response that is still arriving.
   final bool isStreaming;
@@ -68,15 +68,22 @@ class MessageBubble extends StatelessWidget {
               ),
             if (message.toolCalls case final calls? when calls.isNotEmpty)
               for (final call in calls)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Text(
-                    '🛠 ${call.name}',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: foreground,
+                if (toolResults[call.id] case final result?)
+                  _CollapsibleSection(
+                    icon: Icons.build_outlined,
+                    label: call.name,
+                    text: result,
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Text(
+                      '🛠 ${call.name}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: foreground,
+                      ),
                     ),
                   ),
-                ),
             if (message.content.isEmpty && isStreaming)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 4),
@@ -88,7 +95,7 @@ class MessageBubble extends StatelessWidget {
             else if (message.role == Role.tool)
               _CollapsibleSection(
                 icon: Icons.build_outlined,
-                label: toolName ?? 'Tool result',
+                label: 'Tool result',
                 text: message.content,
               )
             else if (message.content.isNotEmpty ||

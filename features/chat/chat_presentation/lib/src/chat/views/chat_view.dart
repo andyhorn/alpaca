@@ -88,17 +88,17 @@ class ChatView extends StatelessWidget {
       );
     }
 
-    final messages = state.messages;
+    final transcript = _Transcript(state.messages);
+    final messages = transcript.visible;
     return ListView.builder(
       reverse: true,
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
       itemCount: messages.length,
       itemBuilder: (context, index) {
-        final position = messages.length - 1 - index;
-        final message = messages[position];
+        final message = messages[messages.length - 1 - index];
         return MessageBubble(
           message: message,
-          toolName: _toolNameFor(message, messages.take(position)),
+          toolResults: transcript.resultsFor(message),
           isStreaming:
               state.isSending && index == 0 && message.role == Role.assistant,
         );
@@ -107,11 +107,34 @@ class ChatView extends StatelessWidget {
   }
 }
 
-String? _toolNameFor(Message message, Iterable<Message> earlier) {
-  if (message.role != Role.tool) return null;
-  final callId = message.toolResults?.firstOrNull?.toolCallId;
-  final calls = earlier.expand((m) => m.toolCalls ?? const <ToolCall>[]);
-  return calls.where((call) => call.id == callId).firstOrNull?.name;
+/// Pairs each tool call with its result so a call and its output render in
+/// one bubble; tool messages answering a known call are not shown on their own.
+class _Transcript {
+  _Transcript(List<Message> messages) {
+    final callIds = {
+      for (final message in messages)
+        for (final call in message.toolCalls ?? const <ToolCall>[]) call.id,
+    };
+    for (final message in messages) {
+      final results = message.role == Role.tool
+          ? message.toolResults ?? const <ToolResult>[]
+          : const <ToolResult>[];
+      final answered = results.where((r) => callIds.contains(r.toolCallId));
+      for (final result in answered) {
+        _results[result.toolCallId] = result.content;
+      }
+      final isPaired = results.isNotEmpty && answered.length == results.length;
+      if (!isPaired) visible.add(message);
+    }
+  }
+
+  final visible = <Message>[];
+  final _results = <String, String>{};
+
+  Map<String, String> resultsFor(Message message) => {
+    for (final call in message.toolCalls ?? const <ToolCall>[])
+      if (_results[call.id] case final result?) call.id: result,
+  };
 }
 
 class _FallbackBanner extends StatelessWidget {

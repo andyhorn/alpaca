@@ -119,4 +119,67 @@ void main() {
       expect(find.text('A bold word', findRichText: true), findsOneWidget);
     });
   });
+
+  group('tool calls', () {
+    final call = ToolCall(id: 'c1', name: 'calculator', arguments: '{}');
+
+    Future<void> pumpAssistant(
+      WidgetTester tester, {
+      Map<String, String> toolResults = const {},
+    }) {
+      return tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: MessageBubble(
+              toolResults: toolResults,
+              message: Message(
+                role: Role.assistant,
+                content: '',
+                toolCalls: [call],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    testWidgets('collapses the result under the tool name', (tester) async {
+      await pumpAssistant(tester, toolResults: {'c1': 'result body'});
+
+      expect(find.text('calculator'), findsOneWidget);
+      expect(find.text('result body'), findsNothing);
+
+      await tester.tap(find.text('calculator'));
+      await tester.pump();
+
+      expect(find.text('result body'), findsOneWidget);
+    });
+
+    testWidgets('shows a plain line while the call has no result', (
+      tester,
+    ) async {
+      await pumpAssistant(tester);
+
+      expect(find.text('🛠 calculator'), findsOneWidget);
+    });
+
+    testWidgets('an unpaired tool message collapses under a generic label', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: MessageBubble(
+              message: Message(role: Role.tool, content: 'result body'),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Tool result'), findsOneWidget);
+      expect(find.text('result body'), findsNothing);
+    });
+  });
 }
