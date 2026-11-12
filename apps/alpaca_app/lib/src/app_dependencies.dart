@@ -76,6 +76,7 @@ class AppDependencies {
         CurrentDatetimeTool(),
         const CalculatorTool(),
         const UnitConvertTool(),
+        ?_webSearchTool(prefs, httpClient),
       ],
     );
   }
@@ -85,10 +86,45 @@ class AppDependencies {
 /// `http://localhost:8787/?url={url}` (web only; see `scripts/cors_proxy.dart`).
 const String webFetchProxyKey = 'web_fetch_proxy';
 
+/// The [SharedPreferences] key for the selected web_search provider:
+/// [webSearchProviderExa] or [webSearchProviderBrave]. Absent means off.
+const String webSearchProviderKey = 'web_search_provider';
+
+/// The [webSearchProviderKey] value that selects Exa.
+const String webSearchProviderExa = 'exa';
+
+/// The [webSearchProviderKey] value that selects Brave.
+const String webSearchProviderBrave = 'brave';
+
+/// The [SharedPreferences] key for the user's Exa API key.
+const String webSearchExaKeyKey = 'web_search_exa_key';
+
+/// The [SharedPreferences] key for the user's Brave Search API key.
+const String webSearchBraveKeyKey = 'web_search_brave_key';
+
 /// Advice shown on web when LM Studio cannot be reached, because the browser
 /// needs the server's CORS setting on.
 const String lmStudioCorsHint =
     'Turn on Enable CORS in LM Studio, then check the address.';
+
+// Browser CORS for the search APIs is unverified, so web builds skip the tool.
+WebSearchTool? _webSearchTool(
+  SharedPreferences prefs,
+  http.Client? httpClient,
+) {
+  if (kIsWeb) return null;
+  final providerName = prefs.getString(webSearchProviderKey);
+  final apiKey = switch (providerName) {
+    webSearchProviderExa => prefs.getString(webSearchExaKeyKey),
+    webSearchProviderBrave => prefs.getString(webSearchBraveKeyKey),
+    _ => null,
+  }?.trim();
+  if (apiKey == null || apiKey.isEmpty) return null;
+  final SearchProvider provider = providerName == webSearchProviderExa
+      ? ExaSearchProvider(apiKey: apiKey, client: httpClient)
+      : BraveSearchProvider(apiKey: apiKey, client: httpClient);
+  return WebSearchTool(provider);
+}
 
 (ChatBackend, ModelRepository) _ollamaBackend(
   Uri baseUrl,

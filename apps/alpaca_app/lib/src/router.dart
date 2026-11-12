@@ -12,6 +12,7 @@ import 'app_dependencies.dart';
 import 'system_prompt_resolver.dart';
 import 'views/home_view.dart';
 import 'views/web_proxy_editor.dart';
+import 'views/web_search_editor.dart';
 
 /// Builds the app's [GoRouter] once, from [deps].
 ///
@@ -144,9 +145,11 @@ class _ServersRoute extends StatelessWidget {
           repository: value.serverRepository,
           serverId: serverId,
         ),
-        // S11: the web-fetch proxy setting rides along in a footer slot, web
-        // only.
-        footer: kIsWeb ? WebProxyEditor(onSaved: onDependenciesChanged) : null,
+        // S11: app-level settings ride along in a footer slot: the web-fetch
+        // proxy on web, web-search keys elsewhere.
+        footer: kIsWeb
+            ? WebProxyEditor(onSaved: onDependenciesChanged)
+            : WebSearchEditor(onSaved: onDependenciesChanged),
       ),
     );
   }

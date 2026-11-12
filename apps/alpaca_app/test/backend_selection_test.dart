@@ -104,4 +104,85 @@ void main() {
       );
     });
   });
+
+  group('AppDependencies.create web_search', () {
+    Future<List<String>> toolNames(Map<String, Object> prefs) async {
+      SharedPreferences.setMockInitialValues(prefs);
+      final deps = await AppDependencies.create(
+        httpClient: MockClient((_) async => http.Response('{}', 200)),
+      );
+      return [for (final tool in deps.chatTools) tool.name];
+    }
+
+    test('is absent without a provider', () async {
+      expect(
+        await toolNames({webSearchExaKeyKey: 'k'}),
+        isNot(contains('web_search')),
+      );
+    });
+
+    test('is absent when the selected provider has no key', () async {
+      expect(
+        await toolNames({
+          webSearchProviderKey: webSearchProviderExa,
+          webSearchBraveKeyKey: 'k',
+        }),
+        isNot(contains('web_search')),
+      );
+      expect(
+        await toolNames({
+          webSearchProviderKey: webSearchProviderBrave,
+          webSearchBraveKeyKey: '   ',
+        }),
+        isNot(contains('web_search')),
+      );
+    });
+
+    test('is absent for an unknown provider', () async {
+      expect(
+        await toolNames({
+          webSearchProviderKey: 'bing',
+          webSearchExaKeyKey: 'k',
+        }),
+        isNot(contains('web_search')),
+      );
+    });
+
+    test('is present with a provider and its key', () async {
+      expect(
+        await toolNames({
+          webSearchProviderKey: webSearchProviderExa,
+          webSearchExaKeyKey: 'k',
+        }),
+        contains('web_search'),
+      );
+      expect(
+        await toolNames({
+          webSearchProviderKey: webSearchProviderBrave,
+          webSearchBraveKeyKey: 'k',
+        }),
+        contains('web_search'),
+      );
+    });
+
+    test('uses the injected client with the selected provider', () async {
+      SharedPreferences.setMockInitialValues({
+        webSearchProviderKey: webSearchProviderBrave,
+        webSearchBraveKeyKey: 'k',
+      });
+      final hosts = <String>[];
+      final deps = await AppDependencies.create(
+        httpClient: MockClient((request) async {
+          hosts.add(request.url.host);
+          return http.Response('{}', 200);
+        }),
+      );
+      final tool = deps.chatTools.firstWhere((t) => t.name == 'web_search');
+
+      final result = await tool.execute({'query': 'q'});
+
+      expect(result.success, isTrue);
+      expect(hosts, ['api.search.brave.com']);
+    });
+  });
 }
