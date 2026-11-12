@@ -12,9 +12,14 @@ class MessageBubble extends StatelessWidget {
     super.key,
     required this.message,
     this.isStreaming = false,
+    this.toolName,
   });
 
   final Message message;
+
+  /// Name of the tool that produced [message], shown as the trigger of a
+  /// tool message's collapsible body. Falls back to a generic label.
+  final String? toolName;
 
   /// Whether this bubble belongs to a response that is still arriving.
   final bool isStreaming;
@@ -55,7 +60,12 @@ class MessageBubble extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             if (message.thinking case final thinking? when thinking.isNotEmpty)
-              _ThinkingSection(text: thinking),
+              _CollapsibleSection(
+                icon: Icons.psychology_outlined,
+                label: 'Thought process',
+                text: thinking,
+                italic: true,
+              ),
             if (message.toolCalls case final calls? when calls.isNotEmpty)
               for (final call in calls)
                 Padding(
@@ -74,6 +84,12 @@ class MessageBubble extends StatelessWidget {
                   dimension: 14,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),
+              )
+            else if (message.role == Role.tool)
+              _CollapsibleSection(
+                icon: Icons.build_outlined,
+                label: toolName ?? 'Tool result',
+                text: message.content,
               )
             else if (message.content.isNotEmpty ||
                 message.role != Role.assistant)
@@ -121,18 +137,25 @@ class _MessageText extends StatelessWidget {
   }
 }
 
-/// Collapsible rendering of a model's reasoning trace, collapsed until the
-/// user opens it.
-class _ThinkingSection extends StatefulWidget {
-  const _ThinkingSection({required this.text});
+/// A labelled body of text that stays collapsed until the user opens it.
+class _CollapsibleSection extends StatefulWidget {
+  const _CollapsibleSection({
+    required this.icon,
+    required this.label,
+    required this.text,
+    this.italic = false,
+  });
 
+  final IconData icon;
+  final String label;
   final String text;
+  final bool italic;
 
   @override
-  State<_ThinkingSection> createState() => _ThinkingSectionState();
+  State<_CollapsibleSection> createState() => _CollapsibleSectionState();
 }
 
-class _ThinkingSectionState extends State<_ThinkingSection> {
+class _CollapsibleSectionState extends State<_CollapsibleSection> {
   bool _expanded = false;
 
   @override
@@ -151,13 +174,13 @@ class _ThinkingSectionState extends State<_ThinkingSection> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  Icons.psychology_outlined,
+                  widget.icon,
                   size: 14,
                   color: colors.onSurfaceVariant,
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  'Thought process',
+                  widget.label,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: colors.onSurfaceVariant,
                   ),
@@ -177,7 +200,7 @@ class _ThinkingSectionState extends State<_ThinkingSection> {
             child: Text(
               widget.text,
               style: theme.textTheme.bodySmall?.copyWith(
-                fontStyle: FontStyle.italic,
+                fontStyle: widget.italic ? FontStyle.italic : null,
                 color: colors.onSurfaceVariant,
               ),
             ),

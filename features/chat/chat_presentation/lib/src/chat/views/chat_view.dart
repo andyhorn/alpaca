@@ -98,12 +98,20 @@ class ChatView extends StatelessWidget {
         final message = messages[position];
         return MessageBubble(
           message: message,
+          toolName: _toolNameFor(message, messages.take(position)),
           isStreaming:
               state.isSending && index == 0 && message.role == Role.assistant,
         );
       },
     );
   }
+}
+
+String? _toolNameFor(Message message, Iterable<Message> earlier) {
+  if (message.role != Role.tool) return null;
+  final callId = message.toolResults?.firstOrNull?.toolCallId;
+  final calls = earlier.expand((m) => m.toolCalls ?? const <ToolCall>[]);
+  return calls.where((call) => call.id == callId).firstOrNull?.name;
 }
 
 class _FallbackBanner extends StatelessWidget {
