@@ -24,6 +24,17 @@ Widget _host(ModelSelector selector) {
   );
 }
 
+double _effectiveOpacity(Finder finder) {
+  var opacity = 1.0;
+  finder.evaluate().first.visitAncestorElements((element) {
+    final widget = element.widget;
+    if (widget is FadeTransition) opacity *= widget.opacity.value;
+    if (widget is Opacity) opacity *= widget.opacity;
+    return true;
+  });
+  return opacity;
+}
+
 void main() {
   testWidgets('renders nothing when the server reported no models', (
     tester,
@@ -74,7 +85,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.tap(find.byType(MenuAnchor));
     await tester.pumpAndSettle();
 
     expect(find.text('8B · Q4_K_M · 5.0 GB'), findsOneWidget);
@@ -91,7 +102,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.tap(find.byType(MenuAnchor));
     await tester.pumpAndSettle();
 
     expect(find.text('500 MB'), findsOneWidget);
@@ -109,7 +120,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.tap(find.byType(MenuAnchor));
     await tester.pumpAndSettle();
     await tester.tap(find.text('mistral').last);
     await tester.pumpAndSettle();
@@ -132,9 +143,31 @@ void main() {
 
     expect(find.text('5.0 GB'), findsNothing);
 
-    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.tap(find.byType(MenuAnchor));
     await tester.pumpAndSettle();
 
     expect(find.text('5.0 GB'), findsOneWidget);
+  });
+
+  testWidgets('shows every option fully opaque on the first frame it opens', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        ModelSelector(
+          models: [_model('llama3'), _model('mistral')],
+          selectedModel: 'llama3',
+          onSelected: (_) {},
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('llama3'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+
+    final mistral = find.text('mistral');
+    expect(mistral, findsOneWidget);
+    expect(_effectiveOpacity(mistral), 1.0);
   });
 }

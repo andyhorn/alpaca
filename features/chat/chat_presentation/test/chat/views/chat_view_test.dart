@@ -180,7 +180,7 @@ void main() {
   testWidgets('switches the model from the app bar', (tester) async {
     final fake = await pumpChat(tester);
 
-    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.tap(find.byType(MenuAnchor));
     await tester.pumpAndSettle();
     await tester.tap(find.text('mistral').last);
     await tester.pumpAndSettle();

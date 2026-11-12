@@ -24,53 +24,32 @@ class ModelSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (models.isEmpty) return const SizedBox.shrink();
-    final theme = Theme.of(context);
     final names = [for (final model in models) model.name];
     final value = names.contains(selectedModel) ? selectedModel : null;
 
     return SizedBox(
       width: 120,
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: value,
-          isExpanded: true,
-          iconSize: 20,
-          iconEnabledColor: AppColors.getTextSecondaryColor(theme.brightness),
-          iconDisabledColor: AppColors.getTextMutedColor(theme.brightness),
-          hint: const Text('Select model', overflow: TextOverflow.ellipsis),
-          borderRadius: BorderRadius.circular(12),
-          selectedItemBuilder: (context) => [
-            for (final name in names)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(name, overflow: TextOverflow.ellipsis),
+      child: MenuAnchor(
+        style: const MenuStyle(
+          minimumSize: WidgetStatePropertyAll(Size(220, 0)),
+        ),
+        menuChildren: [
+          for (final model in models)
+            MenuItemButton(
+              onPressed: () => onSelected(model.name),
+              trailingIcon: model.name == value
+                  ? const Icon(Icons.check, size: 18)
+                  : null,
+              child: _ModelOption(
+                name: model.name,
+                details: _detailsLine(model),
               ),
-          ],
-          items: [
-            for (final model in models)
-              DropdownMenuItem(
-                value: model.name,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(model.name, overflow: TextOverflow.ellipsis),
-                    if (_detailsLine(model) case final details?)
-                      Text(
-                        details,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-          ],
-          onChanged: enabled
-              ? (name) {
-                  if (name != null) onSelected(name);
-                }
+            ),
+        ],
+        builder: (context, controller, _) => _ModelButton(
+          label: value,
+          onPressed: enabled
+              ? () => controller.isOpen ? controller.close() : controller.open()
               : null,
         ),
       ),
@@ -96,5 +75,66 @@ class ModelSelector extends StatelessWidget {
     final gib = bytes / (1024 * 1024 * 1024);
     if (gib >= 1) return '${gib.toStringAsFixed(1)} GB';
     return '${(bytes / (1024 * 1024)).toStringAsFixed(0)} MB';
+  }
+}
+
+class _ModelButton extends StatelessWidget {
+  const _ModelButton({required this.label, required this.onPressed});
+
+  final String? label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final iconColor = onPressed == null
+        ? AppColors.getTextMutedColor(theme.brightness)
+        : AppColors.getTextSecondaryColor(theme.brightness);
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onPressed,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label ?? 'Select model',
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+            Icon(Icons.arrow_drop_down, size: 20, color: iconColor),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ModelOption extends StatelessWidget {
+  const _ModelOption({required this.name, required this.details});
+
+  final String name;
+  final String? details;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(name, overflow: TextOverflow.ellipsis),
+        if (details case final details?)
+          Text(
+            details,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+      ],
+    );
   }
 }
