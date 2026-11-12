@@ -43,6 +43,9 @@ class _ScriptedRepository implements ChatRepository {
 
   @override
   Future<String?> getSelectedModel() async => null;
+
+  @override
+  Future<int?> contextLength(String modelName) async => null;
 }
 
 class _FetchTool implements ChatTool {

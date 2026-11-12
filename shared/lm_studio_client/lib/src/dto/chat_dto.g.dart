@@ -73,6 +73,12 @@ Map<String, dynamic> _$ToolDtoToJson(ToolDto instance) => <String, dynamic>{
   'function': instance.function.toJson(),
 };
 
+StreamOptionsDto _$StreamOptionsDtoFromJson(Map<String, dynamic> json) =>
+    StreamOptionsDto(includeUsage: json['include_usage'] as bool? ?? true);
+
+Map<String, dynamic> _$StreamOptionsDtoToJson(StreamOptionsDto instance) =>
+    <String, dynamic>{'include_usage': instance.includeUsage};
+
 ChatRequestDto _$ChatRequestDtoFromJson(Map<String, dynamic> json) =>
     ChatRequestDto(
       model: json['model'] as String,
@@ -80,6 +86,11 @@ ChatRequestDto _$ChatRequestDtoFromJson(Map<String, dynamic> json) =>
           .map((e) => ChatMessageDto.fromJson(e as Map<String, dynamic>))
           .toList(),
       stream: json['stream'] as bool? ?? true,
+      streamOptions: json['stream_options'] == null
+          ? null
+          : StreamOptionsDto.fromJson(
+              json['stream_options'] as Map<String, dynamic>,
+            ),
       tools: (json['tools'] as List<dynamic>?)
           ?.map((e) => ToolDto.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -90,5 +101,16 @@ Map<String, dynamic> _$ChatRequestDtoToJson(ChatRequestDto instance) =>
       'model': instance.model,
       'messages': instance.messages.map((e) => e.toJson()).toList(),
       'stream': instance.stream,
+      'stream_options': ?instance.streamOptions?.toJson(),
       'tools': ?instance.tools?.map((e) => e.toJson()).toList(),
     };
+
+UsageDto _$UsageDtoFromJson(Map<String, dynamic> json) => UsageDto(
+  promptTokens: (json['prompt_tokens'] as num?)?.toInt(),
+  completionTokens: (json['completion_tokens'] as num?)?.toInt(),
+);
+
+Map<String, dynamic> _$UsageDtoToJson(UsageDto instance) => <String, dynamic>{
+  'prompt_tokens': instance.promptTokens,
+  'completion_tokens': instance.completionTokens,
+};

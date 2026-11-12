@@ -73,6 +73,9 @@ class _FakeChatRepository implements ChatRepository {
 
   @override
   Future<String?> getSelectedModel() async => null;
+
+  @override
+  Future<int?> contextLength(String modelName) async => null;
 }
 
 class _FakeModelRepository implements md.ModelRepository {

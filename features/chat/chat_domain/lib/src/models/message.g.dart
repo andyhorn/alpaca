@@ -31,6 +31,17 @@ Map<String, dynamic> _$ToolResultToJson(ToolResult instance) =>
       'success': instance.success,
     };
 
+TokenUsage _$TokenUsageFromJson(Map<String, dynamic> json) => TokenUsage(
+  promptTokens: (json['promptTokens'] as num?)?.toInt(),
+  completionTokens: (json['completionTokens'] as num?)?.toInt(),
+);
+
+Map<String, dynamic> _$TokenUsageToJson(TokenUsage instance) =>
+    <String, dynamic>{
+      'promptTokens': instance.promptTokens,
+      'completionTokens': instance.completionTokens,
+    };
+
 Message _$MessageFromJson(Map<String, dynamic> json) => Message(
   id: json['id'] as String?,
   role: $enumDecode(_$RoleEnumMap, json['role']),
@@ -45,6 +56,9 @@ Message _$MessageFromJson(Map<String, dynamic> json) => Message(
       ?.map((e) => ToolResult.fromJson(e as Map<String, dynamic>))
       .toList(),
   thinking: json['thinking'] as String?,
+  usage: json['usage'] == null
+      ? null
+      : TokenUsage.fromJson(json['usage'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$MessageToJson(Message instance) => <String, dynamic>{
@@ -55,6 +69,7 @@ Map<String, dynamic> _$MessageToJson(Message instance) => <String, dynamic>{
   'toolCalls': instance.toolCalls?.map((e) => e.toJson()).toList(),
   'toolResults': instance.toolResults?.map((e) => e.toJson()).toList(),
   'thinking': instance.thinking,
+  'usage': instance.usage?.toJson(),
 };
 
 const _$RoleEnumMap = {

@@ -144,6 +144,35 @@ void main() {
       expect(json.containsKey('tools'), isFalse);
     });
 
+    test('serializes stream_options', () {
+      const request = ChatRequestDto(
+        model: 'm',
+        messages: [],
+        streamOptions: StreamOptionsDto(),
+      );
+
+      final json = jsonDecode(jsonEncode(request.toJson())) as Map;
+
+      expect(json['stream_options'], {'include_usage': true});
+    });
+
+    test('omits stream_options when none is set', () {
+      const request = ChatRequestDto(model: 'm', messages: []);
+
+      expect(request.toJson().containsKey('stream_options'), isFalse);
+    });
+
+    test('parses usage tokens', () {
+      final usage = UsageDto.fromJson({
+        'prompt_tokens': 24,
+        'completion_tokens': 119,
+        'total_tokens': 143,
+      });
+
+      expect(usage.promptTokens, 24);
+      expect(usage.completionTokens, 119);
+    });
+
     test('serializes tool definitions', () {
       const request = ChatRequestDto(
         model: 'm',

@@ -43,6 +43,9 @@ class FakeChatRepository implements ChatRepository {
   Object? listError;
   Object? sendError;
 
+  /// The value [contextLength] returns for every model.
+  int? contextLengthResult;
+
   /// Tool updates yielded after [chunks], mimicking what the real tool loop
   /// emits between the streamed text and the final complete marker.
   List<ChatUpdate> toolUpdates = const [];
@@ -193,6 +196,9 @@ class FakeChatRepository implements ChatRepository {
 
   @override
   Future<String?> getSelectedModel() async => storedModel;
+
+  @override
+  Future<int?> contextLength(String modelName) async => contextLengthResult;
 }
 
 /// A single `sendMessage` call recorded by [FakeChatRepository].

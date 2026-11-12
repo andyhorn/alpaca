@@ -60,6 +60,7 @@ class SendMessage {
     for (var round = 1; round <= maxToolRounds; round++) {
       final turnContent = StringBuffer();
       final calls = <ToolCall>[];
+      TokenUsage? usage;
 
       await for (final update in repository.sendMessage(
         message: message,
@@ -75,6 +76,7 @@ class SendMessage {
         if (update.isComplete) {
           // The stream ended; whether this turn is over is decided below from
           // the tool calls the model issued.
+          usage = update.usage;
           continue;
         }
         if (update.type == ChatUpdateType.tool && update.toolName != null) {
@@ -94,7 +96,11 @@ class SendMessage {
       }
 
       if (calls.isEmpty) {
-        yield const ChatUpdate(type: ChatUpdateType.complete, done: true);
+        yield ChatUpdate(
+          type: ChatUpdateType.complete,
+          done: true,
+          usage: usage,
+        );
         return;
       }
 

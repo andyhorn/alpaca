@@ -7,6 +7,7 @@ class _FakeOllamaClient extends OllamaClient {
   _FakeOllamaClient() : super(Uri.parse('http://localhost'));
 
   List<OllamaModelDto> models = [];
+  List<RunningModelDto> running = [];
   List<ChatChunkDto> chunks = [];
   List<ChatMessageDto>? lastMessages;
   List<ToolDto>? lastTools;
@@ -14,6 +15,9 @@ class _FakeOllamaClient extends OllamaClient {
 
   @override
   Future<List<OllamaModelDto>> listModels() async => models;
+
+  @override
+  Future<List<RunningModelDto>> ps() async => running;
 
   @override
   Stream<ChatChunkDto> chat({
@@ -106,6 +110,27 @@ void main() {
       expect(messages.map((m) => m.content), ['Be brief.', 'earlier', 'Hi']);
     });
 
+    test('never replays usage from the history', () async {
+      client.chunks = [_done];
+
+      await send(
+        history: [
+          domain.Message(
+            role: .assistant,
+            content: 'earlier',
+            usage: const domain.TokenUsage(
+              promptTokens: 1,
+              completionTokens: 2,
+            ),
+          ),
+        ],
+      );
+
+      final json = client.lastMessages!.first.toJson();
+      expect(json.containsKey('usage'), isFalse);
+      expect(json.keys, everyElement(isNot(contains('token'))));
+    });
+
     test('sends no system message for a blank prompt', () async {
       client.chunks = [_done];
 
@@ -160,6 +185,41 @@ void main() {
       expect(updates[0].thinking, 'hmm');
       expect(updates[0].type, domain.ChatUpdateType.response);
       expect(updates[1].type, domain.ChatUpdateType.partial);
+    });
+
+    test('puts the token counts of the done chunk on complete', () async {
+      client.chunks = [
+        const ChatChunkDto(
+          model: 'm',
+          done: true,
+          promptEvalCount: 26,
+          evalCount: 298,
+        ),
+      ];
+
+      final updates = await send();
+
+      expect(updates.single.usage?.promptTokens, 26);
+      expect(updates.single.usage?.completionTokens, 298);
+    });
+
+    test('keeps one count when the server omits the other', () async {
+      client.chunks = [
+        const ChatChunkDto(model: 'm', done: true, evalCount: 40),
+      ];
+
+      final updates = await send();
+
+      expect(updates.single.usage?.promptTokens, isNull);
+      expect(updates.single.usage?.completionTokens, 40);
+    });
+
+    test('leaves usage null when the server reports no counts', () async {
+      client.chunks = [_done];
+
+      final updates = await send();
+
+      expect(updates.single.usage, isNull);
     });
 
     test('stops reading after the done chunk', () async {
@@ -329,6 +389,56 @@ void main() {
       );
 
       expect(client.lastTools!.single.function.parameters, isNull);
+    });
+  });
+
+  group('contextLength', () {
+    test('returns the context length of the loaded model', () async {
+      client.running = [
+        const RunningModelDto(
+          name: 'llama3:latest',
+          model: 'llama3:latest',
+          contextLength: 4096,
+        ),
+      ];
+
+      expect(await backend.contextLength('llama3:latest'), 4096);
+    });
+
+    test('matches on the model field as well as the name', () async {
+      client.running = [
+        const RunningModelDto(
+          name: 'alias',
+          model: 'llama3:latest',
+          contextLength: 8192,
+        ),
+      ];
+
+      expect(await backend.contextLength('llama3:latest'), 8192);
+    });
+
+    test('is null when the model is not loaded', () async {
+      client.running = [
+        const RunningModelDto(
+          name: 'other:latest',
+          model: 'other:latest',
+          contextLength: 4096,
+        ),
+      ];
+
+      expect(await backend.contextLength('llama3:latest'), isNull);
+    });
+
+    test('is null when the server does not report the length', () async {
+      client.running = [
+        const RunningModelDto(name: 'llama3:latest', model: 'llama3:latest'),
+      ];
+
+      expect(await backend.contextLength('llama3:latest'), isNull);
+    });
+
+    test('is null when nothing is loaded', () async {
+      expect(await backend.contextLength('llama3:latest'), isNull);
     });
   });
 }

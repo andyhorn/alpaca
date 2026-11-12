@@ -96,6 +96,8 @@ ChatChunkDto _$ChatChunkDtoFromJson(Map<String, dynamic> json) => ChatChunkDto(
       : ChatMessageDto.fromJson(json['message'] as Map<String, dynamic>),
   done: json['done'] as bool,
   doneReason: json['done_reason'] as String?,
+  promptEvalCount: (json['prompt_eval_count'] as num?)?.toInt(),
+  evalCount: (json['eval_count'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$ChatChunkDtoToJson(ChatChunkDto instance) =>
@@ -104,4 +106,6 @@ Map<String, dynamic> _$ChatChunkDtoToJson(ChatChunkDto instance) =>
       'message': instance.message?.toJson(),
       'done': instance.done,
       'done_reason': instance.doneReason,
+      'prompt_eval_count': instance.promptEvalCount,
+      'eval_count': instance.evalCount,
     };

@@ -32,6 +32,10 @@ class ChatRepositoryImpl implements domain.ChatRepository {
   Future<List<domain.OllamaModel>> listModels() => _backend.listModels();
 
   @override
+  Future<int?> contextLength(String modelName) =>
+      _backend.contextLength(modelName);
+
+  @override
   Stream<domain.ChatUpdate> sendMessage({
     required String message,
     required String modelName,

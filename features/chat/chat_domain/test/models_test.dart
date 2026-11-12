@@ -1,5 +1,7 @@
 // Test file for chat_domain models
 
+import 'dart:convert';
+
 import 'package:chat_domain/chat_domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:patch/patch.dart';
@@ -92,6 +94,82 @@ void main() {
       expect(restored.toolCalls, hasLength(1));
       expect(restored.toolResults, hasLength(1));
       expect(restored.toolResults!.first.success, isTrue);
+    });
+  });
+
+  group('Message usage', () {
+    test('defaults to no usage', () {
+      expect(Message(role: Role.assistant, content: 'Hi').usage, isNull);
+    });
+
+    test('round-trips through JSON with usage', () {
+      final message = Message(
+        id: 'msg-3',
+        role: Role.assistant,
+        content: 'Hi',
+        usage: const TokenUsage(promptTokens: 10, completionTokens: 20),
+      );
+
+      final restored = Message.fromJson(
+        jsonDecode(jsonEncode(message.toJson())) as Map<String, dynamic>,
+      );
+
+      expect(restored.usage?.promptTokens, equals(10));
+      expect(restored.usage?.completionTokens, equals(20));
+    });
+
+    test('round-trips through JSON without usage', () {
+      final message = Message(id: 'msg-4', role: Role.assistant, content: 'Hi');
+
+      final restored = Message.fromJson(
+        jsonDecode(jsonEncode(message.toJson())) as Map<String, dynamic>,
+      );
+
+      expect(restored.usage, isNull);
+    });
+
+    test('keeps a usage with only one count', () {
+      final message = Message(
+        role: Role.assistant,
+        content: 'Hi',
+        usage: const TokenUsage(completionTokens: 7),
+      );
+
+      final restored = Message.fromJson(message.toJson());
+
+      expect(restored.usage?.promptTokens, isNull);
+      expect(restored.usage?.completionTokens, equals(7));
+    });
+
+    test('loads legacy JSON that has no usage key', () {
+      final legacy = <String, dynamic>{
+        'id': 'old-1',
+        'role': 'assistant',
+        'content': 'Stored before usage existed',
+        'createdAt': '2026-01-02T03:04:05.000Z',
+        'toolCalls': null,
+        'toolResults': null,
+        'thinking': null,
+      };
+
+      final message = Message.fromJson(legacy);
+
+      expect(message.content, equals('Stored before usage existed'));
+      expect(message.usage, isNull);
+    });
+
+    test('copyWith sets and clears usage', () {
+      final message = Message(role: Role.assistant, content: 'Hi');
+
+      final withUsage = message.copyWith(
+        usage: const Value(TokenUsage(promptTokens: 1, completionTokens: 2)),
+      );
+      final cleared = withUsage.copyWith(usage: const Value(null));
+      final untouched = withUsage.copyWith(content: 'Changed');
+
+      expect(withUsage.usage?.promptTokens, equals(1));
+      expect(cleared.usage, isNull);
+      expect(untouched.usage?.completionTokens, equals(2));
     });
   });
 

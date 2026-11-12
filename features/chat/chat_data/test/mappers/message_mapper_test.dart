@@ -35,5 +35,18 @@ void main() {
       expect(apiMessage.role, equals('system'));
       expect(apiMessage.content, equals('System'));
     });
+
+    test('never sends usage to the server', () {
+      final domainMessage = domain.Message(
+        role: domain.Role.assistant,
+        content: 'Hi',
+        usage: const domain.TokenUsage(promptTokens: 1, completionTokens: 2),
+      );
+
+      final json = mapper.toApiMessage(domainMessage).toJson();
+
+      expect(json.containsKey('usage'), isFalse);
+      expect(json.keys, everyElement(isNot(contains('token'))));
+    });
   });
 }

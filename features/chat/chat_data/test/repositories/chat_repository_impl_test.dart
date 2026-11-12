@@ -12,9 +12,13 @@ class _FakeOllamaClient extends OllamaClient {
   List<ChatMessageDto>? lastMessages;
   List<ToolDto>? lastTools;
   List<ChatChunkDto> chunks = [];
+  List<RunningModelDto> running = [];
 
   @override
   Future<List<OllamaModelDto>> listModels() async => [];
+
+  @override
+  Future<List<RunningModelDto>> ps() async => running;
 
   @override
   Stream<ChatChunkDto> chat({
@@ -42,6 +46,27 @@ void main() {
       final models = await repository.listModels();
 
       expect(models, isEmpty);
+    });
+
+    test('contextLength delegates to the backend', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final client = _FakeOllamaClient()
+        ..running = [
+          const RunningModelDto(
+            name: 'llama3',
+            model: 'llama3',
+            contextLength: 4096,
+          ),
+        ];
+      final repository = ChatRepositoryImpl(
+        baseUrl: 'http://localhost',
+        prefs: prefs,
+        backend: OllamaChatBackend(client),
+      );
+
+      expect(await repository.contextLength('llama3'), 4096);
+      expect(await repository.contextLength('unknown'), isNull);
     });
 
     test('sendMessage yields a complete update', () async {

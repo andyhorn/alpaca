@@ -132,6 +132,8 @@ class ChatChunkDto {
     this.message,
     required this.done,
     this.doneReason,
+    this.promptEvalCount,
+    this.evalCount,
   });
 
   factory ChatChunkDto.fromJson(Map<String, dynamic> json) =>
@@ -143,4 +145,11 @@ class ChatChunkDto {
   final ChatMessageDto? message;
   final bool done;
   final String? doneReason;
+
+  /// Prompt tokens processed for this request. Sent only on the final chunk,
+  /// and omitted by the server when zero.
+  final int? promptEvalCount;
+
+  /// Tokens generated for this request. Sent only on the final chunk.
+  final int? evalCount;
 }

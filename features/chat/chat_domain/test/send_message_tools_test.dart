@@ -52,6 +52,9 @@ class _ScriptedRepository implements ChatRepository {
 
   @override
   Future<String?> getSelectedModel() async => null;
+
+  @override
+  Future<int?> contextLength(String modelName) async => null;
 }
 
 class _Call {
@@ -167,6 +170,64 @@ void main() {
         );
       },
     );
+  });
+
+  group('SendMessage usage', () {
+    const usage = TokenUsage(promptTokens: 12, completionTokens: 34);
+
+    test('forwards usage on the complete update without tools', () async {
+      repository.scriptedTurns.add([
+        const ChatUpdate(type: ChatUpdateType.response, content: 'Hey'),
+        const ChatUpdate(type: ChatUpdateType.complete, usage: usage),
+      ]);
+
+      final updates = await SendMessage(repository).call(request()).toList();
+
+      expect(updates.last.isComplete, isTrue);
+      expect(updates.last.usage, same(usage));
+    });
+
+    test('final complete carries the last round usage with tools', () async {
+      const firstRound = TokenUsage(promptTokens: 5, completionTokens: 6);
+      repository.scriptedTurns.addAll([
+        [
+          _toolCallUpdate('web_fetch', '{"url":"https://example.com"}'),
+          const ChatUpdate(type: ChatUpdateType.complete, usage: firstRound),
+        ],
+        [
+          const ChatUpdate(type: ChatUpdateType.response, content: 'Done'),
+          const ChatUpdate(type: ChatUpdateType.complete, usage: usage),
+        ],
+      ]);
+
+      final updates = await SendMessage(
+        repository,
+      ).call(request(tools: [tool])).toList();
+
+      final completes = updates.where((update) => update.isComplete).toList();
+      expect(completes, hasLength(1));
+      expect(completes.single.usage, same(usage));
+    });
+
+    test('final complete has no usage when the server reported none', () async {
+      repository.scriptedTurns.addAll([
+        [
+          _toolCallUpdate('web_fetch', '{"url":"https://example.com"}'),
+          const ChatUpdate(type: ChatUpdateType.complete, usage: usage),
+        ],
+        [
+          const ChatUpdate(type: ChatUpdateType.response, content: 'Done'),
+          const ChatUpdate(type: ChatUpdateType.complete),
+        ],
+      ]);
+
+      final updates = await SendMessage(
+        repository,
+      ).call(request(tools: [tool])).toList();
+
+      expect(updates.last.isComplete, isTrue);
+      expect(updates.last.usage, isNull);
+    });
   });
 
   group('SendMessage tool loop', () {

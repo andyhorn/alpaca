@@ -134,6 +134,7 @@ class LmStudioClient {
     final request = ChatRequestDto(
       model: model,
       messages: messages,
+      streamOptions: const StreamOptionsDto(),
       tools: tools,
     );
     return _streamChat(jsonEncode(request.toJson()));
@@ -447,8 +448,16 @@ class LmStudioClient {
     }
 
     final model = json['model'] as String?;
+    final usage = switch (json['usage']) {
+      final Map<String, dynamic> usage => UsageDto.fromJson(usage),
+      _ => null,
+    };
     final choices = json['choices'] as List<dynamic>? ?? const [];
-    if (choices.isEmpty) return const [];
+    if (choices.isEmpty) {
+      return usage == null
+          ? const []
+          : [LmStudioChatEvent(model: model, usage: usage)];
+    }
 
     final choice = choices.first as Map<String, dynamic>;
     final delta = choice['delta'] as Map<String, dynamic>? ?? const {};
@@ -475,8 +484,11 @@ class LmStudioClient {
           model: model,
           toolCalls: assembler.flush(),
           finishReason: finishReason,
+          usage: usage,
         ),
       );
+    } else if (usage != null) {
+      updates.add(LmStudioChatEvent(model: model, usage: usage));
     }
     return updates;
   }

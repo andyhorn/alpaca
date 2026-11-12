@@ -89,7 +89,58 @@ void main() {
           .sendMessage(message: 'Hello', modelName: 'qwen/qwen3.5-9b')
           .toList();
 
-      expect(updates.single.servedBy, 'qwen/qwen3.5-9b');
+      expect(updates, hasLength(2));
+      expect(updates.first.servedBy, 'qwen/qwen3.5-9b');
+      expect(updates.last.isComplete, isTrue);
+    });
+
+    test('reads usage from the finish event', () async {
+      client.events = [
+        const LmStudioChatEvent(content: 'Hi'),
+        const LmStudioChatEvent(
+          finishReason: 'stop',
+          usage: UsageDto(promptTokens: 24, completionTokens: 119),
+        ),
+      ];
+
+      final updates = await backend
+          .sendMessage(message: 'Hello', modelName: 'm')
+          .toList();
+
+      expect(updates.last.type, domain.ChatUpdateType.complete);
+      expect(updates.last.usage?.promptTokens, 24);
+      expect(updates.last.usage?.completionTokens, 119);
+    });
+
+    test('reads a trailing usage event after the finish reason', () async {
+      client.events = [
+        const LmStudioChatEvent(content: 'Hi'),
+        _finish,
+        const LmStudioChatEvent(
+          usage: UsageDto(promptTokens: 24, completionTokens: 119),
+        ),
+      ];
+
+      final updates = await backend
+          .sendMessage(message: 'Hello', modelName: 'm')
+          .toList();
+
+      final completes = updates.where((update) => update.isComplete).toList();
+      expect(completes, hasLength(1));
+      expect(updates.last, same(completes.single));
+      expect(completes.single.usage?.promptTokens, 24);
+      expect(completes.single.usage?.completionTokens, 119);
+    });
+
+    test('completes with no usage when the server reports none', () async {
+      client.events = [const LmStudioChatEvent(content: 'Hi'), _finish];
+
+      final updates = await backend
+          .sendMessage(message: 'Hello', modelName: 'm')
+          .toList();
+
+      expect(updates.last.isComplete, isTrue);
+      expect(updates.last.usage, isNull);
     });
 
     test('maps reasoning to thinking and sets servedBy on it', () async {
@@ -258,6 +309,69 @@ void main() {
           .toList();
 
       expect(updates.first.toolCallId, isNotEmpty);
+    });
+  });
+
+  group('LmStudioChatBackend.contextLength', () {
+    LmStudioModelDto loaded(String key, List<LoadedInstanceDto> instances) {
+      return LmStudioModelDto(
+        key: key,
+        type: 'llm',
+        loadedInstances: instances,
+      );
+    }
+
+    LoadedInstanceDto instance(String id, int? contextLength) {
+      return LoadedInstanceDto(
+        id: id,
+        config: LoadConfigDto(contextLength: contextLength),
+      );
+    }
+
+    test('returns the context length of the loaded instance', () async {
+      client.models = [
+        loaded('qwen/qwen3.5-9b', [instance('qwen/qwen3.5-9b', 8192)]),
+      ];
+
+      expect(await backend.contextLength('qwen/qwen3.5-9b'), 8192);
+    });
+
+    test('matches an instance id that carries a :n suffix', () async {
+      client.models = [
+        loaded('qwen/qwen3.5-9b', [instance('qwen/qwen3.5-9b:2', 16384)]),
+      ];
+
+      expect(await backend.contextLength('qwen/qwen3.5-9b'), 16384);
+    });
+
+    test('matches when the requested name carries a :n suffix', () async {
+      client.models = [
+        loaded('qwen/qwen3.5-9b', [instance('qwen/qwen3.5-9b', 8192)]),
+      ];
+
+      expect(await backend.contextLength('qwen/qwen3.5-9b:2'), 8192);
+    });
+
+    test('is null when the model is not loaded', () async {
+      client.models = [loaded('qwen/qwen3.5-9b', const [])];
+
+      expect(await backend.contextLength('qwen/qwen3.5-9b'), isNull);
+    });
+
+    test('is null for a model the server does not list', () async {
+      client.models = [
+        loaded('other/model', [instance('other/model', 4096)]),
+      ];
+
+      expect(await backend.contextLength('qwen/qwen3.5-9b'), isNull);
+    });
+
+    test('is null when the instance reports no context length', () async {
+      client.models = [
+        loaded('qwen/qwen3.5-9b', [instance('qwen/qwen3.5-9b', null)]),
+      ];
+
+      expect(await backend.contextLength('qwen/qwen3.5-9b'), isNull);
     });
   });
 
