@@ -182,4 +182,40 @@ void main() {
       expect(find.text('result body'), findsNothing);
     });
   });
+
+  group('turn', () {
+    Future<void> pumpTurn(WidgetTester tester, {required bool isStreaming}) {
+      return tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: MessageBubble.turn(
+              isStreaming: isStreaming,
+              messages: [
+                Message(
+                  role: Role.assistant,
+                  content: 'first part',
+                  thinking: 'thinking one',
+                ),
+                Message(role: Role.assistant, content: ''),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    testWidgets('renders every message under one role label', (tester) async {
+      await pumpTurn(tester, isStreaming: false);
+
+      expect(find.text('Assistant'), findsOneWidget);
+      expect(find.text('first part'), findsOneWidget);
+    });
+
+    testWidgets('shows the spinner on the last message only', (tester) async {
+      await pumpTurn(tester, isStreaming: true);
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    });
+  });
 }

@@ -89,18 +89,21 @@ class ChatView extends StatelessWidget {
     }
 
     final transcript = _Transcript(state.messages);
-    final messages = transcript.visible;
+    final turns = transcript.turns;
     return ListView.builder(
       reverse: true,
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-      itemCount: messages.length,
+      itemCount: turns.length,
       itemBuilder: (context, index) {
-        final message = messages[messages.length - 1 - index];
-        return MessageBubble(
-          message: message,
-          toolResults: transcript.resultsFor(message),
+        final turn = turns[turns.length - 1 - index];
+        final isLatest = index == 0;
+        return MessageBubble.turn(
+          messages: turn,
+          toolResults: {
+            for (final message in turn) ...transcript.resultsFor(message),
+          },
           isStreaming:
-              state.isSending && index == 0 && message.role == Role.assistant,
+              state.isSending && isLatest && turn.last.role == Role.assistant,
         );
       },
     );
@@ -109,6 +112,8 @@ class ChatView extends StatelessWidget {
 
 /// Pairs each tool call with its result so a call and its output render in
 /// one bubble; tool messages answering a known call are not shown on their own.
+/// Consecutive assistant and tool messages then group into one turn, so a reply
+/// that calls tools reads as a single bubble.
 class _Transcript {
   _Transcript(List<Message> messages) {
     final callIds = {
@@ -129,7 +134,30 @@ class _Transcript {
   }
 
   final visible = <Message>[];
+
+  /// [visible] grouped into bubbles: each user or system message stands alone,
+  /// and each run of assistant and tool messages forms one turn.
+  late final List<List<Message>> turns = _groupTurns(visible);
   final _results = <String, String>{};
+
+  static List<List<Message>> _groupTurns(List<Message> messages) {
+    final turns = <List<Message>>[];
+    for (final message in messages) {
+      final continuesTurn =
+          turns.isNotEmpty &&
+          _isReply(message) &&
+          _isReply(turns.last.last);
+      if (continuesTurn) {
+        turns.last.add(message);
+      } else {
+        turns.add([message]);
+      }
+    }
+    return turns;
+  }
+
+  static bool _isReply(Message message) =>
+      message.role == Role.assistant || message.role == Role.tool;
 
   Map<String, String> resultsFor(Message message) => {
     for (final call in message.toolCalls ?? const <ToolCall>[])

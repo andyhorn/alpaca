@@ -160,6 +160,44 @@ void main() {
     expect(find.text('2026-11-11T22:57:00Z'), findsOneWidget);
   });
 
+  testWidgets('groups a tool-calling reply into one bubble', (tester) async {
+    final session = ChatSession(
+      id: 'session-1',
+      model: 'llama3',
+      title: 'Tools',
+      messages: [
+        Message(role: Role.user, content: 'What time is it?'),
+        Message(
+          role: Role.assistant,
+          content: '',
+          thinking: 'Need the clock.',
+          toolCalls: [
+            ToolCall(id: 'c1', name: 'current_datetime', arguments: '{}'),
+          ],
+        ),
+        Message(
+          role: Role.tool,
+          content: 'noon',
+          toolResults: [const ToolResult(toolCallId: 'c1', content: 'noon')],
+        ),
+        Message(role: Role.assistant, content: 'It is noon.'),
+      ],
+      createdAt: DateTime.utc(2026, 1, 1),
+    );
+    final fake = FakeChatRepository(
+      models: [testModel('llama3')],
+      storedModel: 'llama3',
+    )..storedSessions = [session];
+    await pumpChat(tester, repository: fake, sessionId: 'session-1');
+
+    expect(find.text('Assistant'), findsOneWidget);
+    expect(find.text('You'), findsOneWidget);
+
+    final toolY = tester.getTopLeft(find.text('current_datetime')).dy;
+    final answerY = tester.getTopLeft(find.text('It is noon.')).dy;
+    expect(toolY, lessThan(answerY));
+  });
+
   testWidgets('sends a message and renders the streamed reply', (tester) async {
     final fake = await pumpChat(tester);
 
