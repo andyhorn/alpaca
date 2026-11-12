@@ -11,3 +11,7 @@ Format: `- <date> | <entry id> | <disposition> | <target file or -> | <short rea
 - 2026-11-10 | 829c26 | merged | gotchas/chat-persistence.md | verified local_storage.dart and 0995862
 - 2026-11-10 | dda3af | merged | gotchas/ollama-api.md | verified ollama_client.dart deleteModel and 5cddcf8
 
+- 2026-11-12 | 1edd91 | merged | gotchas/flutter-focus-and-teardown.md | verified chat_input.dart:256-271, c52c9c2, mouse Send test
+- 2026-11-12 | bde3f8 | merged | gotchas/flutter-focus-and-teardown.md | verified chat_view.dart:161-175 and accessibleNavigation test
+- 2026-11-12 | d84f29 | merged | gotchas/bloc-close.md | ChatBloc queue and lockfile bloc 9.2.1 checked; bloc internals not read
+- 2026-11-12 | 6311fc | rejected | - | general Flutter rule; already a code comment at its only call site
