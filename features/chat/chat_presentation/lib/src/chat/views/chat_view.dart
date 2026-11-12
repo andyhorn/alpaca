@@ -5,6 +5,7 @@ import 'package:ui_kit/ui_kit.dart';
 
 import '../../model_selection/model_selection.dart';
 import '../bloc/chat.dart';
+import '../commands/commands.dart';
 import 'chat_input.dart';
 import 'message_bubble.dart';
 
@@ -17,55 +18,77 @@ class ChatView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<ChatBloc, ChatState>(
-      builder: (context, state) {
-        final bloc = context.read<ChatBloc>();
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(state.title),
-            actions: [
-              ModelSelector(
-                models: state.models,
-                selectedModel: state.selectedModel,
-                enabled: !state.isSending,
-                onSelected: (model) => bloc.add(ChatModelSelected(model)),
-              ),
-              if (onNewChat case final newChat?)
-                IconButton(
-                  tooltip: 'New chat',
-                  onPressed: newChat,
-                  icon: const Icon(Icons.add_comment_outlined),
+    return _ClearedSnackBarListener(
+      child: BlocBuilder<ChatBloc, ChatState>(
+        builder: (context, state) {
+          final bloc = context.read<ChatBloc>();
+          return Scaffold(
+            appBar: AppBar(
+              title: Text(state.title),
+              actions: [
+                ModelSelector(
+                  models: state.models,
+                  selectedModel: state.selectedModel,
+                  enabled: !state.isSending,
+                  onSelected: (model) => bloc.add(ChatModelSelected(model)),
                 ),
-              const SizedBox(width: 8),
-            ],
-          ),
-          body: Column(
-            children: [
-              if (state.modelFallbackNote case final note?)
-                _FallbackBanner(
-                  message: note,
-                  onDismiss: () =>
-                      bloc.add(const ChatModelFallbackNoteDismissed()),
+                if (onNewChat case final newChat?)
+                  IconButton(
+                    tooltip: 'New chat',
+                    onPressed: newChat,
+                    icon: const Icon(Icons.add_comment_outlined),
+                  ),
+                const SizedBox(width: 8),
+              ],
+            ),
+            body: Column(
+              children: [
+                if (state.modelFallbackNote case final note?)
+                  _FallbackBanner(
+                    message: note,
+                    onDismiss: () =>
+                        bloc.add(const ChatModelFallbackNoteDismissed()),
+                  ),
+                if (state.error case final error?)
+                  _ErrorBanner(
+                    message: error,
+                    canRetry: !state.hasModels,
+                    onRetry: () => bloc.add(const ChatStarted()),
+                    onDismiss: () => bloc.add(const ChatErrorDismissed()),
+                  ),
+                Expanded(child: _body(state)),
+                ChatInput(
+                  enabled: state.canSend,
+                  hintText: state.hasModels
+                      ? 'Send a message'
+                      : 'No models available',
+                  commandContext: SlashCommandContext(
+                    canNewChat: onNewChat != null,
+                    canClear: state.canClear,
+                    canRename: state.canRename,
+                  ),
+                  onSubmitted: (text) {
+                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                    bloc.add(ChatMessageSubmitted(text));
+                  },
+                  onRename: (title) {
+                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                    bloc.add(ChatRenamed(title));
+                  },
+                  onAction: (command) {
+                    switch (command.action) {
+                      case SlashCommandAction.newChat:
+                        onNewChat?.call();
+                      case SlashCommandAction.clear:
+                        bloc.add(const ChatCleared());
+                    }
+                  },
                 ),
-              if (state.error case final error?)
-                _ErrorBanner(
-                  message: error,
-                  canRetry: !state.hasModels,
-                  onRetry: () => bloc.add(const ChatStarted()),
-                  onDismiss: () => bloc.add(const ChatErrorDismissed()),
-                ),
-              Expanded(child: _body(state)),
-              ChatInput(
-                enabled: state.canSend,
-                hintText: state.hasModels
-                    ? 'Send a message'
-                    : 'No models available',
-                onSubmitted: (text) => bloc.add(ChatMessageSubmitted(text)),
-              ),
-            ],
-          ),
-        );
-      },
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -106,6 +129,82 @@ class ChatView extends StatelessWidget {
               state.isSending && isLatest && turn.last.role == Role.assistant,
         );
       },
+    );
+  }
+}
+
+/// Shows the "Conversation cleared" snackbar once per clear, with an Undo
+/// that restores the conversation.
+class _ClearedSnackBarListener extends StatefulWidget {
+  const _ClearedSnackBarListener({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_ClearedSnackBarListener> createState() =>
+      _ClearedSnackBarListenerState();
+}
+
+class _ClearedSnackBarListenerState extends State<_ClearedSnackBarListener> {
+  // Captured here because dispose cannot look up ancestors.
+  ScaffoldMessengerState? _messenger;
+
+  /// The cleared snackbar this listener showed, while it is still open.
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _snackBar;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.maybeOf(context);
+  }
+
+  @override
+  void dispose() {
+    final messenger = _messenger;
+    final snackBar = _snackBar;
+    if (messenger != null && snackBar != null) {
+      // Hiding calls setState on the messenger, which is not allowed while
+      // the tree is being torn down.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (messenger.mounted && identical(_snackBar, snackBar)) {
+          snackBar.close();
+        }
+      });
+    }
+    super.dispose();
+  }
+
+  void _showCleared(BuildContext context) {
+    final bloc = context.read<ChatBloc>();
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    final snackBar = messenger.showSnackBar(
+      SnackBar(
+        content: const Text('Conversation cleared'),
+        duration: const Duration(seconds: 5),
+        // A snackbar with an action defaults to persist: true and would
+        // never time out.
+        persist: false,
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () {
+            if (!bloc.isClosed) bloc.add(const ChatClearUndone());
+          },
+        ),
+      ),
+    );
+    _snackBar = snackBar;
+    snackBar.closed.then((_) {
+      if (identical(_snackBar, snackBar)) _snackBar = null;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<ChatBloc, ChatState>(
+      listenWhen: (previous, current) =>
+          current.clearedCount > previous.clearedCount,
+      listener: (context, _) => _showCleared(context),
+      child: widget.child,
     );
   }
 }

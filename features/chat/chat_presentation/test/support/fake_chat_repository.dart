@@ -164,8 +164,20 @@ class FakeChatRepository implements ChatRepository {
       ..add(stored);
   }
 
+  /// When set, [deleteChatSession] waits this long before deleting, so an
+  /// unserialized save can land in between.
+  Duration? deleteDelay;
+
+  /// Thrown by [deleteChatSession] when set.
+  Object? deleteError;
+
+  final List<String> deletedSessionIds = [];
+
   @override
   Future<void> deleteChatSession(String sessionId) async {
+    if (deleteDelay case final delay?) await Future<void>.delayed(delay);
+    if (deleteError case final error?) throw error;
+    deletedSessionIds.add(sessionId);
     storedSessions.removeWhere((stored) => stored.id == sessionId);
   }
 

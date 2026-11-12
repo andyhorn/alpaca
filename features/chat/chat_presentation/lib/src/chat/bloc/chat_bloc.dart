@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:chat_domain/chat_domain.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -18,12 +20,12 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     required this.getSelectedModel,
     required this.saveSession,
     required this.getChatSession,
+    required this.deleteSession,
     this.tools = const [],
     this.resolveSystemPrompt,
   }) : super(const ChatState()) {
     on<ChatStarted>(_onStarted);
-    on<ChatMessageSubmitted>(_onSubmitted);
-    on<ChatModelSelected>(_onModelSelected);
+    on<ChatPersistingEvent>(_onPersisting);
     on<ChatModelFallbackNoteDismissed>(_onModelFallbackNoteDismissed);
     on<ChatErrorDismissed>(_onErrorDismissed);
   }
@@ -38,6 +40,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   final GetSelectedModel getSelectedModel;
   final SaveChatSession saveSession;
   final GetChatSession getChatSession;
+  final DeleteChatSession deleteSession;
 
   /// Tools the model may call during a message turn; empty disables the tool
   /// loop.
@@ -57,6 +60,19 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   /// Whether the current send already raised its served-by note, so a
   /// dismiss mid-stream is not undone by later chunks.
   bool _servedByNoteRaised = false;
+
+  /// What the last clear removed, kept until Undo restores it or a send or
+  /// rename makes it stale.
+  ({List<Message> messages, String title})? _clearedSnapshot;
+
+  /// Completes when the last queued storage write finishes; each persisting
+  /// event waits for the one before it.
+  ///
+  /// A queue inside the handler rather than a sequential transformer: that
+  /// transformer pauses the event stream while a handler runs, and
+  /// [Bloc.close] waits for the event stream before it cancels handlers, so
+  /// closing mid-reply would wait for the whole reply.
+  Future<void> _writes = Future.value();
 
   @override
   Future<void> close() async {
@@ -131,6 +147,36 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     }
   }
 
+  Future<void> _onPersisting(
+    ChatPersistingEvent event,
+    Emitter<ChatState> emit,
+  ) async {
+    // The queue would hold a clear or rename until the reply finishes and
+    // then act on that reply; drop it on arrival instead.
+    if (state.isSending && (event is ChatCleared || event is ChatRenamed)) {
+      return;
+    }
+    // Taken before the first await so writes run in arrival order.
+    final previous = _writes;
+    final done = Completer<void>();
+    _writes = done.future;
+    try {
+      await previous;
+      // Closing the bloc cancels queued handlers too; a clear still waiting
+      // here must not delete the session afterwards.
+      if (emit.isDone) return;
+      await switch (event) {
+        ChatMessageSubmitted() => _onSubmitted(event, emit),
+        ChatModelSelected() => _onModelSelected(event, emit),
+        ChatCleared() => _onCleared(emit),
+        ChatClearUndone() => _onClearUndone(emit),
+        ChatRenamed() => _onRenamed(event, emit),
+      };
+    } finally {
+      done.complete();
+    }
+  }
+
   Future<void> _onSubmitted(
     ChatMessageSubmitted event,
     Emitter<ChatState> emit,
@@ -138,12 +184,13 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     final text = event.text.trim();
     final model = state.selectedModel;
     if (text.isEmpty || model == null || state.isSending) return;
+    _clearedSnapshot = null;
 
     // The first user message titles the conversation; later ones must not
     // rewrite it.
     String? title;
     if (state.title == 'New chat') {
-      title = text.length <= 60 ? text : '${text.substring(0, 60)}…';
+      title = _truncateTitle(text);
     }
 
     // Empty assistant placeholders (a response that failed before its first
@@ -202,6 +249,54 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       emit(state.copyWith(status: ChatConversationStatus.ready));
     }
     await _persist();
+  }
+
+  Future<void> _onCleared(Emitter<ChatState> emit) async {
+    if (!state.canClear) return;
+    _clearedSnapshot = (messages: state.messages, title: state.title);
+    emit(
+      state.copyWith(
+        status: ChatConversationStatus.ready,
+        messages: const [],
+        title: 'New chat',
+        error: const Value(null),
+        clearedCount: state.clearedCount + 1,
+      ),
+    );
+    // Awaited so the write queue orders the delete before the next save;
+    // best-effort like _persist.
+    try {
+      await deleteSession(sessionId);
+    } catch (_) {
+      // The conversation stays cleared on screen even if storage fails.
+    }
+  }
+
+  Future<void> _onClearUndone(Emitter<ChatState> emit) async {
+    final snapshot = _clearedSnapshot;
+    if (snapshot == null || state.messages.isNotEmpty || state.isSending) {
+      return;
+    }
+    _clearedSnapshot = null;
+    emit(state.copyWith(messages: snapshot.messages, title: snapshot.title));
+    await _persist();
+  }
+
+  Future<void> _onRenamed(ChatRenamed event, Emitter<ChatState> emit) async {
+    final title = event.title.trim();
+    if (title.isEmpty || state.isStarting) return;
+    // An Undo after a rename would otherwise restore the old title.
+    _clearedSnapshot = null;
+    emit(state.copyWith(title: _truncateTitle(title)));
+    // An empty conversation has no record yet; its first save carries the
+    // title.
+    if (state.messages.isNotEmpty) {
+      await _persist();
+    }
+  }
+
+  static String _truncateTitle(String text) {
+    return text.length <= 60 ? text : '${text.substring(0, 60)}…';
   }
 
   Future<String?> _resolveSystemPrompt(String model) async {

@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:chat_domain/chat_domain.dart';
 import 'package:chat_presentation/chat_presentation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_chat_repository.dart';
@@ -269,5 +272,165 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(fake.storedModel, 'mistral');
+  });
+
+  group('slash commands', () {
+    Future<FakeChatRepository> pumpStoredChat(WidgetTester tester) {
+      return pumpChat(
+        tester,
+        repository: FakeChatRepository(
+          models: [testModel('llama3'), testModel('mistral')],
+          storedModel: 'llama3',
+        )..storedSessions = [storedSession()],
+        sessionId: 'session-1',
+      );
+    }
+
+    Future<void> runCommand(WidgetTester tester, String typed) async {
+      await tester.enterText(find.byType(TextField), typed);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('/clear shows the snackbar and Undo restores the messages', (
+      tester,
+    ) async {
+      await pumpStoredChat(tester);
+
+      await runCommand(tester, '/clear');
+
+      expect(find.text('Conversation cleared'), findsOneWidget);
+      expect(find.text('Earlier question'), findsNothing);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Earlier question'), findsOneWidget);
+      expect(find.text('Earlier'), findsOneWidget);
+    });
+
+    testWidgets('the cleared snackbar times out', (tester) async {
+      await pumpStoredChat(tester);
+
+      await runCommand(tester, '/clear');
+      // Settling finishes the entrance animation, which starts the timer.
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 4));
+      expect(find.text('Conversation cleared'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(find.text('Conversation cleared'), findsNothing);
+    });
+
+    testWidgets('a rename hides the snackbar and sets the title', (
+      tester,
+    ) async {
+      await pumpStoredChat(tester);
+      await runCommand(tester, '/clear');
+
+      await tester.enterText(find.byType(TextField), '/rename Plans');
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Conversation cleared'), findsNothing);
+      expect(find.text('Plans'), findsOneWidget);
+    });
+
+    testWidgets('a submit hides the snackbar', (tester) async {
+      await pumpStoredChat(tester);
+      await runCommand(tester, '/clear');
+
+      await tester.enterText(find.byType(TextField), 'Hi');
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Conversation cleared'), findsNothing);
+    });
+
+    testWidgets('/new is offered only when onNewChat is set', (tester) async {
+      await pumpChat(tester);
+      await tester.enterText(find.byType(TextField), '/');
+      await tester.pump();
+      expect(find.text('/summarize'), findsOneWidget);
+      expect(find.text('/new'), findsNothing);
+
+      var opened = 0;
+      await pumpChat(tester, onNewChat: () => opened++);
+      await runCommand(tester, '/new');
+
+      expect(opened, 1);
+    });
+
+    testWidgets('/clear is hidden while a reply streams', (tester) async {
+      final fake = await pumpStoredChat(tester);
+      final gate = Completer<void>();
+      fake.chunkGate = gate;
+      await tester.enterText(find.byType(TextField), 'Next');
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pump();
+
+      await tester.enterText(find.byType(TextField), '/');
+      await tester.pump();
+
+      expect(find.text('/summarize'), findsOneWidget);
+      expect(find.text('/clear'), findsNothing);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+    });
+      testWidgets('/clear is not offered on an empty chat', (tester) async {
+      await pumpChat(tester);
+
+      await tester.enterText(find.byType(TextField), '/');
+      await tester.pump();
+
+      expect(find.text('/summarize'), findsOneWidget);
+      expect(find.text('/clear'), findsNothing);
+    });
+
+    testWidgets('the snackbar shows once per clear', (tester) async {
+      await pumpStoredChat(tester);
+      await runCommand(tester, '/clear');
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(find.text('Conversation cleared'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'Hi');
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+      expect(find.text('Conversation cleared'), findsNothing);
+
+      await runCommand(tester, '/clear');
+      expect(find.text('Conversation cleared'), findsOneWidget);
+    });
+
+    for (final accessibleNavigation in [false, true]) {
+      testWidgets(
+        'leaving the chat hides the snackbar '
+        '(accessibleNavigation: $accessibleNavigation)',
+        (tester) async {
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              FakeAccessibilityFeatures(
+                accessibleNavigation: accessibleNavigation,
+              );
+          addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+          );
+          await pumpStoredChat(tester);
+          await runCommand(tester, '/clear');
+          expect(find.text('Conversation cleared'), findsOneWidget);
+
+          await tester.pumpWidget(
+            const MaterialApp(home: Scaffold(body: Text('Elsewhere'))),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text('Elsewhere'), findsOneWidget);
+          expect(find.text('Conversation cleared'), findsNothing);
+        },
+      );
+    }
   });
 }

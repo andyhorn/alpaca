@@ -129,4 +129,24 @@ void main() {
       );
     });
   });
+
+  group('snack bar contrast', () {
+    final palettes = {
+      'light': (
+        AppColors.inverseSurface,
+        AppColors.onInverseSurface,
+        AppColors.inversePrimary,
+      ),
+      'dark': (
+        AppDarkColors.inverseSurface,
+        AppDarkColors.onInverseSurface,
+        AppDarkColors.inversePrimary,
+      ),
+    };
+    for (final MapEntry(key: name, value: (surface, text, action))
+        in palettes.entries) {
+      expectAa('$name onInverseSurface on inverseSurface', text, surface);
+      expectAa('$name inversePrimary on inverseSurface', action, surface);
+    }
+  });
 }

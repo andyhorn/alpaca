@@ -236,4 +236,18 @@ void main() {
       );
     });
   });
+
+  group('snack bar colours', () {
+    test('pin the inverse tokens in both themes', () {
+      final light = AppTheme.lightTheme.colorScheme;
+      final dark = AppTheme.darkTheme.colorScheme;
+
+      expect(light.inverseSurface, AppColors.inverseSurface);
+      expect(light.onInverseSurface, AppColors.onInverseSurface);
+      expect(light.inversePrimary, AppColors.inversePrimary);
+      expect(dark.inverseSurface, AppDarkColors.inverseSurface);
+      expect(dark.onInverseSurface, AppDarkColors.onInverseSurface);
+      expect(dark.inversePrimary, AppDarkColors.inversePrimary);
+    });
+  });
 }
