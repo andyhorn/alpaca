@@ -51,6 +51,9 @@ class AppTheme {
       errorContainer: AppColors.errorContainer,
       onError: AppColors.onError,
       onErrorContainer: AppColors.onErrorContainer,
+      inverseSurface: AppColors.inverseSurface,
+      onInverseSurface: AppColors.onInverseSurface,
+      inversePrimary: AppColors.inversePrimary,
     );
 
     return ThemeData(
@@ -117,6 +120,9 @@ class AppTheme {
       errorContainer: AppDarkColors.errorContainer,
       onError: AppDarkColors.onError,
       onErrorContainer: AppDarkColors.onErrorContainer,
+      inverseSurface: AppDarkColors.inverseSurface,
+      onInverseSurface: AppDarkColors.onInverseSurface,
+      inversePrimary: AppDarkColors.inversePrimary,
     );
 
     return ThemeData(

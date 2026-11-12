@@ -26,6 +26,7 @@ class ChatState {
     this.title = 'New chat',
     this.error,
     this.modelFallbackNote,
+    this.clearedCount = 0,
   });
 
   /// Models available on the connected server.
@@ -48,6 +49,10 @@ class ChatState {
   /// and another model is being used instead.
   final String? modelFallbackNote;
 
+  /// How many times the conversation has been cleared; each increment is one
+  /// clear for the view to confirm.
+  final int clearedCount;
+
   final ChatConversationStatus status;
 
   bool get isStarting => status == ChatConversationStatus.starting;
@@ -63,6 +68,14 @@ class ChatState {
       status != ChatConversationStatus.starting &&
       status != ChatConversationStatus.sending;
 
+  /// Whether the conversation can be renamed: it is neither starting nor
+  /// streaming a reply.
+  bool get canRename => !isStarting && !isSending;
+
+  /// Whether there is anything to clear and no reply is streaming; a failed
+  /// reply can be cleared.
+  bool get canClear => !isStarting && !isSending && messages.isNotEmpty;
+
   ChatState copyWith({
     ChatConversationStatus? status,
     List<OllamaModel>? models,
@@ -71,6 +84,7 @@ class ChatState {
     String? title,
     Patch<String?> error = const Unchanged(),
     Patch<String?> modelFallbackNote = const Unchanged(),
+    int? clearedCount,
   }) {
     return ChatState(
       status: status ?? this.status,
@@ -80,6 +94,7 @@ class ChatState {
       title: title ?? this.title,
       error: error.resolve(this.error),
       modelFallbackNote: modelFallbackNote.resolve(this.modelFallbackNote),
+      clearedCount: clearedCount ?? this.clearedCount,
     );
   }
 }

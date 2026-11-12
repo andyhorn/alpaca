@@ -97,6 +97,13 @@ class AppBackgroundColors {
   static const Color onBackground = Color(0xFF1F1F1F);
 }
 
+/// Inverse colors (snack bars)
+class AppInverseColors {
+  static const Color inverseSurface = Color(0xFF372F28);
+  static const Color onInverseSurface = Color(0xFFFEEEE3);
+  static const Color inversePrimary = Color(0xFFFEB877);
+}
+
 /// Dark theme color palette
 class AppDarkColors {
   static const Color primary = Color(0xFF9E7F62);
@@ -133,6 +140,10 @@ class AppDarkColors {
   
   static const Color background = Color(0xFF0B1117);
   static const Color onBackground = Color(0xFFE8D5C4);
+
+  static const Color inverseSurface = Color(0xFFEFE0D5);
+  static const Color onInverseSurface = Color(0xFF372F28);
+  static const Color inversePrimary = Color(0xFF87521B);
 
   static const Color success = Color(0xFF4CAF50);
   static const Color successContainer = Color(0xFF1B5E20);
@@ -219,6 +230,11 @@ class AppColors {
   // Background
   static const Color background = AppBackgroundColors.background;
   static const Color onBackground = AppBackgroundColors.onBackground;
+
+  // Inverse
+  static const Color inverseSurface = AppInverseColors.inverseSurface;
+  static const Color onInverseSurface = AppInverseColors.onInverseSurface;
+  static const Color inversePrimary = AppInverseColors.inversePrimary;
   
   /// Returns the appropriate color based on brightness
   static Color getSurfaceColor(Brightness brightness) {

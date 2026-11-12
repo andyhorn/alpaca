@@ -49,6 +49,7 @@ void main() {
       getSelectedModel: GetSelectedModel(repository),
       saveSession: SaveChatSession(repository),
       getChatSession: GetChatSession(repository),
+      deleteSession: DeleteChatSession(repository),
     );
     addTearDown(bloc.close);
   });
@@ -700,6 +701,7 @@ void main() {
         getSelectedModel: GetSelectedModel(repository),
         saveSession: SaveChatSession(repository),
         getChatSession: GetChatSession(repository),
+        deleteSession: DeleteChatSession(repository),
         resolveSystemPrompt: resolver,
       );
       addTearDown(created.close);

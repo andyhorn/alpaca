@@ -43,6 +43,7 @@ class ChatScreen extends StatelessWidget {
         getSelectedModel: GetSelectedModel(repository),
         saveSession: SaveChatSession(repository),
         getChatSession: GetChatSession(repository),
+        deleteSession: DeleteChatSession(repository),
         tools: tools,
         resolveSystemPrompt: resolveSystemPrompt,
       )..add(const ChatStarted()),
