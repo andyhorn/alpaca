@@ -12,3 +12,5 @@ Do not read `inbox/`; it holds unreviewed proposals.
 - gotchas/lm-studio-api.md — LM Studio load response lacks context length, so loads re-list
 - gotchas/ui-kit-fonts.md — ui_kit fonts need the `packages/ui_kit/` prefix via AppFonts
 - gotchas/chat-persistence.md — chat sessions share SharedPreferences; never clear() it
+- gotchas/flutter-focus-and-teardown.md — TextFieldTapRegion for buttons beside a focus-driven popup; closing snackbars from dispose
+- gotchas/bloc-close.md — sequential() makes Bloc.close() wait for long handlers; use an in-handler future queue
