@@ -1,5 +1,6 @@
 import 'package:chat_domain/chat_domain.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 /// Renders a single [Message] as a chat bubble.
@@ -54,10 +55,7 @@ class MessageBubble extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             if (message.thinking case final thinking? when thinking.isNotEmpty)
-              _ThinkingSection(
-                text: thinking,
-                startExpanded: message.content.isEmpty,
-              ),
+              _ThinkingSection(text: thinking),
             if (message.toolCalls case final calls? when calls.isNotEmpty)
               for (final call in calls)
                 Padding(
@@ -79,10 +77,7 @@ class MessageBubble extends StatelessWidget {
               )
             else if (message.content.isNotEmpty ||
                 message.role != Role.assistant)
-              Text(
-                message.content,
-                style: theme.textTheme.bodyMedium?.copyWith(color: foreground),
-              ),
+              _MessageText(content: message.content, color: foreground),
           ],
         ),
       ),
@@ -99,21 +94,46 @@ class MessageBubble extends StatelessWidget {
   }
 }
 
-/// Collapsible rendering of a model's reasoning trace. Starts expanded while
-/// the thinking is all the message contains, so a thinking-only turn is never
-/// blank.
+/// A bubble's body text, rendered as Markdown.
+class _MessageText extends StatelessWidget {
+  const _MessageText({required this.content, required this.color});
+
+  final String content;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final bodyStyle = theme.textTheme.bodyMedium?.copyWith(color: color);
+    final codeStyle = bodyStyle?.copyWith(fontFamily: AppFonts.mono);
+    final styleSheet = MarkdownStyleSheet.fromTheme(theme).copyWith(
+      p: bodyStyle,
+      listBullet: bodyStyle,
+      code: codeStyle?.copyWith(
+        backgroundColor: theme.colorScheme.surfaceContainerHighest,
+      ),
+      codeblockDecoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(8),
+      ),
+    );
+    return MarkdownBody(data: content, styleSheet: styleSheet);
+  }
+}
+
+/// Collapsible rendering of a model's reasoning trace, collapsed until the
+/// user opens it.
 class _ThinkingSection extends StatefulWidget {
-  const _ThinkingSection({required this.text, required this.startExpanded});
+  const _ThinkingSection({required this.text});
 
   final String text;
-  final bool startExpanded;
 
   @override
   State<_ThinkingSection> createState() => _ThinkingSectionState();
 }
 
 class _ThinkingSectionState extends State<_ThinkingSection> {
-  late bool _expanded = widget.startExpanded;
+  bool _expanded = false;
 
   @override
   Widget build(BuildContext context) {

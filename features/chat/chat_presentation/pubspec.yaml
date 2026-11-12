@@ -10,6 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_bloc: ^9.1.1
+  flutter_markdown_plus: ^1.0.12
   uuid: ^4.6.0
   patch: ^1.0.1
   chat_domain:

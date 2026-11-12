@@ -77,12 +77,46 @@ void main() {
 
       testWidgets('text uses the role foreground colours', (tester) async {
         await pumpBubbles(tester, theme);
-        Color? colorOf(String text) =>
-            tester.widget<Text>(find.text(text)).style?.color;
+        Color? colorOf(String text) {
+          final widget = tester.widget<Text>(find.text(text));
+          return (widget.style ?? widget.textSpan?.style)?.color;
+        }
 
         expect(colorOf('user text'), theme.colorScheme.onPrimaryContainer);
         expect(colorOf('reply text'), textPrimary);
       });
     });
   }
+
+  group('markdown', () {
+    Future<void> pumpMessage(WidgetTester tester, Message message) {
+      return tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(body: MessageBubble(message: message)),
+        ),
+      );
+    }
+
+    testWidgets('renders assistant markdown without raw syntax', (
+      tester,
+    ) async {
+      await pumpMessage(
+        tester,
+        Message(role: Role.assistant, content: 'A **bold** word'),
+      );
+
+      expect(find.text('A bold word', findRichText: true), findsOneWidget);
+      expect(find.textContaining('**', findRichText: true), findsNothing);
+    });
+
+    testWidgets('renders user markdown too', (tester) async {
+      await pumpMessage(
+        tester,
+        Message(role: Role.user, content: 'A **bold** word'),
+      );
+
+      expect(find.text('A bold word', findRichText: true), findsOneWidget);
+    });
+  });
 }
