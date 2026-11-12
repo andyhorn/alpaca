@@ -111,7 +111,7 @@ void main() {
           matching: find.byType(InkWell),
         ),
       );
-      expect(toggleSize.height, greaterThanOrEqualTo(44));
+      expect(toggleSize.height, greaterThanOrEqualTo(30));
 
       await tester.tap(find.text('Thought process'));
       await tester.pumpAndSettle();
@@ -120,9 +120,7 @@ void main() {
     },
   );
 
-  testWidgets('shows a tool call and its result in one bubble', (
-    tester,
-  ) async {
+  testWidgets('shows a tool call and its result in one bubble', (tester) async {
     final session = ChatSession(
       id: 'session-1',
       model: 'llama3',
@@ -140,10 +138,7 @@ void main() {
           role: Role.tool,
           content: '2026-11-11T22:57:00Z',
           toolResults: [
-            const ToolResult(
-              toolCallId: 'c1',
-              content: '2026-11-11T22:57:00Z',
-            ),
+            const ToolResult(toolCallId: 'c1', content: '2026-11-11T22:57:00Z'),
           ],
         ),
       ],

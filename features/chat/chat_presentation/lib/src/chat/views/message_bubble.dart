@@ -176,15 +176,11 @@ class _CollapsibleSectionState extends State<_CollapsibleSection> {
         InkWell(
           onTap: () => setState(() => _expanded = !_expanded),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
+            constraints: const BoxConstraints(minHeight: 30),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  widget.icon,
-                  size: 14,
-                  color: colors.onSurfaceVariant,
-                ),
+                Icon(widget.icon, size: 14, color: colors.onSurfaceVariant),
                 const SizedBox(width: 4),
                 Text(
                   widget.label,
