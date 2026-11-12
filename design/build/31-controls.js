@@ -7,6 +7,7 @@ const BUTTON_TYPES = {
   Tertiary: { label: 'color/primary' },
 };
 const BUTTON_STATES = ['Default', 'Disabled'];
+const FAB_HEIGHT = 56;
 const BACKEND_LABELS = ['Ollama', 'LM Studio'];
 const SEARCH_LABELS = ['Off', 'Exa', 'Brave'];
 const SEGMENTED_SEARCH_OFFSET_Y = 260;
@@ -453,7 +454,8 @@ async function fabVariant(label, icon) {
     pad: { h: 'spacing/lg', v: 'spacing/md' },
     radius: 'radius/full',
     fill: 'color/primary',
-    sizing: { h: 'HUG', v: 'HUG' },
+    height: FAB_HEIGHT,
+    sizing: { h: 'HUG', v: 'FIXED' },
   });
   shadow(fab, 'elevation/level3');
   iconInstance({ parent: fab, icon, size: 24, fill: 'color/onPrimary', name: `ic_${icon}` });

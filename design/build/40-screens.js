@@ -9,9 +9,11 @@ const MODEL_SELECTOR_WIDTH = 140;
 const SCRIM_OPACITY = 0.45;
 const DIALOG_POSITION = { x: 16, y: 206 };
 const SERVERS_FAB_X = 222;
-// The native servers footer is the Scaffold bottom bar, flush with the screen bottom; the FAB rides this far above its top edge.
-const SERVERS_FAB_ABOVE_FOOTER = 74;
-const SESSIONS_FAB_POSITION = { x: 231, y: 780 };
+// Scaffold places the extended FAB (a fixed 56 px) 16 px above the bottom edge, or above the bottom bar when there is one.
+const FAB_HEIGHT = 56;
+const FAB_GAP = 16;
+const FAB_Y_NO_FOOTER = SCREEN_HEIGHT - FAB_GAP - FAB_HEIGHT;
+const SESSIONS_FAB_POSITION = { x: 231, y: FAB_Y_NO_FOOTER };
 // Natural width of the longest Meta line on the Models screen; the component's fixed 195 wraps it.
 const WIDE_META_WIDTH = 199;
 
@@ -215,7 +217,7 @@ async function serversScreen(name, column, row, provider = 'Off') {
   const editor = variantInstance('Web search editor', `Provider=${provider}, Field State=Default`, screen, 'Web search editor');
   const footerTop = SCREEN_HEIGHT - editor.height;
   absolute(editor, 0, footerTop);
-  pinned(variantInstance('FAB', 'Label=Add server', screen, 'FAB'), { x: SERVERS_FAB_X, y: footerTop - SERVERS_FAB_ABOVE_FOOTER });
+  pinned(variantInstance('FAB', 'Label=Add server', screen, 'FAB'), { x: SERVERS_FAB_X, y: footerTop - FAB_GAP - FAB_HEIGHT });
   return screen;
 }
 
