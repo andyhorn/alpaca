@@ -10,8 +10,15 @@ String formatCount(int value) {
 }
 
 /// Formats a large count compactly, e.g. "7.0M" or "12.3K".
+///
+/// The unit is picked after rounding, so 999,960 reads "1.0M", not
+/// "1000.0K".
 String formatCompactCount(int value) {
-  if (value >= 1000000) return '${(value / 1000000).toStringAsFixed(1)}M';
-  if (value >= 1000) return '${(value / 1000).toStringAsFixed(1)}K';
-  return '$value';
+  if (value < 1000) return '$value';
+  final tenthsOfK = (value / 100).round();
+  if (tenthsOfK < 10000) return _tenths(tenthsOfK, 'K');
+  return _tenths((value / 100000).round(), 'M');
 }
+
+String _tenths(int tenths, String unit) =>
+    '${tenths ~/ 10}.${tenths % 10}$unit';

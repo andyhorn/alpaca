@@ -171,9 +171,8 @@ void main() {
     expect(find.text('No matches'), findsOneWidget);
   });
 
-  testWidgets('the pull card hides cancel when the server cannot stop it', (
-    tester,
-  ) async {
+  testWidgets('the pull card offers stop watching when the server cannot '
+      'stop it', (tester) async {
     final controller = StreamController<PullProgress>();
     addTearDown(controller.close);
     await pump(
@@ -201,5 +200,11 @@ void main() {
     expect(find.text('Pulling ibm/granite-4-micro'), findsOneWidget);
     expect(find.text('Cancel'), findsNothing);
     expect(find.textContaining('Runs on the server'), findsOneWidget);
+
+    // A stuck or paused job must never trap the single pull slot.
+    await tester.tap(find.text('Stop watching'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pulling ibm/granite-4-micro'), findsNothing);
   });
 }

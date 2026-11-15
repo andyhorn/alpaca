@@ -85,6 +85,31 @@ void main() {
     expect(catalog.searches, ['qwen']);
   });
 
+  test('Enter after typing does not search twice', () async {
+    bloc
+      ..add(const CatalogQueryChanged('qwen'))
+      ..add(const CatalogSearchSubmitted('qwen'));
+    await bloc.stream.firstWhere((state) => state.results.isNotEmpty);
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+
+    expect(catalog.searches, ['qwen']);
+  });
+
+  test('a retry after a failure searches again', () async {
+    catalog.searchError = OllamaNetworkException('offline');
+    bloc.add(const CatalogSearchSubmitted('qwen'));
+    await settled();
+
+    catalog.searchError = null;
+    bloc.add(const CatalogSearchSubmitted('qwen'));
+    final state = await bloc.stream.firstWhere(
+      (state) => state.results.isNotEmpty,
+    );
+
+    expect(catalog.searches, ['qwen', 'qwen']);
+    expect(state.searchError, isNull);
+  });
+
   test('a failed search shows the error', () async {
     catalog.searchError = OllamaNetworkException('offline');
 

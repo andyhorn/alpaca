@@ -23,18 +23,21 @@ class _RecordingOllamaClient extends OllamaClient {
   }
 }
 
-/// Answers download requests from a queue of JSON bodies, in order.
+/// Answers download requests from a queue, in order. A JSON map is a job
+/// body; an [Exception] is thrown instead.
 class _ScriptedLmStudioClient extends LmStudioClient {
-  _ScriptedLmStudioClient(List<Map<String, Object?>> responses)
+  _ScriptedLmStudioClient(List<Object> responses)
     : _responses = Queue.of(responses),
       super(Uri.parse('http://localhost:1234'));
 
-  final Queue<Map<String, Object?>> _responses;
+  final Queue<Object> _responses;
   final List<String> calls = [];
 
-  DownloadJobDto _next() => DownloadJobDto.tryParse(
-    jsonDecode(jsonEncode(_responses.removeFirst())),
-  )!;
+  DownloadJobDto _next() {
+    final next = _responses.removeFirst();
+    if (next is Exception) throw next;
+    return DownloadJobDto.tryParse(jsonDecode(jsonEncode(next)))!;
+  }
 
   @override
   Future<DownloadJobDto> downloadModel(
@@ -138,6 +141,80 @@ void main() {
       );
     });
 
+    test('a paused job keeps polling until it resumes', () async {
+      final client = _ScriptedLmStudioClient([
+        {'job_id': 'j', 'status': 'downloading'},
+        {'job_id': 'j', 'status': 'paused'},
+        {'job_id': 'j', 'status': 'downloading'},
+        {'job_id': 'j', 'status': 'completed'},
+      ]);
+
+      final events = await repo(client).pullModel('x').toList();
+
+      expect(events.map((e) => e.status), [
+        'downloading',
+        'paused',
+        'downloading',
+        'success',
+      ]);
+    });
+
+    test('polls that cannot reach the server are retried', () async {
+      final client = _ScriptedLmStudioClient([
+        {'job_id': 'j', 'status': 'downloading'},
+        LmStudioNetworkException('blip'),
+        LmStudioNetworkException('blip'),
+        {'job_id': 'j', 'status': 'completed'},
+      ]);
+
+      final events = await repo(client).pullModel('x').toList();
+
+      expect(client.calls, [
+        'download x -',
+        'status j',
+        'status j',
+        'status j',
+      ]);
+      // A failed check emits nothing, so speed is not skewed by repeats.
+      expect(events.map((e) => e.status), ['downloading', 'success']);
+    });
+
+    test('gives up after maxPollFailures checks in a row fail', () async {
+      final client = _ScriptedLmStudioClient([
+        {'job_id': 'j', 'status': 'downloading'},
+        for (var i = 0; i < 3; i++) LmStudioNetworkException('down'),
+      ]);
+
+      await expectLater(
+        LmStudioModelRepository(
+          client,
+          pollInterval: Duration.zero,
+          maxPollFailures: 3,
+        ).pullModel('x'),
+        emitsInOrder([
+          isA<PullProgress>(),
+          emitsError(isA<LmStudioNetworkException>()),
+        ]),
+      );
+      expect(client.calls.where((c) => c.startsWith('status')), hasLength(3));
+    });
+
+    test('an error the server answers with is not retried', () async {
+      final client = _ScriptedLmStudioClient([
+        {'job_id': 'j', 'status': 'downloading'},
+        const LmStudioApiException('job not found', statusCode: 404),
+      ]);
+
+      await expectLater(
+        repo(client).pullModel('x'),
+        emitsInOrder([
+          isA<PullProgress>(),
+          emitsError(isA<LmStudioApiException>()),
+        ]),
+      );
+      expect(client.calls.where((c) => c.startsWith('status')), hasLength(1));
+    });
+
     test('cancelling stops polling', () async {
       final client = _ScriptedLmStudioClient([
         for (var i = 0; i < 50; i++) {'job_id': 'j', 'status': 'downloading'},
@@ -189,6 +266,31 @@ void main() {
     });
   });
 
+  group('CatalogMapper.quantizationsFromFiles', () {
+    HfFileDto file(String path, int size) =>
+        HfFileDto(type: 'file', path: path, size: size);
+
+    test('names shards from their folder and sums them', () {
+      final quants = CatalogMapper.quantizationsFromFiles([
+        file('Q8_0/model-00001-of-00002.gguf', 10),
+        file('Q8_0/model-00002-of-00002.gguf', 5),
+      ]);
+
+      expect(quants, [
+        const CatalogQuantization(label: 'Q8_0', sizeBytes: 15, fileCount: 2),
+      ]);
+    });
+
+    test('groups names that differ only in case', () {
+      final quants = CatalogMapper.quantizationsFromFiles([
+        file('foo-Q4_K_M.gguf', 7),
+        file('bar-q4_k_m.gguf', 7),
+      ]);
+
+      expect(quants.single.label, 'Q4_K_M');
+    });
+  });
+
   group('CatalogMapper.quantizationLabel', () {
     for (final (path, label) in [
       ('Qwen3-4B-Q4_K_M.gguf', 'Q4_K_M'),
@@ -197,8 +299,11 @@ void main() {
       ('Model-UD-Q4_K_XL.gguf', 'UD-Q4_K_XL'),
       ('BF16/Model-BF16-00001-of-00002.gguf', 'BF16'),
       ('gpt-oss-20b-MXFP4.gguf', 'MXFP4'),
-      ('model-q8_0.gguf', 'q8_0'),
+      ('model-q8_0.gguf', 'Q8_0'),
+      ('Q8_0/model-00001-of-00002.gguf', 'Q8_0'),
+      ('ud-q4_k_xl/model.gguf', 'UD-Q4_K_XL'),
       ('model.gguf', null),
+      ('weights/model.gguf', null),
       ('mmproj-F16.gguf', null),
       ('README.md', null),
     ]) {

@@ -30,38 +30,56 @@ class HuggingFaceClient {
   /// Searches GGUF model repositories matching [query], most downloaded
   /// first (`GET /api/models?search=…&filter=gguf`).
   Future<List<HfModelDto>> searchModels(String query, {int limit = 30}) async {
-    final json = await _getJson('/api/models', {
-      'search': query,
-      'filter': 'gguf',
-      'sort': 'downloads',
-      'direction': '-1',
-      'limit': '$limit',
-    });
+    final (json, _) = await _getJson(
+      _uri('/api/models', {
+        'search': query,
+        'filter': 'gguf',
+        'sort': 'downloads',
+        'direction': '-1',
+        'limit': '$limit',
+      }),
+    );
     if (json is! List) throw _unexpectedShape();
-    return _parse(() => [
-      for (final entry in json)
-        HfModelDto.fromJson(entry as Map<String, dynamic>),
-    ]);
+    return _parse(
+      () => [
+        for (final entry in json)
+          HfModelDto.fromJson(entry as Map<String, dynamic>),
+      ],
+    );
   }
 
   /// Lists every file in [repoId]'s main branch, including files in
   /// subfolders (`GET /api/models/{id}/tree/main?recursive=true`).
-  Future<List<HfFileDto>> listFiles(String repoId) async {
-    final json = await _getJson('/api/models/$repoId/tree/main', {
-      'recursive': 'true',
-    });
-    if (json is! List) throw _unexpectedShape();
-    return _parse(() => [
-      for (final entry in json)
-        HfFileDto.fromJson(entry as Map<String, dynamic>),
-    ]);
+  ///
+  /// The Hub pages long listings and links the next page in a `Link`
+  /// header with `rel="next"`; every page is fetched, up to [maxPages].
+  Future<List<HfFileDto>> listFiles(String repoId, {int maxPages = 20}) async {
+    final files = <HfFileDto>[];
+    Uri? next = _uri('/api/models/$repoId/tree/main', {'recursive': 'true'});
+    for (var page = 0; next != null && page < maxPages; page++) {
+      final (json, nextPage) = await _getJson(next);
+      if (json is! List) throw _unexpectedShape();
+      files.addAll(
+        _parse(
+          () => [
+            for (final entry in json)
+              HfFileDto.fromJson(entry as Map<String, dynamic>),
+          ],
+        ),
+      );
+      next = nextPage;
+    }
+    return files;
   }
 
   /// Releases the underlying HTTP client.
   void close() => _client.close();
 
-  Future<Object?> _getJson(String path, Map<String, String> query) async {
-    final uri = baseUrl.replace(path: path, queryParameters: query);
+  Uri _uri(String path, Map<String, String> query) =>
+      baseUrl.replace(path: path, queryParameters: query);
+
+  /// The decoded body, and the next page from the `Link` header, if any.
+  Future<(Object?, Uri?)> _getJson(Uri uri) async {
     http.Response response;
     try {
       response = await _client.get(uri).timeout(requestTimeout);
@@ -84,10 +102,20 @@ class HuggingFaceClient {
       );
     }
     try {
-      return jsonDecode(utf8.decode(response.bodyBytes, allowMalformed: true));
+      final body = utf8.decode(response.bodyBytes, allowMalformed: true);
+      return (jsonDecode(body), _nextPage(response.headers['link']));
     } on FormatException {
       throw _unexpectedShape();
     }
+  }
+
+  static final _nextLink = RegExp(r'<([^>]+)>\s*;\s*rel="?next"?');
+
+  /// Reads the `rel="next"` target from a `Link` header.
+  static Uri? _nextPage(String? link) {
+    if (link == null) return null;
+    final target = _nextLink.firstMatch(link)?.group(1);
+    return target == null ? null : Uri.tryParse(target);
   }
 
   T _parse<T>(T Function() parse) {

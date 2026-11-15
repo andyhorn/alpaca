@@ -4,6 +4,7 @@ import 'package:models_domain/models_domain.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../../models/bloc/models.dart';
+import '../../models/views/empty_state.dart';
 import '../../models/views/number_format.dart';
 import '../bloc/catalog.dart';
 import 'quantization_picker.dart';
@@ -96,7 +97,7 @@ class _Results extends StatelessWidget {
     return BlocBuilder<CatalogBloc, CatalogState>(
       builder: (context, state) {
         if (!state.hasQuery) {
-          return const _Message(
+          return const EmptyState(
             icon: Icons.travel_explore,
             title: 'Find a model',
             message:
@@ -108,7 +109,7 @@ class _Results extends StatelessWidget {
           return const Center(child: CircularProgressIndicator());
         }
         if (state.searchError case final error?) {
-          return _Message(
+          return EmptyState(
             icon: Icons.cloud_off,
             title: 'Search failed',
             message: error,
@@ -121,7 +122,7 @@ class _Results extends StatelessWidget {
           );
         }
         if (state.results.isEmpty) {
-          return _Message(
+          return EmptyState(
             icon: Icons.search_off,
             title: 'No matches',
             message: 'No GGUF models match "${state.query.trim()}".',
@@ -222,51 +223,6 @@ class _PullActiveNote extends StatelessWidget {
                 style: TextStyle(color: colors.onSecondaryContainer),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Message extends StatelessWidget {
-  const _Message({
-    required this.icon,
-    required this.title,
-    required this.message,
-    this.action,
-  });
-
-  final IconData icon;
-  final String title;
-  final String message;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xxl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 48,
-              color: AppColors.getTextTertiaryColor(theme.brightness),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(title, style: theme.textTheme.titleMedium),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            ?action,
           ],
         ),
       ),

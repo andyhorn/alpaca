@@ -41,9 +41,7 @@ void main() {
 
     test('tolerates missing counters', () async {
       final client = HuggingFaceClient(
-        client: MockClient(
-          (_) async => http.Response('[{"id":"a/b"}]', 200),
-        ),
+        client: MockClient((_) async => http.Response('[{"id":"a/b"}]', 200)),
       );
 
       final models = await client.searchModels('x');
@@ -58,10 +56,7 @@ void main() {
         client: MockClient((_) async => http.Response('{}', 200)),
       );
 
-      expect(
-        client.searchModels('x'),
-        throwsA(isA<HuggingFaceApiException>()),
-      );
+      expect(client.searchModels('x'), throwsA(isA<HuggingFaceApiException>()));
     });
   });
 
@@ -87,11 +82,60 @@ void main() {
       expect(files.firstWhere((file) => file.path == 'BF16').isFile, isFalse);
     });
 
+    test('follows Link rel="next" across pages', () async {
+      final requested = <Uri>[];
+      final client = HuggingFaceClient(
+        client: MockClient((request) async {
+          requested.add(request.url);
+          if (request.url.queryParameters['cursor'] == null) {
+            return http.Response(
+              '[{"type":"file","path":"a-Q4_K_M.gguf","size":1}]',
+              200,
+              headers: {
+                'link':
+                    '<https://huggingface.co/api/models/a/b/tree/main'
+                    '?recursive=true&cursor=abc>; rel="next"',
+              },
+            );
+          }
+          return http.Response(
+            '[{"type":"file","path":"a-Q8_0.gguf","size":2}]',
+            200,
+          );
+        }),
+      );
+
+      final files = await client.listFiles('a/b');
+
+      expect(files.map((f) => f.path), ['a-Q4_K_M.gguf', 'a-Q8_0.gguf']);
+      expect(requested, hasLength(2));
+      expect(requested.last.queryParameters['cursor'], 'abc');
+    });
+
+    test('stops after maxPages', () async {
+      var calls = 0;
+      final client = HuggingFaceClient(
+        client: MockClient((request) async {
+          calls++;
+          return http.Response(
+            '[]',
+            200,
+            headers: {
+              'link': '<https://huggingface.co/next?cursor=$calls>; rel="next"',
+            },
+          );
+        }),
+      );
+
+      await client.listFiles('a/b', maxPages: 3);
+
+      expect(calls, 3);
+    });
+
     test('an error body becomes the exception message', () async {
       final client = HuggingFaceClient(
         client: MockClient(
-          (_) async =>
-              http.Response('{"error":"Repository not found"}', 404),
+          (_) async => http.Response('{"error":"Repository not found"}', 404),
         ),
       );
 

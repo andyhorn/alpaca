@@ -6,6 +6,7 @@ import 'package:ui_kit/ui_kit.dart';
 import '../../catalog/views/catalog_screen.dart';
 import '../bloc/models.dart';
 import 'delete_confirmation.dart';
+import 'empty_state.dart';
 import 'model_card.dart';
 import 'model_load_dialog.dart';
 import 'model_pull_bar.dart';
@@ -63,9 +64,8 @@ class ModelsView extends StatelessWidget {
               if (state.activePull case final pull?)
                 PullProgressView(
                   pull: pull,
-                  onCancel: state.capabilities.canCancelPull
-                      ? () => bloc.add(const PullCancelled())
-                      : null,
+                  onCancel: () => bloc.add(const PullCancelled()),
+                  cancelStopsDownload: state.capabilities.canCancelPull,
                 ),
               if (state.models.isNotEmpty)
                 Padding(
@@ -95,7 +95,7 @@ class ModelsView extends StatelessWidget {
       return const Center(child: CircularProgressIndicator());
     }
     if (state.models.isEmpty) {
-      return _EmptyState(
+      return EmptyState(
         icon: Icons.dns_outlined,
         title: 'No models on this server',
         message: state.capabilities.canPull
@@ -110,7 +110,7 @@ class ModelsView extends StatelessWidget {
     }
     final models = state.filteredModels;
     if (models.isEmpty) {
-      return _EmptyState(
+      return EmptyState(
         icon: Icons.search_off,
         title: 'No matches',
         message: 'No models match "${state.query}".',
@@ -221,48 +221,6 @@ class _ErrorBanner extends StatelessWidget {
               ),
             ),
             TextButton(onPressed: onRetry, child: const Text('Retry')),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({
-    required this.icon,
-    required this.title,
-    required this.message,
-  });
-
-  final IconData icon;
-  final String title;
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 48,
-              color: AppColors.getTextTertiaryColor(theme.brightness),
-            ),
-            const SizedBox(height: 12),
-            Text(title, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 4),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
           ],
         ),
       ),

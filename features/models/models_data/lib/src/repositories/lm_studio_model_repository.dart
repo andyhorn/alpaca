@@ -18,6 +18,7 @@ class LmStudioModelRepository implements ModelRepository {
   LmStudioModelRepository(
     this._client, {
     this.pollInterval = defaultPollInterval,
+    this.maxPollFailures = defaultMaxPollFailures,
   });
 
   final LmStudioClient _client;
@@ -25,7 +26,13 @@ class LmStudioModelRepository implements ModelRepository {
   /// How long to wait between download status checks.
   final Duration pollInterval;
 
+  /// How many status checks in a row may fail to reach the server before
+  /// the download is reported as failed. The job keeps running on the
+  /// server meanwhile, so a short network drop must not end tracking.
+  final int maxPollFailures;
+
   static const defaultPollInterval = Duration(seconds: 1);
+  static const defaultMaxPollFailures = 5;
 
   @override
   ModelCapabilities get capabilities => const ModelCapabilities(
@@ -89,7 +96,12 @@ class LmStudioModelRepository implements ModelRepository {
   /// Starts a download job and polls it until it completes or fails.
   ///
   /// Emits one progress event per poll, then a `success` event, then
-  /// closes. A failed job or request is emitted as an error.
+  /// closes. A failed job is emitted as an error, and so is a status check
+  /// the server answers with an error. Checks that cannot reach the server
+  /// are retried up to [maxPollFailures] times in a row first.
+  ///
+  /// Any other status, `paused` included, keeps polling: the job may resume.
+  /// Cancelling the stream is how the user stops watching it.
   Stream<PullProgress> _download(String model, {String? quantization}) {
     late final StreamController<PullProgress> controller;
     var cancelled = false;
@@ -124,9 +136,9 @@ class LmStudioModelRepository implements ModelRepository {
               completed: job.downloadedBytes,
             ),
           );
-          await Future<void>.delayed(pollInterval);
-          if (cancelled) break;
-          job = await _client.downloadStatus(jobId);
+          final next = await _poll(jobId, () => cancelled);
+          if (next == null) break;
+          job = next;
         }
       } catch (error) {
         if (!cancelled) controller.addError(error);
@@ -139,5 +151,24 @@ class LmStudioModelRepository implements ModelRepository {
       onCancel: () => cancelled = true,
     );
     return controller.stream;
+  }
+
+  /// Waits [pollInterval], then reads [jobId]'s status, retrying checks
+  /// that cannot reach the server. Null when [isCancelled] turns true.
+  Future<DownloadJobDto?> _poll(
+    String jobId,
+    bool Function() isCancelled,
+  ) async {
+    var failures = 0;
+    while (true) {
+      await Future<void>.delayed(pollInterval);
+      if (isCancelled()) return null;
+      try {
+        return await _client.downloadStatus(jobId);
+      } on LmStudioNetworkException {
+        failures++;
+        if (failures >= maxPollFailures) rethrow;
+      }
+    }
   }
 }

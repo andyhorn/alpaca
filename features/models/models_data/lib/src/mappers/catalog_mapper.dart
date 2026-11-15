@@ -41,10 +41,17 @@ abstract final class CatalogMapper {
 
   /// The quantization named in a GGUF file [path], e.g. `Q4_K_M` from
   /// `Qwen3-4B-Q4_K_M.gguf` or `UD-Q4_K_XL` from `Qwen3-4B-UD-Q4_K_XL.gguf`.
-  /// Null for non-GGUF files, auxiliary files, and names with no
+  /// When the file name has none, the folder it sits in is tried, for repos
+  /// that store shards as `Q8_0/model-00001-of-00002.gguf`.
+  ///
+  /// Labels are upper-cased, so `q4_k_m` and `Q4_K_M` files group as one
+  /// quantization and servers receive the tag as it is usually written.
+  ///
+  /// Null for non-GGUF files, auxiliary files, and paths with no
   /// quantization.
   static String? quantizationLabel(String path) {
-    final name = path.split('/').last;
+    final segments = path.split('/');
+    final name = segments.last;
     final lower = name.toLowerCase();
     if (!lower.endsWith('.gguf')) return null;
     if (lower.startsWith('mmproj') ||
@@ -55,7 +62,11 @@ abstract final class CatalogMapper {
     final stem = name
         .substring(0, name.length - '.gguf'.length)
         .replaceFirst(_shardSuffix, '');
-    return _quantization.firstMatch(stem)?.group(1);
+    final folder = segments.length > 1 ? segments[segments.length - 2] : '';
+    final label =
+        _quantization.firstMatch(stem)?.group(1) ??
+        _quantization.firstMatch(folder)?.group(1);
+    return label?.toUpperCase();
   }
 
   static final _shardSuffix = RegExp(r'-\d{5}-of-\d{5}$');

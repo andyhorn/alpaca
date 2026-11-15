@@ -33,6 +33,11 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
   /// How long typing must pause before a search fires.
   final Duration debounce;
 
+  /// The trimmed query of the search in flight or last answered, so the
+  /// debounced search that trails an Enter press does not search again.
+  /// Cleared on failure, so a retry searches.
+  String? _searchedQuery;
+
   Future<void> _onQueryChanged(
     CatalogQueryChanged event,
     Emitter<CatalogState> emit,
@@ -44,7 +49,10 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
   ) => _search(event.query, emit);
 
   Future<void> _search(String query, Emitter<CatalogState> emit) async {
-    if (query.trim().isEmpty) {
+    final trimmed = query.trim();
+    if (trimmed == _searchedQuery) return;
+    if (trimmed.isEmpty) {
+      _searchedQuery = null;
       emit(
         state.copyWith(
           query: query,
@@ -55,6 +63,7 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
       );
       return;
     }
+    _searchedQuery = trimmed;
     emit(
       state.copyWith(
         query: query,
@@ -70,6 +79,7 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
       emit(state.copyWith(isSearching: false, results: results));
     } catch (error) {
       if (state.query != query) return;
+      _searchedQuery = null;
       emit(
         state.copyWith(
           isSearching: false,
