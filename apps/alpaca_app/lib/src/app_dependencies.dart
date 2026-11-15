@@ -2,6 +2,7 @@ import 'package:chat_data/chat_data.dart';
 import 'package:chat_domain/chat_domain.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
+import 'package:hugging_face_client/hugging_face_client.dart';
 import 'package:lm_studio_client/lm_studio_client.dart';
 import 'package:models_data/models_data.dart';
 import 'package:models_domain/models_domain.dart';
@@ -18,6 +19,7 @@ class AppDependencies {
     required this.chatRepository,
     required this.modelRepository,
     required this.chatTools,
+    this.catalogRepository,
   });
 
   /// The servers feature's repository (profiles + active server).
@@ -32,6 +34,10 @@ class AppDependencies {
 
   /// Tools the chat feature's model may call.
   final List<ChatTool> chatTools;
+
+  /// Where the models screen searches for models to pull. It does not
+  /// depend on the active server: both backends pull from Hugging Face.
+  final ModelCatalogRepository? catalogRepository;
 
   /// Resolves the active server profile and builds the feature
   /// repositories for its backend type (S3: one shared client per active
@@ -66,6 +72,9 @@ class AppDependencies {
         backend: chatBackend,
       ),
       modelRepository: modelRepository,
+      catalogRepository: HuggingFaceCatalogRepository(
+        HuggingFaceClient(client: httpClient),
+      ),
       chatTools: [
         WebFetchTool(
           // Browser builds can only fetch CORS-permitting pages, so web runs

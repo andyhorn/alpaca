@@ -17,10 +17,13 @@ dependencies:
     path: ../../../shared/ollama_client
   lm_studio_client:
     path: ../../../shared/lm_studio_client
+  hugging_face_client:
+    path: ../../../shared/hugging_face_client
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  http: ^1.6.0
   flutter_lints: ^6.0.0
 
 # For information on the generic Dart part of this file, see the

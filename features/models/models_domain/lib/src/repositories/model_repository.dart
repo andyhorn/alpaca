@@ -14,6 +14,14 @@ abstract interface class ModelRepository {
   /// subscription aborts the download and releases the connection.
   Stream<domain.PullProgress> pullModel(String name);
 
+  /// Downloads a GGUF model from the Hugging Face repo [repoId], emitting
+  /// progress events like [pullModel]. [quantization] picks one of the
+  /// repo's files, e.g. `Q4_K_M`; when null the server picks its default.
+  Stream<domain.PullProgress> pullFromHuggingFace(
+    String repoId, {
+    String? quantization,
+  });
+
   /// Deletes a model from the server.
   Future<void> deleteModel(String name);
 

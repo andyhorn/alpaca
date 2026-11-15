@@ -8,3 +8,10 @@ String formatCount(int value) {
   }
   return buffer.toString();
 }
+
+/// Formats a large count compactly, e.g. "7.0M" or "12.3K".
+String formatCompactCount(int value) {
+  if (value >= 1000000) return '${(value / 1000000).toStringAsFixed(1)}M';
+  if (value >= 1000) return '${(value / 1000).toStringAsFixed(1)}K';
+  return '$value';
+}

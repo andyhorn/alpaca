@@ -26,6 +26,7 @@ void main() {
     bloc = ModelsBloc(
       listModels: ListModels(repository),
       pullModel: PullModel(repository),
+      pullCatalogModel: PullCatalogModel(repository),
       deleteModel: DeleteModel(repository),
       loadModel: LoadModel(repository),
       unloadModel: UnloadModel(repository),
@@ -45,6 +46,7 @@ void main() {
       final created = ModelsBloc(
         listModels: ListModels(repository),
         pullModel: PullModel(repository),
+        pullCatalogModel: PullCatalogModel(repository),
         deleteModel: DeleteModel(repository),
         loadModel: LoadModel(repository),
         unloadModel: UnloadModel(repository),
@@ -244,6 +246,55 @@ void main() {
       expect(cancelled, isTrue);
       expect(repository.listCallCount, 1);
       expect(bloc.state.error, isNull);
+    });
+  });
+
+  group('CatalogPullRequested', () {
+    test('pulls the quantization and reloads after success', () async {
+      await load();
+
+      bloc.add(
+        const CatalogPullRequested(
+          'unsloth/Qwen3-4B-GGUF',
+          quantization: 'Q4_K_M',
+        ),
+      );
+      await bloc.stream.firstWhere((state) => state.activePull != null);
+      await bloc.stream.firstWhere((state) => !state.isLoading);
+
+      expect(repository.catalogPulls, [
+        (repoId: 'unsloth/Qwen3-4B-GGUF', quantization: 'Q4_K_M'),
+      ]);
+      expect(repository.listCallCount, 2);
+    });
+
+    test('shows the repo and quantization as the pull name', () async {
+      final controller = StreamController<PullProgress>();
+      addTearDown(controller.close);
+      repository.pullStream = (_) => controller.stream;
+      await load();
+
+      bloc.add(const CatalogPullRequested('a/b', quantization: 'Q8_0'));
+      final state = await bloc.stream.firstWhere(
+        (state) => state.activePull != null,
+      );
+
+      expect(state.activePull!.modelName, 'a/b:Q8_0');
+    });
+
+    test('is ignored while another pull runs', () async {
+      final controller = StreamController<PullProgress>();
+      addTearDown(controller.close);
+      repository.pullStream = (_) => controller.stream;
+      await load();
+
+      bloc.add(const PullRequested('phi3'));
+      await bloc.stream.firstWhere((state) => state.activePull != null);
+      bloc.add(const CatalogPullRequested('a/b', quantization: 'Q8_0'));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(repository.catalogPulls, isEmpty);
+      expect(bloc.state.activePull!.modelName, 'phi3');
     });
   });
 

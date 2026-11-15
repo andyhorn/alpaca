@@ -1,0 +1,210 @@
+import 'dart:collection';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hugging_face_client/hugging_face_client.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:lm_studio_client/lm_studio_client.dart';
+import 'package:models_data/models_data.dart';
+import 'package:models_domain/models_domain.dart';
+import 'package:ollama_client/ollama_client.dart';
+
+class _RecordingOllamaClient extends OllamaClient {
+  _RecordingOllamaClient() : super(Uri.parse('http://localhost:11434'));
+
+  final List<String> pulled = [];
+
+  @override
+  Stream<PullProgressDto> pullModel(String model) async* {
+    pulled.add(model);
+    yield PullProgressDto(status: 'success');
+  }
+}
+
+/// Answers download requests from a queue of JSON bodies, in order.
+class _ScriptedLmStudioClient extends LmStudioClient {
+  _ScriptedLmStudioClient(List<Map<String, Object?>> responses)
+    : _responses = Queue.of(responses),
+      super(Uri.parse('http://localhost:1234'));
+
+  final Queue<Map<String, Object?>> _responses;
+  final List<String> calls = [];
+
+  DownloadJobDto _next() => DownloadJobDto.tryParse(
+    jsonDecode(jsonEncode(_responses.removeFirst())),
+  )!;
+
+  @override
+  Future<DownloadJobDto> downloadModel(
+    String model, {
+    String? quantization,
+  }) async {
+    calls.add('download $model ${quantization ?? '-'}');
+    return _next();
+  }
+
+  @override
+  Future<DownloadJobDto> downloadStatus(String jobId) async {
+    calls.add('status $jobId');
+    return _next();
+  }
+}
+
+void main() {
+  group('ModelRepositoryImpl.pullFromHuggingFace', () {
+    test('pulls hf.co/{repo}:{quant}', () async {
+      final client = _RecordingOllamaClient();
+
+      await ModelRepositoryImpl(client)
+          .pullFromHuggingFace('unsloth/Qwen3-4B-GGUF', quantization: 'Q4_K_M')
+          .drain<void>();
+
+      expect(client.pulled, ['hf.co/unsloth/Qwen3-4B-GGUF:Q4_K_M']);
+    });
+
+    test('omits the tag without a quantization', () async {
+      final client = _RecordingOllamaClient();
+
+      await ModelRepositoryImpl(client)
+          .pullFromHuggingFace('a/b')
+          .drain<void>();
+
+      expect(client.pulled, ['hf.co/a/b']);
+    });
+  });
+
+  group('LmStudioModelRepository downloads', () {
+    LmStudioModelRepository repo(_ScriptedLmStudioClient client) =>
+        LmStudioModelRepository(client, pollInterval: Duration.zero);
+
+    test('polls the job until it completes, then emits success', () async {
+      final client = _ScriptedLmStudioClient([
+        {'job_id': 'j', 'status': 'downloading', 'total_size_bytes': 100},
+        {
+          'job_id': 'j',
+          'status': 'downloading',
+          'total_size_bytes': 100,
+          'downloaded_bytes': 60,
+        },
+        {'job_id': 'j', 'status': 'completed'},
+      ]);
+
+      final events = await repo(client)
+          .pullFromHuggingFace('unsloth/Qwen3-4B-GGUF', quantization: 'Q8_0')
+          .toList();
+
+      expect(client.calls, [
+        'download https://huggingface.co/unsloth/Qwen3-4B-GGUF Q8_0',
+        'status j',
+        'status j',
+      ]);
+      expect(events.map((e) => e.completed), [null, 60, null]);
+      expect(events[1].total, 100);
+      expect(events[1].digest, 'j');
+      expect(events.last.isComplete, isTrue);
+    });
+
+    test('a catalog id downloads as-is', () async {
+      final client = _ScriptedLmStudioClient([
+        {'status': 'already_downloaded'},
+      ]);
+
+      final events = await repo(client).pullModel('ibm/granite').toList();
+
+      expect(client.calls, ['download ibm/granite -']);
+      expect(events.single.isComplete, isTrue);
+    });
+
+    test('a failed job is an error with the server reason', () async {
+      final client = _ScriptedLmStudioClient([
+        {'job_id': 'j', 'status': 'downloading'},
+        {'job_id': 'j', 'status': 'failed', 'error': 'disk full'},
+      ]);
+
+      await expectLater(
+        repo(client).pullModel('x'),
+        emitsInOrder([
+          isA<PullProgress>(),
+          emitsError(
+            isA<LmStudioApiException>().having(
+              (e) => e.message,
+              'message',
+              'disk full',
+            ),
+          ),
+        ]),
+      );
+    });
+
+    test('cancelling stops polling', () async {
+      final client = _ScriptedLmStudioClient([
+        for (var i = 0; i < 50; i++) {'job_id': 'j', 'status': 'downloading'},
+      ]);
+
+      final subscription = repo(client).pullModel('x').listen((_) {});
+      await Future<void>.delayed(Duration.zero);
+      await subscription.cancel();
+      final polls = client.calls.length;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(client.calls.length, polls);
+      expect(polls, lessThan(50));
+    });
+  });
+
+  group('HuggingFaceCatalogRepository', () {
+    test('groups a real repo tree into quantizations', () async {
+      final repository = HuggingFaceCatalogRepository(
+        HuggingFaceClient(
+          client: MockClient(
+            (_) async => http.Response(
+              File('test/fixtures/hf_tree.json').readAsStringSync(),
+              200,
+            ),
+          ),
+        ),
+      );
+
+      final quants = await repository.quantizations('unsloth/Qwen3.8-27B-GGUF');
+      final labels = quants.map((q) => q.label).toList();
+
+      expect(labels, contains('UD-Q4_K_M'));
+      expect(labels, contains('Q8_0'));
+      // Shards sum into one entry.
+      final bf16 = quants.singleWhere((q) => q.label == 'BF16');
+      expect(bf16.fileCount, 2);
+      expect(bf16.sizeBytes, 49986159616 + 4671576000);
+      // Projector, draft model and imatrix are not offered; Q4_0 comes only
+      // from the main file, not the mtp- draft.
+      expect(
+        quants.singleWhere((q) => q.label == 'Q4_0').sizeBytes,
+        16056478688,
+      );
+      expect(labels, isNot(contains('F16')));
+      // Smallest first.
+      expect(quants.first.label, 'UD-IQ1_S');
+      expect(quants.length, 26);
+    });
+  });
+
+  group('CatalogMapper.quantizationLabel', () {
+    for (final (path, label) in [
+      ('Qwen3-4B-Q4_K_M.gguf', 'Q4_K_M'),
+      ('Llama-3.2-1B-Instruct-IQ3_M.gguf', 'IQ3_M'),
+      ('model.Q5_0.gguf', 'Q5_0'),
+      ('Model-UD-Q4_K_XL.gguf', 'UD-Q4_K_XL'),
+      ('BF16/Model-BF16-00001-of-00002.gguf', 'BF16'),
+      ('gpt-oss-20b-MXFP4.gguf', 'MXFP4'),
+      ('model-q8_0.gguf', 'q8_0'),
+      ('model.gguf', null),
+      ('mmproj-F16.gguf', null),
+      ('README.md', null),
+    ]) {
+      test('$path -> $label', () {
+        expect(CatalogMapper.quantizationLabel(path), label);
+      });
+    }
+  });
+}

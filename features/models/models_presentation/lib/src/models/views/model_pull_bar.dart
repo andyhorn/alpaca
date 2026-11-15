@@ -45,7 +45,7 @@ class _ModelPullBarState extends State<ModelPullBar> {
               textInputAction: TextInputAction.done,
               decoration: AppInputDecorations.outlined(
                 Theme.of(context).colorScheme,
-                hintText: 'Pull a model, e.g. llama3:8b',
+                hintText: 'Pull a model by name or id',
                 prefixIcon: const Icon(Icons.download_outlined, size: 20),
               ),
             ),

@@ -26,6 +26,7 @@ void main() {
       lmBloc = ModelsBloc(
         listModels: ListModels(lmRepository),
         pullModel: PullModel(lmRepository),
+        pullCatalogModel: PullCatalogModel(lmRepository),
         deleteModel: DeleteModel(lmRepository),
         loadModel: LoadModel(lmRepository),
         unloadModel: UnloadModel(lmRepository),
@@ -228,6 +229,7 @@ void main() {
       final ollamaBloc = ModelsBloc(
         listModels: ListModels(ollamaRepository),
         pullModel: PullModel(ollamaRepository),
+        pullCatalogModel: PullCatalogModel(ollamaRepository),
         deleteModel: DeleteModel(ollamaRepository),
         loadModel: LoadModel(ollamaRepository),
         unloadModel: UnloadModel(ollamaRepository),

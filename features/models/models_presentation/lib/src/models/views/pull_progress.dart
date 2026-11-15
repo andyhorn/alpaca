@@ -14,7 +14,10 @@ class PullProgressView extends StatelessWidget {
   });
 
   final ActivePull pull;
-  final VoidCallback onCancel;
+
+  /// Null when the backend cannot stop a download once it has started; the
+  /// card then says so instead of offering a cancel that would not work.
+  final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -79,10 +82,23 @@ class PullProgressView extends StatelessWidget {
                       color: AppColors.getTextSecondaryColor(theme.brightness),
                     ),
                   ),
+                  if (onCancel == null) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Runs on the server; leaving this screen does not '
+                      'stop it.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.getTextTertiaryColor(
+                          theme.brightness,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
-            TextButton(onPressed: onCancel, child: const Text('Cancel')),
+            if (onCancel case final cancel?)
+              TextButton(onPressed: cancel, child: const Text('Cancel')),
           ],
         ),
       ),

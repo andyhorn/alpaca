@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:models_domain/models_domain.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../catalog/views/catalog_screen.dart';
 import '../bloc/models.dart';
 import 'delete_confirmation.dart';
 import 'model_card.dart';
@@ -13,7 +14,11 @@ import 'pull_progress.dart';
 /// The models screen: pull bar, search field, active pull progress, and the
 /// filtered model list.
 class ModelsView extends StatelessWidget {
-  const ModelsView({super.key});
+  const ModelsView({super.key, this.catalogRepository});
+
+  /// Where the browse button searches; the button is hidden when null or
+  /// when the backend cannot pull.
+  final ModelCatalogRepository? catalogRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +29,15 @@ class ModelsView extends StatelessWidget {
           appBar: AppBar(
             title: const Text('Models'),
             actions: [
+              if (catalogRepository case final catalog?
+                  when state.capabilities.canPull)
+                IconButton(
+                  key: const Key('browse-catalog-button'),
+                  tooltip: 'Browse Hugging Face',
+                  icon: const Icon(Icons.travel_explore),
+                  onPressed: () =>
+                      CatalogScreen.open(context, repository: catalog),
+                ),
               IconButton(
                 tooltip: 'Refresh',
                 icon: const Icon(Icons.refresh),
@@ -49,7 +63,9 @@ class ModelsView extends StatelessWidget {
               if (state.activePull case final pull?)
                 PullProgressView(
                   pull: pull,
-                  onCancel: () => bloc.add(const PullCancelled()),
+                  onCancel: state.capabilities.canCancelPull
+                      ? () => bloc.add(const PullCancelled())
+                      : null,
                 ),
               if (state.models.isNotEmpty)
                 Padding(
@@ -83,8 +99,11 @@ class ModelsView extends StatelessWidget {
         icon: Icons.dns_outlined,
         title: 'No models on this server',
         message: state.capabilities.canPull
-            ? 'Pull a model by name above, or check the server URL in '
-                  'settings.'
+            ? catalogRepository == null
+                  ? 'Pull a model by name above, or check the server URL in '
+                        'settings.'
+                  : 'Pull a model by name above, or browse Hugging Face '
+                        'with the button in the top bar.'
             : 'Add a model on the server itself, or check the server URL in '
                   'settings.',
       );

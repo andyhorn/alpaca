@@ -47,6 +47,8 @@ dependency_overrides:
     path: shared/ollama_client
   lm_studio_client:
     path: shared/lm_studio_client
+  hugging_face_client:
+    path: shared/hugging_face_client
   models_data:
     path: features/models/models_data
   models_presentation:

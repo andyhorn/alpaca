@@ -1,0 +1,152 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:lm_studio_client/lm_studio_client.dart';
+
+void main() {
+  final baseUrl = Uri.parse('http://localhost:1234');
+
+  group('downloadModel', () {
+    test('posts the model and quantization and returns the job', () async {
+      late http.Request sent;
+      final client = LmStudioClient(
+        baseUrl,
+        client: MockClient((request) async {
+          sent = request;
+          return http.Response(
+            '{"job_id":"job_1","status":"downloading",'
+            '"total_size_bytes":100,"downloaded_bytes":0}',
+            200,
+          );
+        }),
+      );
+
+      final job = await client.downloadModel(
+        'https://huggingface.co/unsloth/Qwen3-4B-GGUF',
+        quantization: 'Q4_K_M',
+      );
+
+      expect(sent.method, 'POST');
+      expect(sent.url.path, '/api/v1/models/download');
+      expect(jsonDecode(sent.body), {
+        'model': 'https://huggingface.co/unsloth/Qwen3-4B-GGUF',
+        'quantization': 'Q4_K_M',
+      });
+      expect(job.jobId, 'job_1');
+      expect(job.status, 'downloading');
+      expect(job.totalBytes, 100);
+      expect(job.downloadedBytes, 0);
+      expect(job.isCompleted, isFalse);
+    });
+
+    test('a catalog id is sent without a quantization', () async {
+      late http.Request sent;
+      final client = LmStudioClient(
+        baseUrl,
+        client: MockClient((request) async {
+          sent = request;
+          return http.Response('{"status":"already_downloaded"}', 200);
+        }),
+      );
+
+      final job = await client.downloadModel('ibm/granite-4-micro');
+
+      expect(jsonDecode(sent.body), {'model': 'ibm/granite-4-micro'});
+      expect(job.jobId, isNull);
+      expect(job.isCompleted, isTrue);
+    });
+
+    test('a 404 says the server is too old to download', () async {
+      final client = LmStudioClient(
+        baseUrl,
+        client: MockClient((_) async => http.Response('Not Found', 404)),
+      );
+
+      await expectLater(
+        client.downloadModel('x'),
+        throwsA(
+          isA<LmStudioApiException>().having(
+            (e) => e.message,
+            'message',
+            contains('0.4 or later'),
+          ),
+        ),
+      );
+    });
+
+    test('an error body on a 200 is an API exception', () async {
+      final client = LmStudioClient(
+        baseUrl,
+        client: MockClient(
+          (_) async => http.Response('{"error":"Model not found"}', 200),
+        ),
+      );
+
+      await expectLater(
+        client.downloadModel('nope/nope'),
+        throwsA(
+          isA<LmStudioApiException>().having(
+            (e) => e.message,
+            'message',
+            'Model not found',
+          ),
+        ),
+      );
+    });
+
+    test('a body with no status is an unexpected shape', () async {
+      final client = LmStudioClient(
+        baseUrl,
+        client: MockClient((_) async => http.Response('{"ok":true}', 200)),
+      );
+
+      await expectLater(
+        client.downloadModel('x'),
+        throwsA(isA<LmStudioApiException>()),
+      );
+    });
+  });
+
+  test('downloadStatus reads the job by id', () async {
+    late http.Request sent;
+    final client = LmStudioClient(
+      baseUrl,
+      client: MockClient((request) async {
+        sent = request;
+        return http.Response(
+          '{"job_id":"job_1","status":"failed","error":"disk full"}',
+          200,
+        );
+      }),
+    );
+
+    final job = await client.downloadStatus('job_1');
+
+    expect(sent.method, 'GET');
+    expect(sent.url.path, '/api/v1/models/download/status/job_1');
+    expect(job.isFailed, isTrue);
+    expect(job.error, 'disk full');
+  });
+
+  group('DownloadJobDto.tryParse', () {
+    test('accepts alternative counter names and nested errors', () {
+      final job = DownloadJobDto.tryParse({
+        'status': 'failed',
+        'total_bytes': 10,
+        'completed_bytes': 4,
+        'error': {'message': 'boom'},
+      })!;
+
+      expect(job.totalBytes, 10);
+      expect(job.downloadedBytes, 4);
+      expect(job.error, 'boom');
+    });
+
+    test('returns null without a status', () {
+      expect(DownloadJobDto.tryParse({'job_id': 'x'}), isNull);
+      expect(DownloadJobDto.tryParse([]), isNull);
+    });
+  });
+}

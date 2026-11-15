@@ -27,6 +27,17 @@ class ModelRepositoryImpl implements ModelRepository {
     return _client.pullModel(name).map(ModelMapper.pullFromDto);
   }
 
+  /// Ollama pulls straight from Hugging Face with an `hf.co/{repo}:{quant}`
+  /// name; without a quantization it picks the repo's default.
+  @override
+  Stream<PullProgress> pullFromHuggingFace(
+    String repoId, {
+    String? quantization,
+  }) {
+    final tag = quantization == null ? '' : ':$quantization';
+    return pullModel('hf.co/$repoId$tag');
+  }
+
   @override
   Future<void> deleteModel(String name) => _client.deleteModel(name);
 

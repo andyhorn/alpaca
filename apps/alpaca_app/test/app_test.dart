@@ -97,6 +97,12 @@ class _FakeModelRepository implements md.ModelRepository {
   Stream<md.PullProgress> pullModel(String name) => const Stream.empty();
 
   @override
+  Stream<md.PullProgress> pullFromHuggingFace(
+    String repoId, {
+    String? quantization,
+  }) => const Stream.empty();
+
+  @override
   Future<void> deleteModel(String name) async {}
 
   @override

@@ -16,6 +16,7 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
   ModelsBloc({
     required this.listModels,
     required this.pullModel,
+    required this.pullCatalogModel,
     required this.deleteModel,
     required this.loadModel,
     required this.unloadModel,
@@ -25,6 +26,7 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
     on<ModelsLoadRequested>(_onLoadRequested);
     on<ModelsSearchChanged>(_onSearchChanged);
     on<PullRequested>(_onPullRequested);
+    on<CatalogPullRequested>(_onCatalogPullRequested);
     on<PullCancelled>(_onPullCancelled);
     on<ModelDeleteConfirmed>(_onDeleteConfirmed);
     on<ModelLoadRequested>(_onModelLoadRequested);
@@ -34,6 +36,7 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
 
   final ListModels listModels;
   final PullModel pullModel;
+  final PullCatalogModel pullCatalogModel;
   final DeleteModel deleteModel;
   final LoadModel loadModel;
   final UnloadModel unloadModel;
@@ -72,8 +75,32 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
   Future<void> _onPullRequested(
     PullRequested event,
     Emitter<ModelsState> emit,
-  ) async {
+  ) {
     final name = event.modelName.trim();
+    return _runPull(name, () => pullModel(name), emit);
+  }
+
+  Future<void> _onCatalogPullRequested(
+    CatalogPullRequested event,
+    Emitter<ModelsState> emit,
+  ) {
+    final repoId = event.repoId;
+    final quantization = event.quantization;
+    final name = quantization == null ? repoId : '$repoId:$quantization';
+    return _runPull(
+      name,
+      () => pullCatalogModel(repoId, quantization: quantization),
+      emit,
+    );
+  }
+
+  /// Runs one pull of [name], shown under that name, with progress from
+  /// [start]. Pulls by name and from the catalog share this.
+  Future<void> _runPull(
+    String name,
+    Stream<PullProgress> Function() start,
+    Emitter<ModelsState> emit,
+  ) async {
     // Single active pull (D-3): a second request while one runs is ignored.
     if (name.isEmpty || state.activePull != null) return;
 
@@ -88,7 +115,7 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
 
     var failed = false;
     final done = Completer<void>();
-    _pullSubscription = pullModel(name).listen(
+    _pullSubscription = start().listen(
       (progress) {
         // The success event completes the stream; onDone wraps up the pull.
         if (progress.isComplete) return;

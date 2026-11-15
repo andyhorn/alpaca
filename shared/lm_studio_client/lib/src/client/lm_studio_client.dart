@@ -119,6 +119,61 @@ class LmStudioClient {
     throw _unexpectedShape();
   }
 
+  /// Starts downloading a model (`POST /api/v1/models/download`).
+  ///
+  /// [model] is an LM Studio catalog id or a Hugging Face URL; [quantization]
+  /// only applies to the latter. The download runs on the server as a job:
+  /// poll it with [downloadStatus]. When the model is already on disk the
+  /// returned job is already completed and may carry no id.
+  Future<DownloadJobDto> downloadModel(
+    String model, {
+    String? quantization,
+  }) async {
+    final request = DownloadModelRequestDto(
+      model: model,
+      quantization: quantization,
+    );
+    final response = await _send(
+      'POST',
+      '/api/v1/models/download',
+      body: jsonEncode(request.toJson()),
+      timeout: requestTimeout,
+    );
+    return _parseJob(response);
+  }
+
+  /// Reads a download job's progress
+  /// (`GET /api/v1/models/download/status/{job_id}`).
+  Future<DownloadJobDto> downloadStatus(String jobId) async {
+    final response = await _send(
+      'GET',
+      '/api/v1/models/download/status/${Uri.encodeComponent(jobId)}',
+      timeout: requestTimeout,
+    );
+    return _parseJob(response);
+  }
+
+  DownloadJobDto _parseJob(http.Response response) {
+    if (response.statusCode == 404) {
+      // Servers before LM Studio 0.4 have no download endpoint.
+      throw const LmStudioApiException(
+        'This LM Studio server cannot download models. Update LM Studio to '
+        '0.4 or later.',
+        statusCode: 404,
+      );
+    }
+    // A failed job carries an `error` field too, so a 200 body with a status
+    // is read as a job before the generic error check runs.
+    if (response.statusCode == 200) {
+      final body = utf8.decode(response.bodyBytes, allowMalformed: true);
+      if (DownloadJobDto.tryParse(_tryDecode(body)) case final job?) {
+        return job;
+      }
+    }
+    _decodeSuccess(response);
+    throw _unexpectedShape();
+  }
+
   /// Sends a chat completion (`POST /v1/chat/completions`), streaming updates.
   ///
   /// Tool call fragments are assembled by `index` and emitted whole on the

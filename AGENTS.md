@@ -34,6 +34,7 @@ alpaca/
 ├── shared/
 │   ├── ollama_client/    # Ollama API client
 │   ├── lm_studio_client/ # LM Studio API client
+│   ├── hugging_face_client/ # Hugging Face Hub search client (model catalog)
 │   ├── ui_kit/           # Shared UI components
 │   └── utils/            # Utility functions
 └── docs/alignment/       # Plan files
@@ -87,11 +88,18 @@ alpaca/
 
 ## LM Studio HTTP
 
-- **All LM Studio API calls go through `shared/lm_studio_client`.** `LmStudioClient` exposes `listModels`, `loadModel`, `unloadModel` and `chat`. Chat uses the OpenAI-compatible endpoint (SSE); everything else uses the native `/api/v1` API.
+- **All LM Studio API calls go through `shared/lm_studio_client`.** `LmStudioClient` exposes `listModels`, `loadModel`, `unloadModel`, `downloadModel`, `downloadStatus` and `chat`. Chat uses the OpenAI-compatible endpoint (SSE); everything else uses the native `/api/v1` API.
+- **Downloads (LM Studio 0.4+):** `POST /api/v1/models/download` starts a server-side job and `GET /api/v1/models/download/status/{job_id}` reports it. `LmStudioModelRepository` polls the job and turns it into `PullProgress`. There is no cancel endpoint, so the repository reports `canCancelPull: false` and the models screen offers no Cancel. The byte counter field names in `DownloadJobDto` are UNVERIFIED against the docs or a live server; parsing accepts several names and degrades to an indeterminate bar.
 - **Backend choice:** `ServerProfile.backendType` is set when a profile is created and locked after that. Stored profiles with no value read as `ollama`. `AppDependencies.create` holds the only `switch` that builds repositories. Widgets read `BackendType` data and `ModelCapabilities`, and contain no backend `switch`.
 - **Errors:** `LmStudioException` subtypes implement the same neutral types. A 200 can still be a failure: an error body on a one shot call, `event: error` mid stream, or a stream that closes with no `finish_reason` and no `[DONE]`.
 - **Model ids:** `listModels` drops embedding models and lists loaded models first, because the server answers an unknown model id with whichever model is loaded. A `key:2` style id is a second loaded instance.
 - **Web:** LM Studio needs Enable CORS turned on. The client adds that hint to failures through `unreachableHint`.
+
+## Hugging Face HTTP
+
+- **All Hugging Face calls go through `shared/hugging_face_client`.** `HuggingFaceClient` exposes `searchModels` (`GET /api/models?filter=gguf`) and `listFiles` (`GET /api/models/{id}/tree/main?recursive=true`). Both are public and need no token. The Hub sends `Access-Control-Allow-Origin`, so web builds call it directly.
+- **Catalog:** `HuggingFaceCatalogRepository` implements the domain `ModelCatalogRepository`. `CatalogMapper.quantizationsFromFiles` groups GGUF files by the quantization in their names, sums shards, and skips `mmproj-*`, `mtp-*` and imatrix files.
+- **Pulling a catalog model:** `ModelRepository.pullFromHuggingFace(repoId, quantization:)`. Ollama pulls `hf.co/{repo}:{quant}`; LM Studio downloads `https://huggingface.co/{repo}` with `quantization`.
 
 ## Shared Utilities
 

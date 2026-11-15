@@ -55,19 +55,16 @@ void main() {
       expect(models.last.size, 0);
     });
 
-    test('capabilities allow load management only', () {
+    test('capabilities allow pull and load management, not delete', () {
       expect(
         repository.capabilities,
         const ModelCapabilities(
-          canPull: false,
+          canPull: true,
           canDelete: false,
           canManageLoad: true,
+          canCancelPull: false,
         ),
       );
-    });
-
-    test('pullModel throws UnsupportedError', () {
-      expect(() => repository.pullModel('x'), throwsUnsupportedError);
     });
 
     test('deleteModel throws UnsupportedError', () {

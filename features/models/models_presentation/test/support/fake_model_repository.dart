@@ -78,6 +78,19 @@ class FakeModelRepository implements ModelRepository {
         Stream.value(const PullProgress(status: 'success'));
   }
 
+  final List<({String repoId, String? quantization})> catalogPulls = [];
+
+  @override
+  Stream<PullProgress> pullFromHuggingFace(
+    String repoId, {
+    String? quantization,
+  }) {
+    catalogPulls.add((repoId: repoId, quantization: quantization));
+    final name = quantization == null ? repoId : '$repoId:$quantization';
+    return pullStream?.call(name) ??
+        Stream.value(const PullProgress(status: 'success'));
+  }
+
   @override
   Future<void> deleteModel(String name) async {
     if (deleteError case final error?) throw error;
