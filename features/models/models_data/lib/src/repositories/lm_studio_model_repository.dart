@@ -112,6 +112,9 @@ class LmStudioModelRepository implements ModelRepository {
           model,
           quantization: quantization,
         );
+        // Status replies may leave the id out, so the one from the start
+        // response is kept.
+        final startedId = job.jobId;
         while (!cancelled) {
           if (job.isFailed) {
             throw LmStudioApiException(
@@ -122,7 +125,7 @@ class LmStudioModelRepository implements ModelRepository {
             controller.add(const PullProgress(status: 'success'));
             break;
           }
-          final jobId = job.jobId;
+          final jobId = job.jobId ?? startedId;
           if (jobId == null) {
             throw const LmStudioApiException(
               'LM Studio started a download without a job id to follow.',

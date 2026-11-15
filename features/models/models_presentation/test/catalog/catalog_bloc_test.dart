@@ -95,6 +95,23 @@ void main() {
     expect(catalog.searches, ['qwen']);
   });
 
+  test('a search cancelled in flight does not strand the spinner', () async {
+    final gate = Completer<void>();
+    catalog.searchGates['qwen'] = gate;
+
+    bloc.add(const CatalogQueryChanged('qwen'));
+    await bloc.stream.firstWhere((state) => state.isSearching);
+    // Same text, trailing space: switchMap drops the in-flight handler.
+    bloc.add(const CatalogQueryChanged('qwen '));
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    gate.complete();
+
+    final state = await bloc.stream.firstWhere(
+      (state) => !state.isSearching && state.results.isNotEmpty,
+    );
+    expect(state.results.single.id, 'unsloth/Qwen3-4B-GGUF');
+  });
+
   test('a retry after a failure searches again', () async {
     catalog.searchError = OllamaNetworkException('offline');
     bloc.add(const CatalogSearchSubmitted('qwen'));

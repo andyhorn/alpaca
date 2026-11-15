@@ -109,6 +109,19 @@ void main() {
       expect(events.last.isComplete, isTrue);
     });
 
+    test('keeps the started job id when status replies omit it', () async {
+      final client = _ScriptedLmStudioClient([
+        {'job_id': 'j', 'status': 'downloading'},
+        {'status': 'downloading', 'downloaded_bytes': 5},
+        {'status': 'completed'},
+      ]);
+
+      final events = await repo(client).pullModel('x').toList();
+
+      expect(client.calls, ['download x -', 'status j', 'status j']);
+      expect(events.last.isComplete, isTrue);
+    });
+
     test('a catalog id downloads as-is', () async {
       final client = _ScriptedLmStudioClient([
         {'status': 'already_downloaded'},

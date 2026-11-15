@@ -33,10 +33,12 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
   /// How long typing must pause before a search fires.
   final Duration debounce;
 
-  /// The trimmed query of the search in flight or last answered, so the
-  /// debounced search that trails an Enter press does not search again.
-  /// Cleared on failure, so a retry searches.
-  String? _searchedQuery;
+  /// The trimmed query whose results are on screen, so the debounced
+  /// search that trails an Enter press does not search again. Only set once
+  /// a search succeeds: a search cancelled in flight (switchMap drops a
+  /// debounced handler when a newer event arrives) must not block the next
+  /// one for the same text, or the spinner would never stop.
+  String? _answeredQuery;
 
   Future<void> _onQueryChanged(
     CatalogQueryChanged event,
@@ -50,9 +52,13 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
 
   Future<void> _search(String query, Emitter<CatalogState> emit) async {
     final trimmed = query.trim();
-    if (trimmed == _searchedQuery) return;
+    if (trimmed.isNotEmpty && trimmed == _answeredQuery) {
+      // Keep the typed text, which may differ by whitespace.
+      emit(state.copyWith(query: query));
+      return;
+    }
     if (trimmed.isEmpty) {
-      _searchedQuery = null;
+      _answeredQuery = null;
       emit(
         state.copyWith(
           query: query,
@@ -63,7 +69,7 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
       );
       return;
     }
-    _searchedQuery = trimmed;
+    _answeredQuery = null;
     emit(
       state.copyWith(
         query: query,
@@ -76,10 +82,10 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
       // A submitted search and a debounced one can overlap; only the latest
       // query's results are shown.
       if (state.query != query) return;
+      _answeredQuery = trimmed;
       emit(state.copyWith(isSearching: false, results: results));
     } catch (error) {
       if (state.query != query) return;
-      _searchedQuery = null;
       emit(
         state.copyWith(
           isSearching: false,

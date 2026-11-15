@@ -52,7 +52,9 @@ class HuggingFaceClient {
   /// subfolders (`GET /api/models/{id}/tree/main?recursive=true`).
   ///
   /// The Hub pages long listings and links the next page in a `Link`
-  /// header with `rel="next"`; every page is fetched, up to [maxPages].
+  /// header with `rel="next"`; every page is fetched. A page holds hundreds
+  /// of entries, so [maxPages] only guards against a cursor that never
+  /// ends; reaching it is an error rather than a silently short list.
   Future<List<HfFileDto>> listFiles(String repoId, {int maxPages = 20}) async {
     final files = <HfFileDto>[];
     Uri? next = _uri('/api/models/$repoId/tree/main', {'recursive': 'true'});
@@ -68,6 +70,12 @@ class HuggingFaceClient {
         ),
       );
       next = nextPage;
+    }
+    if (next != null) {
+      throw HuggingFaceApiException(
+        'The file list of $repoId is longer than Alpaca reads '
+        '($maxPages pages).',
+      );
     }
     return files;
   }
@@ -118,10 +126,15 @@ class HuggingFaceClient {
     return target == null ? null : Uri.tryParse(target);
   }
 
+  /// A wrong field type throws [TypeError]; a malformed date from the
+  /// generated `fromJson` throws [FormatException]. Both mean the Hub sent
+  /// something unexpected.
   T _parse<T>(T Function() parse) {
     try {
       return parse();
     } on TypeError {
+      throw _unexpectedShape();
+    } on FormatException {
       throw _unexpectedShape();
     }
   }

@@ -44,10 +44,12 @@ class LmStudioClient {
   /// [LmStudioNetworkException], such as turning on CORS on web.
   final String? unreachableHint;
 
-  /// Per-request deadline for [listModels] and [unloadModel].
+  /// Per-request deadline for [listModels], [unloadModel] and
+  /// [downloadStatus].
   final Duration requestTimeout;
 
-  /// Deadline for [loadModel], and for [chat] to produce its first event.
+  /// Deadline for [loadModel] and [downloadModel], and for [chat] to
+  /// produce its first event.
   final Duration longTimeout;
 
   final http.Client _client;
@@ -125,6 +127,10 @@ class LmStudioClient {
   /// only applies to the latter. The download runs on the server as a job:
   /// poll it with [downloadStatus]. When the model is already on disk the
   /// returned job is already completed and may carry no id.
+  ///
+  /// Waits up to [longTimeout]: for a Hugging Face URL the server may look
+  /// the repo up before it answers, and giving up early would leave a job
+  /// running that the caller has no id for.
   Future<DownloadJobDto> downloadModel(
     String model, {
     String? quantization,
@@ -137,9 +143,17 @@ class LmStudioClient {
       'POST',
       '/api/v1/models/download',
       body: jsonEncode(request.toJson()),
-      timeout: requestTimeout,
+      timeout: longTimeout,
     );
-    return _parseJob(response);
+    return _parseJob(
+      response,
+      notFound: () => const LmStudioApiException(
+        // Servers before LM Studio 0.4 have no download endpoint.
+        'This LM Studio server cannot download models. Update LM Studio to '
+        '0.4 or later.',
+        statusCode: 404,
+      ),
+    );
   }
 
   /// Reads a download job's progress
@@ -150,18 +164,24 @@ class LmStudioClient {
       '/api/v1/models/download/status/${Uri.encodeComponent(jobId)}',
       timeout: requestTimeout,
     );
-    return _parseJob(response);
+    return _parseJob(
+      response,
+      notFound: () => LmStudioApiException(
+        _errorText(response.body) ??
+            'LM Studio no longer knows this download. It may have finished '
+                'or been removed; refresh the model list.',
+        statusCode: 404,
+      ),
+    );
   }
 
-  DownloadJobDto _parseJob(http.Response response) {
-    if (response.statusCode == 404) {
-      // Servers before LM Studio 0.4 have no download endpoint.
-      throw const LmStudioApiException(
-        'This LM Studio server cannot download models. Update LM Studio to '
-        '0.4 or later.',
-        statusCode: 404,
-      );
-    }
+  /// [notFound] builds the error for a 404, which means different things
+  /// for starting a download and for checking one.
+  DownloadJobDto _parseJob(
+    http.Response response, {
+    required LmStudioApiException Function() notFound,
+  }) {
+    if (response.statusCode == 404) throw notFound();
     // A failed job carries an `error` field too, so a 200 body with a status
     // is read as a job before the generic error check runs.
     if (response.statusCode == 200) {

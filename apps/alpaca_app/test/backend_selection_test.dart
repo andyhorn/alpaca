@@ -67,11 +67,21 @@ void main() {
     test('both backends get the Hugging Face catalog', () async {
       await _storeActiveProfile(.lmStudio, 'http://studio:1234');
 
-      final deps = await AppDependencies.create(
-        httpClient: _Recorder().client,
-      );
+      final deps = await AppDependencies.create(httpClient: _Recorder().client);
 
       expect(deps.catalogRepository, isA<HuggingFaceCatalogRepository>());
+    });
+
+    test('the catalog is shared across rebuilds', () async {
+      await _storeActiveProfile(.ollama, 'http://ollama:11434');
+
+      final first = await AppDependencies.create();
+      final second = await AppDependencies.create();
+
+      expect(
+        identical(first.catalogRepository, second.catalogRepository),
+        isTrue,
+      );
     });
 
     test(

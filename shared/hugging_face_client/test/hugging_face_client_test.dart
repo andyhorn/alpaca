@@ -51,6 +51,20 @@ void main() {
       expect(models.single.pipelineTag, isNull);
     });
 
+    test('a malformed date is an API error, not a FormatException', () async {
+      final client = HuggingFaceClient(
+        client: MockClient(
+          (_) async =>
+              http.Response('[{"id":"a/b","createdAt":"not a date"}]', 200),
+        ),
+      );
+
+      await expectLater(
+        client.searchModels('x'),
+        throwsA(isA<HuggingFaceApiException>()),
+      );
+    });
+
     test('a non-list body is an API error', () async {
       final client = HuggingFaceClient(
         client: MockClient((_) async => http.Response('{}', 200)),
@@ -112,7 +126,33 @@ void main() {
       expect(requested.last.queryParameters['cursor'], 'abc');
     });
 
-    test('stops after maxPages', () async {
+    test(
+      'a listing longer than maxPages is an error, not a short list',
+      () async {
+        var calls = 0;
+        final client = HuggingFaceClient(
+          client: MockClient((request) async {
+            calls++;
+            return http.Response(
+              '[]',
+              200,
+              headers: {
+                'link':
+                    '<https://huggingface.co/next?cursor=$calls>; rel="next"',
+              },
+            );
+          }),
+        );
+
+        await expectLater(
+          client.listFiles('a/b', maxPages: 3),
+          throwsA(isA<HuggingFaceApiException>()),
+        );
+        expect(calls, 3);
+      },
+    );
+
+    test('exactly maxPages pages with no further link is fine', () async {
       var calls = 0;
       final client = HuggingFaceClient(
         client: MockClient((request) async {
@@ -121,15 +161,14 @@ void main() {
             '[]',
             200,
             headers: {
-              'link': '<https://huggingface.co/next?cursor=$calls>; rel="next"',
+              if (calls < 2)
+                'link': '<https://huggingface.co/next?cursor=1>; rel="next"',
             },
           );
         }),
       );
 
-      await client.listFiles('a/b', maxPages: 3);
-
-      expect(calls, 3);
+      expect(await client.listFiles('a/b', maxPages: 2), isEmpty);
     });
 
     test('an error body becomes the exception message', () async {

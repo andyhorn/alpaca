@@ -11,7 +11,6 @@ class HfModelDto {
     this.likes = 0,
     this.pipelineTag,
     this.createdAt,
-    this.tags = const [],
   });
 
   factory HfModelDto.fromJson(Map<String, dynamic> json) =>
@@ -32,9 +31,6 @@ class HfModelDto {
   final String? pipelineTag;
 
   final DateTime? createdAt;
-
-  @JsonKey(defaultValue: <String>[])
-  final List<String> tags;
 }
 
 /// One entry from `GET /api/models/{id}/tree/main?recursive=true`.

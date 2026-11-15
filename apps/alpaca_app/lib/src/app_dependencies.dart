@@ -72,9 +72,9 @@ class AppDependencies {
         backend: chatBackend,
       ),
       modelRepository: modelRepository,
-      catalogRepository: HuggingFaceCatalogRepository(
-        HuggingFaceClient(client: httpClient),
-      ),
+      catalogRepository: httpClient == null
+          ? _sharedCatalogRepository
+          : HuggingFaceCatalogRepository(HuggingFaceClient(client: httpClient)),
       chatTools: [
         WebFetchTool(
           // Browser builds can only fetch CORS-permitting pages, so web runs
@@ -90,6 +90,11 @@ class AppDependencies {
     );
   }
 }
+
+/// The catalog does not depend on the active server, so one client serves
+/// the app's lifetime instead of a new, never-closed one per [create].
+final ModelCatalogRepository _sharedCatalogRepository =
+    HuggingFaceCatalogRepository(HuggingFaceClient());
 
 /// The [SharedPreferences] key for the web_fetch CORS-proxy template, e.g.
 /// `http://localhost:8787/?url={url}` (web only; see `scripts/cors_proxy.dart`).

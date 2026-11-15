@@ -130,6 +130,43 @@ void main() {
     expect(job.error, 'disk full');
   });
 
+  test('a 404 on a status check reports the job, not the version', () async {
+    final client = LmStudioClient(
+      baseUrl,
+      client: MockClient(
+        (_) async => http.Response('{"error":"job not found"}', 404),
+      ),
+    );
+
+    await expectLater(
+      client.downloadStatus('gone'),
+      throwsA(
+        isA<LmStudioApiException>()
+            .having((e) => e.message, 'message', 'job not found')
+            .having((e) => e.statusCode, 'statusCode', 404),
+      ),
+    );
+  });
+
+  test(
+    'starting a download waits for longTimeout, not requestTimeout',
+    () async {
+      final client = LmStudioClient(
+        baseUrl,
+        requestTimeout: const Duration(milliseconds: 10),
+        longTimeout: const Duration(seconds: 5),
+        client: MockClient((_) async {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          return http.Response('{"job_id":"j","status":"downloading"}', 200);
+        }),
+      );
+
+      final job = await client.downloadModel('x');
+
+      expect(job.jobId, 'j');
+    },
+  );
+
   group('DownloadJobDto.tryParse', () {
     test('accepts alternative counter names and nested errors', () {
       final job = DownloadJobDto.tryParse({

@@ -298,6 +298,56 @@ void main() {
     });
   });
 
+  group('pull handler lifetime', () {
+    test('a new pull after stopping the old one is left alone', () async {
+      final first = StreamController<PullProgress>();
+      final second = StreamController<PullProgress>();
+      addTearDown(first.close);
+      addTearDown(second.close);
+      var call = 0;
+      repository.pullStream = (_) => ++call == 1 ? first.stream : second.stream;
+      await load();
+
+      bloc.add(const PullRequested('phi3'));
+      await bloc.stream.firstWhere((state) => state.activePull != null);
+      bloc.add(const PullCancelled());
+      await bloc.stream.firstWhere((state) => state.activePull == null);
+      bloc.add(const PullRequested('qwen3'));
+      await bloc.stream.firstWhere(
+        (state) => state.activePull?.modelName == 'qwen3',
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      // The stopped pull's handler must not clear the new pull's card.
+      expect(bloc.state.activePull?.modelName, 'qwen3');
+      second.add(const PullProgress(status: 'downloading', total: 10));
+      await bloc.stream.firstWhere(
+        (state) => state.activePull?.progress.status == 'downloading',
+      );
+      expect(repository.listCallCount, 1);
+    });
+
+    test('a failed pull frees the slot for the next one', () async {
+      var call = 0;
+      repository.pullStream = (_) => ++call == 1
+          ? Stream.error(const OllamaApiException('boom'))
+          : Stream.value(const PullProgress(status: 'success'));
+      await load();
+
+      bloc.add(const PullRequested('phi3'));
+      await bloc.stream.firstWhere((state) => state.error != null);
+      bloc.add(const PullRequested('qwen3'));
+      // One wait, subscribed before the reload: chained firstWhere calls
+      // can miss a state emitted between them.
+      await bloc.stream.firstWhere(
+        (state) => repository.listCallCount == 2 && !state.isLoading,
+      );
+
+      expect(repository.pulledModels, ['phi3', 'qwen3']);
+      expect(repository.listCallCount, 2);
+    });
+  });
+
   group('ModelDeleteConfirmed', () {
     test('deletes the model and removes it from state', () async {
       await load();

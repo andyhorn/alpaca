@@ -14,8 +14,6 @@ HfModelDto _$HfModelDtoFromJson(Map<String, dynamic> json) => HfModelDto(
   createdAt: json['createdAt'] == null
       ? null
       : DateTime.parse(json['createdAt'] as String),
-  tags:
-      (json['tags'] as List<dynamic>?)?.map((e) => e as String).toList() ?? [],
 );
 
 HfFileDto _$HfFileDtoFromJson(Map<String, dynamic> json) => HfFileDto(
