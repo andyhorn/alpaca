@@ -29,11 +29,13 @@ the repo count toward a release. Release notes go to the root `CHANGELOG.md`.
 | `!` after the type, or a `BREAKING CHANGE:` footer | major |
 | `refactor`, `docs`, `test`, `build`, `ci`, `chore` | no release on their own |
 
-Once the `RELEASE_PLEASE_TOKEN` and `FIREBASE_SERVICE_ACCOUNT` secrets exist,
-merging the release PR creates a `vX.Y.Z` tag. The tag starts the `Deploy web`
-workflow, which builds the web app with WebAssembly and deploys it to Firebase
-Hosting. `RELEASE_PLEASE_TOKEN` must be a PAT or GitHub App token, because a tag
-pushed with the default `GITHUB_TOKEN` does not start other workflows.
+The release workflow loads the release-please GitHub App credentials from
+1Password (vault `alpaca`) using the `OP_SERVICE_ACCOUNT_TOKEN` repo secret.
+Once that and the `FIREBASE_SERVICE_ACCOUNT` secret exist, merging the release
+PR creates a `vX.Y.Z` tag. The tag starts the `Deploy web` workflow, which
+builds the web app with WebAssembly and deploys it to Firebase Hosting.
+release-please runs as a GitHub App, because a tag or PR created with the
+default `GITHUB_TOKEN` does not start other workflows.
 
 A release rewrites the pubspec version without a `+build` suffix; iOS build
 numbers will come from CI when iOS work starts.

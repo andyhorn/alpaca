@@ -5,18 +5,27 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
-  issues: write
-  pull-requests: write
+  contents: read
 
 jobs:
   release-please:
     runs-on: ubuntu-latest
     steps:
+      # Tags and PRs created with GITHUB_TOKEN do not trigger other workflows,
+      # so an app token is required for "Deploy web" and "PR title".
+      - id: op
+        uses: 1password/load-secrets-action@v5.0.1
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          CLIENT_ID: op://alpaca/release-please/client_id
+          PRIVATE_KEY: op://alpaca/release-please/alpaca-release-please.private-key.pem
+      - id: app-token
+        uses: actions/create-github-app-token@v3.3.0
+        with:
+          client-id: ${{ steps.op.outputs.CLIENT_ID }}
+          private-key: ${{ steps.op.outputs.PRIVATE_KEY }}
       - uses: googleapis/release-please-action@v5.0.0
         with:
-          # Tags and PRs created with GITHUB_TOKEN do not trigger other
-          # workflows, so a PAT is required for "Deploy web" and "PR title".
-          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
