@@ -5,6 +5,7 @@ publish_to: 'none'
 environment:
   sdk: ^3.13.0
   flutter: ">=3.47.0"
+resolution: workspace
 
 dependencies:
   flutter:
@@ -25,6 +26,6 @@ dev_dependencies:
     sdk: flutter
   ollama_client:
     path: ../../../shared/ollama_client
-  flutter_lints: ^5.0.0
+  flutter_lints: ^6.0.0
 
 flutter:

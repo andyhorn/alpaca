@@ -22,42 +22,26 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
+  flutter_lints: ^6.0.0
   simple_routes_generator: ^3.0.0
   build_runner: ^2.16.2
 
-dependency_overrides:
-  alpaca_app:
-    path: apps/alpaca_app
-  chat_domain:
-    path: features/chat/chat_domain
-  chat_data:
-    path: features/chat/chat_data
-  chat_presentation:
-    path: features/chat/chat_presentation
-  models_domain:
-    path: features/models/models_domain
-  servers_domain:
-    path: features/servers/servers_domain
-  servers_data:
-    path: features/servers/servers_data
-  servers_presentation:
-    path: features/servers/servers_presentation
-  ollama_client:
-    path: shared/ollama_client
-  lm_studio_client:
-    path: shared/lm_studio_client
-  hugging_face_client:
-    path: shared/hugging_face_client
-  models_data:
-    path: features/models/models_data
-  models_presentation:
-    path: features/models/models_presentation
-
-  ui_kit:
-    path: shared/ui_kit
-  utils:
-    path: shared/utils
+workspace:
+  - apps/alpaca_app
+  - features/chat/chat_data
+  - features/chat/chat_domain
+  - features/chat/chat_presentation
+  - features/models/models_data
+  - features/models/models_domain
+  - features/models/models_presentation
+  - features/servers/servers_data
+  - features/servers/servers_domain
+  - features/servers/servers_presentation
+  - shared/hugging_face_client
+  - shared/lm_studio_client
+  - shared/ollama_client
+  - shared/ui_kit
+  - shared/utils
 
 flutter:
   uses-material-design: true

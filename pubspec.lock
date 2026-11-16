@@ -9,13 +9,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "111.0.0"
-  alpaca_app:
-    dependency: "direct overridden"
-    description:
-      path: "apps/alpaca_app"
-      relative: true
-    source: path
-    version: "1.0.0+1"
   analyzer:
     dependency: transitive
     description:
@@ -112,27 +105,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.4.1"
-  chat_data:
-    dependency: "direct overridden"
-    description:
-      path: "features/chat/chat_data"
-      relative: true
-    source: path
-    version: "0.0.0"
-  chat_domain:
-    dependency: "direct overridden"
-    description:
-      path: "features/chat/chat_domain"
-      relative: true
-    source: path
-    version: "0.0.0"
-  chat_presentation:
-    dependency: "direct overridden"
-    description:
-      path: "features/chat/chat_presentation"
-      relative: true
-    source: path
-    version: "0.0.0"
   checked_yaml:
     dependency: transitive
     description:
@@ -278,10 +250,10 @@ packages:
     dependency: "direct dev"
     description:
       name: flutter_lints
-      sha256: "5398f14efa795ffb7a33e9b6a08798b26a180edac4ad7db3f231e40f82ce11e1"
+      sha256: "3105dc8492f6183fb076ccf1f351ac3d60564bff92e20bfc4af9cc1651f4e7e1"
       url: "https://pub.dev"
     source: hosted
-    version: "5.0.0"
+    version: "6.0.0"
   flutter_markdown_plus:
     dependency: transitive
     description:
@@ -356,13 +328,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.1.2"
-  hugging_face_client:
-    dependency: "direct overridden"
-    description:
-      path: "shared/hugging_face_client"
-      relative: true
-    source: path
-    version: "0.0.0"
   io:
     dependency: transitive
     description:
@@ -403,6 +368,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.12.0"
+  json_serializable:
+    dependency: transitive
+    description:
+      name: json_serializable
+      sha256: cc7822761b40be9237bcaae62b755ffe5453ceff96a0001f1f5f2439251c66f1
+      url: "https://pub.dev"
+    source: hosted
+    version: "6.15.2"
   lan_scanner:
     dependency: transitive
     description:
@@ -439,17 +412,10 @@ packages:
     dependency: transitive
     description:
       name: lints
-      sha256: c35bb79562d980e9a453fc715854e1ed39e24e7d0297a880ef54e17f9874a9d7
+      sha256: "12f842a479589fea194fe5c5a3095abc7be0c1f2ddfa9a0e76aed1dbd26a87df"
       url: "https://pub.dev"
     source: hosted
-    version: "5.1.1"
-  lm_studio_client:
-    dependency: "direct overridden"
-    description:
-      path: "shared/lm_studio_client"
-      relative: true
-    source: path
-    version: "0.0.0"
+    version: "6.1.0"
   logging:
     dependency: transitive
     description:
@@ -498,27 +464,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.0"
-  models_data:
-    dependency: "direct overridden"
-    description:
-      path: "features/models/models_data"
-      relative: true
-    source: path
-    version: "0.0.1"
-  models_domain:
-    dependency: "direct overridden"
-    description:
-      path: "features/models/models_domain"
-      relative: true
-    source: path
-    version: "0.0.0"
-  models_presentation:
-    dependency: "direct overridden"
-    description:
-      path: "features/models/models_presentation"
-      relative: true
-    source: path
-    version: "0.0.0"
   nested:
     dependency: transitive
     description:
@@ -559,13 +504,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "9.5.0"
-  ollama_client:
-    dependency: "direct overridden"
-    description:
-      path: "shared/ollama_client"
-      relative: true
-    source: path
-    version: "0.0.0"
   package_config:
     dependency: transitive
     description:
@@ -702,27 +640,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.6.0"
-  servers_data:
-    dependency: "direct overridden"
-    description:
-      path: "features/servers/servers_data"
-      relative: true
-    source: path
-    version: "0.0.0"
-  servers_domain:
-    dependency: "direct overridden"
-    description:
-      path: "features/servers/servers_domain"
-      relative: true
-    source: path
-    version: "0.0.0"
-  servers_presentation:
-    dependency: "direct overridden"
-    description:
-      path: "features/servers/servers_presentation"
-      relative: true
-    source: path
-    version: "0.0.0"
   shared_preferences:
     dependency: "direct main"
     description:
@@ -832,6 +749,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.3.1"
+  source_helper:
+    dependency: transitive
+    description:
+      name: source_helper
+      sha256: "279126bce72de3f2b7d4756408a4157988cf6bb4815be551bf55851aa00e9984"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.4.0"
   source_span:
     dependency: transitive
     description:
@@ -896,20 +821,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.4.0"
-  ui_kit:
-    dependency: "direct overridden"
-    description:
-      path: "shared/ui_kit"
-      relative: true
-    source: path
-    version: "0.0.0"
-  utils:
-    dependency: "direct overridden"
-    description:
-      path: "shared/utils"
-      relative: true
-    source: path
-    version: "0.0.0"
   uuid:
     dependency: "direct main"
     description:
@@ -926,6 +837,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.4.0"
+  very_good_analysis:
+    dependency: transitive
+    description:
+      name: very_good_analysis
+      sha256: "1fb637c0022034b1f19ea2acb42a3603cbd8314a470646a59a2fb01f5f3a8629"
+      url: "https://pub.dev"
+    source: hosted
+    version: "6.0.0"
   vm_service:
     dependency: transitive
     description:
@@ -999,5 +918,5 @@ packages:
     source: hosted
     version: "3.1.4"
 sdks:
-  dart: ">=3.13.0 <4.0.0"
+  dart: ">=3.13.7 <4.0.0"
   flutter: ">=3.47.0"

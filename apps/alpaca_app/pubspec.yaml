@@ -6,6 +6,7 @@ version: 1.0.0+1 # x-release-please-version
 environment:
   sdk: ^3.13.0
   flutter: ">=3.47.0"
+resolution: workspace
 
 dependencies:
   flutter:
@@ -48,7 +49,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_bloc: ^9.1.1
-  flutter_lints: ^5.0.0
+  flutter_lints: ^6.0.0
   patch: ^1.0.1
   simple_routes_generator: ^3.0.0
   build_runner: ^2.16.2

@@ -12,7 +12,7 @@ flutter test              # Run app tests
 
 The design file (OpenPencil) is built from `design/`; see `docs/design-system/OPENPENCIL_IMPLEMENTATION.md`.
 
-Each package under `features/` and `shared/` owns its dependencies and tests:
+The repo is a Dart pub workspace: one `flutter pub get` anywhere in it resolves every package against the root `pubspec.lock`. Each package under `features/` and `shared/` owns its tests:
 
 ```bash
 cd features/chat/chat_presentation && flutter analyze && flutter test
