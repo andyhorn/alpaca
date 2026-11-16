@@ -1,4 +1,4 @@
-@Tags(['screenshots'])
+@Tags(['screenshots', 'skip_very_good_optimization'])
 library;
 
 import 'dart:async';
