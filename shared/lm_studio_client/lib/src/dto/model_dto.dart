@@ -92,7 +92,7 @@ class LmStudioModelDto {
   /// The model key, e.g. `qwen/qwen3.5-9b`.
   final String key;
 
-  /// `llm` or `embedding`.
+  /// `llm` or `embedding`, or another value the server uses for a chat model.
   final String type;
 
   final String? publisher;

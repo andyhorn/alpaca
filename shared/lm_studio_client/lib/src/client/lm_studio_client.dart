@@ -60,8 +60,10 @@ class LmStudioClient {
 
   /// Lists the language models on the server (`GET /api/v1/models`).
   ///
-  /// Embedding models are dropped, because they cannot chat. Loaded models
-  /// come first, otherwise in the order the server returned them.
+  /// Embedding models are dropped, because they cannot chat. Every other
+  /// type is kept, because chat models are not all reported as `llm` and
+  /// filtering on that value hid them. Loaded models come first, otherwise
+  /// in the order the server returned them.
   Future<List<LmStudioModelDto>> listModels() async {
     final response = await _send(
       'GET',
@@ -72,7 +74,7 @@ class LmStudioClient {
     final json = _decodeSuccess(response);
     if (json case {'models': final List<dynamic> models}) {
       final parsed = _parseModels(models);
-      final languageModels = parsed.where((model) => model.type == 'llm');
+      final languageModels = parsed.where((model) => model.type != 'embedding');
       final loaded = languageModels.where((model) => model.isLoaded);
       final unloaded = languageModels.where((model) => !model.isLoaded);
       return [...loaded, ...unloaded];
