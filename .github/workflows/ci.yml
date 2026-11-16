@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  analyze:
+    name: Analyze
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: subosito/flutter-action@v2.23.0
+        with:
+          flutter-version: 3.47.8
+          channel: stable
+          cache: true
+      - name: Analyze every package
+        run: |
+          # Root analysis resolves imports from each package's own package_config.json.
+          packages=$(git ls-files '*pubspec.yaml' | xargs -n1 dirname)
+          failed=""
+          for package in $packages; do
+            echo "::group::pub get $package"
+            (cd "$package" && flutter pub get) || failed="$failed $package"
+            echo "::endgroup::"
+          done
+
+          if [ -n "$failed" ]; then
+            echo "::error::flutter pub get failed in:$failed"
+            exit 1
+          fi
+
+          for package in $packages; do
+            echo "::group::analyze $package"
+            (cd "$package" && flutter analyze) || failed="$failed $package"
+            echo "::endgroup::"
+          done
+
+          if [ -n "$failed" ]; then
+            echo "::error::flutter analyze failed in:$failed"
+            exit 1
+          fi
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: subosito/flutter-action@v2.23.0
+        with:
+          flutter-version: 3.47.8
+          channel: stable
+          cache: true
+      - name: Test every package
+        run: |
+          packages=$(git ls-files '*pubspec.yaml' | xargs -n1 dirname)
+
+          failed=""
+          for package in $packages; do
+            echo "::group::test $package"
+            (cd "$package" && flutter test) || failed="$failed $package"
+            echo "::endgroup::"
+          done
+
+          if [ -n "$failed" ]; then
+            echo "::error::flutter test failed in:$failed"
+            exit 1
+          fi
