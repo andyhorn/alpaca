@@ -349,6 +349,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.1.2"
+  hugging_face_client:
+    dependency: "direct main"
+    description:
+      path: "../../shared/hugging_face_client"
+      relative: true
+    source: path
+    version: "0.0.0"
   io:
     dependency: transitive
     description:

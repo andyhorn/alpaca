@@ -5,9 +5,8 @@ import 'package:http/http.dart' as http;
 
 /// Searches the web through the Exa API using the user's own key.
 class ExaSearchProvider implements SearchProvider {
-  ExaSearchProvider({required String apiKey, http.Client? client})
-    : _apiKey = apiKey,
-      _client = client ?? http.Client();
+  ExaSearchProvider({required this._apiKey, http.Client? client})
+    : _client = client ?? http.Client();
 
   final String _apiKey;
   final http.Client _client;

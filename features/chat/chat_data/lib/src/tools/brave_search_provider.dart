@@ -5,9 +5,8 @@ import 'package:http/http.dart' as http;
 
 /// Searches the web through the Brave Search API using the user's own key.
 class BraveSearchProvider implements SearchProvider {
-  BraveSearchProvider({required String apiKey, http.Client? client})
-    : _apiKey = apiKey,
-      _client = client ?? http.Client();
+  BraveSearchProvider({required this._apiKey, http.Client? client})
+    : _client = client ?? http.Client();
 
   final String _apiKey;
   final http.Client _client;
