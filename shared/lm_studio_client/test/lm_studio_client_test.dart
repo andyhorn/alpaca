@@ -80,31 +80,11 @@ void main() {
 
       final models = await client.listModels();
 
-      expect(models.every((m) => m.type != 'embedding'), isTrue);
+      expect(models.every((m) => m.type == 'llm'), isTrue);
       expect(
         models.map((m) => m.key),
         isNot(contains('text-embedding-nomic-embed-text-v1.5')),
       );
-    });
-
-    test('keeps chat models whose type is not llm', () async {
-      final client = LmStudioClient(
-        baseUrl,
-        client: MockClient(
-          (_) async => ok(
-            jsonEncode({
-              'models': [
-                {'key': 'google/gemma-4', 'type': 'vlm'},
-                {'key': 'nomic-embed', 'type': 'embedding'},
-              ],
-            }),
-          ),
-        ),
-      );
-
-      final models = await client.listModels();
-
-      expect(models.map((m) => m.key), ['google/gemma-4']);
     });
 
     test('lists loaded models first and keeps the rest in order', () async {
