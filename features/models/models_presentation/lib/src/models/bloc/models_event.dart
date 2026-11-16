@@ -23,6 +23,17 @@ class PullRequested extends ModelsEvent {
   final String modelName;
 }
 
+/// Starts downloading one quantization of a Hugging Face repo picked in the
+/// catalog; ignored while another pull is active (D-3).
+class CatalogPullRequested extends ModelsEvent {
+  const CatalogPullRequested(this.repoId, {this.quantization});
+
+  final String repoId;
+
+  /// The quantization to pull, e.g. `Q4_K_M`; null lets the server choose.
+  final String? quantization;
+}
+
 /// Aborts the active pull by cancelling its stream subscription (D3).
 class PullCancelled extends ModelsEvent {
   const PullCancelled();

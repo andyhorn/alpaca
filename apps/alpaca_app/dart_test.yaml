@@ -1,1 +1,3 @@
-tags: {screenshots: {skip: "opt-in: --run-skipped"}}
+tags:
+  screenshots: {skip: "opt-in: --run-skipped"}
+  skip_very_good_optimization: {}

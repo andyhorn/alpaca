@@ -122,7 +122,11 @@ class _ModelsRoute extends StatelessWidget {
     return ValueListenableBuilder<AppDependencies>(
       valueListenable: deps,
       builder: (context, value, _) =>
-          ModelsScreen(key: ValueKey(value), repository: value.modelRepository),
+          ModelsScreen(
+            key: ValueKey(value),
+            repository: value.modelRepository,
+            catalogRepository: value.catalogRepository,
+          ),
     );
   }
 }

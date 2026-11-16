@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:lm_studio_client/lm_studio_client.dart';
 import 'package:models_domain/models_domain.dart';
 
@@ -5,19 +7,39 @@ import '../mappers/lm_studio_model_mapper.dart';
 
 /// The LM Studio implementation of [ModelRepository].
 ///
-/// It lists, loads and unloads models. LM Studio has no pull or delete
-/// endpoint Alpaca uses, so those methods throw [UnsupportedError];
-/// [capabilities] says so.
+/// It lists, loads, unloads and downloads models. LM Studio has no delete
+/// endpoint, so [deleteModel] throws [UnsupportedError]; [capabilities]
+/// says so.
+///
+/// Downloads run on the server as jobs that this repository polls. LM
+/// Studio has no cancel endpoint, so cancelling the progress stream only
+/// stops watching; [capabilities] reports `canCancelPull: false`.
 class LmStudioModelRepository implements ModelRepository {
-  LmStudioModelRepository(this._client);
+  LmStudioModelRepository(
+    this._client, {
+    this.pollInterval = defaultPollInterval,
+    this.maxPollFailures = defaultMaxPollFailures,
+  });
 
   final LmStudioClient _client;
 
+  /// How long to wait between download status checks.
+  final Duration pollInterval;
+
+  /// How many status checks in a row may fail to reach the server before
+  /// the download is reported as failed. The job keeps running on the
+  /// server meanwhile, so a short network drop must not end tracking.
+  final int maxPollFailures;
+
+  static const defaultPollInterval = Duration(seconds: 1);
+  static const defaultMaxPollFailures = 5;
+
   @override
   ModelCapabilities get capabilities => const ModelCapabilities(
-    canPull: false,
+    canPull: true,
     canDelete: false,
     canManageLoad: true,
+    canCancelPull: false,
   );
 
   static const _mapper = LmStudioModelMapper();
@@ -51,13 +73,109 @@ class LmStudioModelRepository implements ModelRepository {
     await _client.unloadModel(instanceId);
   }
 
+  /// [name] is an LM Studio catalog id, such as `ibm/granite-4-micro`.
   @override
-  Stream<PullProgress> pullModel(String name) {
-    throw UnsupportedError('LM Studio does not support pulling models.');
+  Stream<PullProgress> pullModel(String name) => _download(name);
+
+  @override
+  Stream<PullProgress> pullFromHuggingFace(
+    String repoId, {
+    String? quantization,
+  }) {
+    return _download(
+      'https://huggingface.co/$repoId',
+      quantization: quantization?.replaceFirst(_dynamicPrefix, ''),
+    );
   }
+
+  /// LM Studio names Unsloth Dynamic quantizations without the `UD-` prefix
+  /// and answers 404 `model_not_found` for the prefixed label.
+  static final _dynamicPrefix = RegExp('^UD-', caseSensitive: false);
 
   @override
   Future<void> deleteModel(String name) {
     throw UnsupportedError('LM Studio does not support deleting models.');
+  }
+
+  /// Starts a download job and polls it until it completes or fails.
+  ///
+  /// Emits one progress event per poll, then a `success` event, then
+  /// closes. A failed job is emitted as an error, and so is a status check
+  /// the server answers with an error. Checks that cannot reach the server
+  /// are retried up to [maxPollFailures] times in a row first.
+  ///
+  /// Any other status, `paused` included, keeps polling: the job may resume.
+  /// Cancelling the stream is how the user stops watching it.
+  Stream<PullProgress> _download(String model, {String? quantization}) {
+    late final StreamController<PullProgress> controller;
+    var cancelled = false;
+
+    Future<void> run() async {
+      try {
+        var job = await _client.downloadModel(
+          model,
+          quantization: quantization,
+        );
+        // Status replies may leave the id out, so the one from the start
+        // response is kept.
+        final startedId = job.jobId;
+        while (!cancelled) {
+          if (job.isFailed) {
+            throw LmStudioApiException(
+              job.error ?? 'LM Studio could not download $model.',
+            );
+          }
+          if (job.isCompleted) {
+            controller.add(const PullProgress(status: 'success'));
+            break;
+          }
+          final jobId = job.jobId ?? startedId;
+          if (jobId == null) {
+            throw const LmStudioApiException(
+              'LM Studio started a download without a job id to follow.',
+            );
+          }
+          controller.add(
+            PullProgress(
+              status: job.status,
+              digest: jobId,
+              total: job.totalBytes,
+              completed: job.downloadedBytes,
+            ),
+          );
+          final next = await _poll(jobId, () => cancelled);
+          if (next == null) break;
+          job = next;
+        }
+      } catch (error) {
+        if (!cancelled) controller.addError(error);
+      }
+      if (!cancelled) await controller.close();
+    }
+
+    controller = StreamController<PullProgress>(
+      onListen: () => unawaited(run()),
+      onCancel: () => cancelled = true,
+    );
+    return controller.stream;
+  }
+
+  /// Waits [pollInterval], then reads [jobId]'s status, retrying checks
+  /// that cannot reach the server. Null when [isCancelled] turns true.
+  Future<DownloadJobDto?> _poll(
+    String jobId,
+    bool Function() isCancelled,
+  ) async {
+    var failures = 0;
+    while (true) {
+      await Future<void>.delayed(pollInterval);
+      if (isCancelled()) return null;
+      try {
+        return await _client.downloadStatus(jobId);
+      } on LmStudioNetworkException {
+        failures++;
+        if (failures >= maxPollFailures) rethrow;
+      }
+    }
   }
 }

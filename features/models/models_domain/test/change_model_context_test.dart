@@ -35,6 +35,12 @@ class _RecordingRepository implements ModelRepository {
   Stream<PullProgress> pullModel(String name) => throw UnimplementedError();
 
   @override
+  Stream<PullProgress> pullFromHuggingFace(
+    String repoId, {
+    String? quantization,
+  }) => throw UnimplementedError();
+
+  @override
   Future<void> deleteModel(String name) => throw UnimplementedError();
 }
 

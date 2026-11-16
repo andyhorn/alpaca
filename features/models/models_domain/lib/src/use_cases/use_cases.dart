@@ -4,3 +4,4 @@ export 'delete_model.dart';
 export 'load_model.dart';
 export 'unload_model.dart';
 export 'change_model_context.dart';
+export 'catalog.dart';

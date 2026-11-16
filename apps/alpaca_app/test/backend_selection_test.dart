@@ -58,8 +58,30 @@ void main() {
 
       expect(deps.modelRepository, isA<LmStudioModelRepository>());
       expect(recorder.paths, ['/api/v1/models', '/api/v1/models']);
-      expect(deps.modelRepository.capabilities.canPull, isFalse);
+      // LM Studio 0.4 downloads models, but cannot cancel or delete them.
+      expect(deps.modelRepository.capabilities.canPull, isTrue);
+      expect(deps.modelRepository.capabilities.canCancelPull, isFalse);
       expect(deps.modelRepository.capabilities.canDelete, isFalse);
+    });
+
+    test('both backends get the Hugging Face catalog', () async {
+      await _storeActiveProfile(.lmStudio, 'http://studio:1234');
+
+      final deps = await AppDependencies.create(httpClient: _Recorder().client);
+
+      expect(deps.catalogRepository, isA<HuggingFaceCatalogRepository>());
+    });
+
+    test('the catalog is shared across rebuilds', () async {
+      await _storeActiveProfile(.ollama, 'http://ollama:11434');
+
+      final first = await AppDependencies.create();
+      final second = await AppDependencies.create();
+
+      expect(
+        identical(first.catalogRepository, second.catalogRepository),
+        isTrue,
+      );
     });
 
     test(

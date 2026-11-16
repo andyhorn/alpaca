@@ -3,8 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:models_domain/models_domain.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../../catalog/views/catalog_screen.dart';
 import '../bloc/models.dart';
 import 'delete_confirmation.dart';
+import 'empty_state.dart';
 import 'model_card.dart';
 import 'model_load_dialog.dart';
 import 'model_pull_bar.dart';
@@ -13,7 +15,11 @@ import 'pull_progress.dart';
 /// The models screen: pull bar, search field, active pull progress, and the
 /// filtered model list.
 class ModelsView extends StatelessWidget {
-  const ModelsView({super.key});
+  const ModelsView({super.key, this.catalogRepository});
+
+  /// Where the browse button searches; the button is hidden when null or
+  /// when the backend cannot pull.
+  final ModelCatalogRepository? catalogRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +30,15 @@ class ModelsView extends StatelessWidget {
           appBar: AppBar(
             title: const Text('Models'),
             actions: [
+              if (catalogRepository case final catalog?
+                  when state.capabilities.canPull)
+                IconButton(
+                  key: const Key('browse-catalog-button'),
+                  tooltip: 'Browse Hugging Face',
+                  icon: const Icon(Icons.travel_explore),
+                  onPressed: () =>
+                      CatalogScreen.open(context, repository: catalog),
+                ),
               IconButton(
                 tooltip: 'Refresh',
                 icon: const Icon(Icons.refresh),
@@ -50,6 +65,7 @@ class ModelsView extends StatelessWidget {
                 PullProgressView(
                   pull: pull,
                   onCancel: () => bloc.add(const PullCancelled()),
+                  cancelStopsDownload: state.capabilities.canCancelPull,
                 ),
               if (state.models.isNotEmpty)
                 Padding(
@@ -79,19 +95,22 @@ class ModelsView extends StatelessWidget {
       return const Center(child: CircularProgressIndicator());
     }
     if (state.models.isEmpty) {
-      return _EmptyState(
+      return EmptyState(
         icon: Icons.dns_outlined,
         title: 'No models on this server',
         message: state.capabilities.canPull
-            ? 'Pull a model by name above, or check the server URL in '
-                  'settings.'
+            ? catalogRepository == null
+                  ? 'Pull a model by name above, or check the server URL in '
+                        'settings.'
+                  : 'Pull a model by name above, or browse Hugging Face '
+                        'with the button in the top bar.'
             : 'Add a model on the server itself, or check the server URL in '
                   'settings.',
       );
     }
     final models = state.filteredModels;
     if (models.isEmpty) {
-      return _EmptyState(
+      return EmptyState(
         icon: Icons.search_off,
         title: 'No matches',
         message: 'No models match "${state.query}".',
@@ -202,48 +221,6 @@ class _ErrorBanner extends StatelessWidget {
               ),
             ),
             TextButton(onPressed: onRetry, child: const Text('Retry')),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({
-    required this.icon,
-    required this.title,
-    required this.message,
-  });
-
-  final IconData icon;
-  final String title;
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 48,
-              color: AppColors.getTextTertiaryColor(theme.brightness),
-            ),
-            const SizedBox(height: 12),
-            Text(title, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 4),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
           ],
         ),
       ),

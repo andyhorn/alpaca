@@ -16,6 +16,7 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
   ModelsBloc({
     required this.listModels,
     required this.pullModel,
+    required this.pullCatalogModel,
     required this.deleteModel,
     required this.loadModel,
     required this.unloadModel,
@@ -25,6 +26,7 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
     on<ModelsLoadRequested>(_onLoadRequested);
     on<ModelsSearchChanged>(_onSearchChanged);
     on<PullRequested>(_onPullRequested);
+    on<CatalogPullRequested>(_onCatalogPullRequested);
     on<PullCancelled>(_onPullCancelled);
     on<ModelDeleteConfirmed>(_onDeleteConfirmed);
     on<ModelLoadRequested>(_onModelLoadRequested);
@@ -34,6 +36,7 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
 
   final ListModels listModels;
   final PullModel pullModel;
+  final PullCatalogModel pullCatalogModel;
   final DeleteModel deleteModel;
   final LoadModel loadModel;
   final UnloadModel unloadModel;
@@ -42,6 +45,12 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
   /// Subscription for the in-flight pull. Cancelling it aborts the download
   /// and releases the HTTP connection (D3).
   StreamSubscription<PullProgress>? _pullSubscription;
+
+  /// Completes when the in-flight pull ends: false when its stream finished
+  /// or failed, true when it was cancelled. A cancelled subscription never
+  /// calls onDone (and with cancelOnError neither does a failed one), so
+  /// without this the pull handler would wait forever.
+  Completer<bool>? _pullDone;
 
   Future<void> _onLoadRequested(
     ModelsLoadRequested event,
@@ -72,8 +81,32 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
   Future<void> _onPullRequested(
     PullRequested event,
     Emitter<ModelsState> emit,
-  ) async {
+  ) {
     final name = event.modelName.trim();
+    return _runPull(name, () => pullModel(name), emit);
+  }
+
+  Future<void> _onCatalogPullRequested(
+    CatalogPullRequested event,
+    Emitter<ModelsState> emit,
+  ) {
+    final repoId = event.repoId;
+    final quantization = event.quantization;
+    final name = quantization == null ? repoId : '$repoId:$quantization';
+    return _runPull(
+      name,
+      () => pullCatalogModel(repoId, quantization: quantization),
+      emit,
+    );
+  }
+
+  /// Runs one pull of [name], shown under that name, with progress from
+  /// [start]. Pulls by name and from the catalog share this.
+  Future<void> _runPull(
+    String name,
+    Stream<PullProgress> Function() start,
+    Emitter<ModelsState> emit,
+  ) async {
     // Single active pull (D-3): a second request while one runs is ignored.
     if (name.isEmpty || state.activePull != null) return;
 
@@ -87,8 +120,9 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
     );
 
     var failed = false;
-    final done = Completer<void>();
-    _pullSubscription = pullModel(name).listen(
+    final done = Completer<bool>();
+    _pullDone = done;
+    _pullSubscription = start().listen(
       (progress) {
         // The success event completes the stream; onDone wraps up the pull.
         if (progress.isComplete) return;
@@ -108,17 +142,20 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
             error: Value(describeBackendError(error)),
           ),
         );
+        if (!done.isCompleted) done.complete(false);
       },
       onDone: () {
-        if (!done.isCompleted) done.complete();
+        if (!done.isCompleted) done.complete(false);
       },
       cancelOnError: true,
     );
-    await done.future;
+    // A cancelled pull returns at once: by now a newer pull may own the
+    // subscription and the progress card, so it must touch neither.
+    if (await done.future) return;
     _pullSubscription = null;
+    _pullDone = null;
     if (failed) return;
-    // activePull was cleared under us only by PullCancelled; a cancelled
-    // pull does not reload the list.
+    // Defensive: nothing else clears activePull while a pull runs.
     if (state.activePull == null) return;
 
     // The pull succeeded: clear the progress card and refresh the list (D-4).
@@ -133,6 +170,7 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
     final subscription = _pullSubscription;
     if (subscription == null) return;
     _pullSubscription = null;
+    _finishPull(cancelled: true);
     emit(state.copyWith(activePull: const Value(null)));
     // Cancelling the subscription closes the underlying HTTP response (D3).
     await subscription.cancel();
@@ -271,9 +309,16 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
     emit(state.copyWith(models: models));
   }
 
+  void _finishPull({required bool cancelled}) {
+    final done = _pullDone;
+    _pullDone = null;
+    if (done != null && !done.isCompleted) done.complete(cancelled);
+  }
+
   @override
   Future<void> close() {
     _pullSubscription?.cancel();
+    _finishPull(cancelled: true);
     return super.close();
   }
 }

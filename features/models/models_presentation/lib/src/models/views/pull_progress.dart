@@ -11,10 +11,17 @@ class PullProgressView extends StatelessWidget {
     super.key,
     required this.pull,
     required this.onCancel,
+    this.cancelStopsDownload = true,
   });
 
   final ActivePull pull;
+
   final VoidCallback onCancel;
+
+  /// False when the backend cannot stop a download once it has started.
+  /// [onCancel] then only stops watching it, so the button says so and the
+  /// card notes that the server keeps downloading.
+  final bool cancelStopsDownload;
 
   @override
   Widget build(BuildContext context) {
@@ -79,10 +86,25 @@ class PullProgressView extends StatelessWidget {
                       color: AppColors.getTextSecondaryColor(theme.brightness),
                     ),
                   ),
+                  if (!cancelStopsDownload) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Runs on the server. Leaving this screen or stopping '
+                      'here does not stop the download.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.getTextTertiaryColor(
+                          theme.brightness,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
-            TextButton(onPressed: onCancel, child: const Text('Cancel')),
+            TextButton(
+              onPressed: onCancel,
+              child: Text(cancelStopsDownload ? 'Cancel' : 'Stop watching'),
+            ),
           ],
         ),
       ),

@@ -7,9 +7,16 @@ import 'models_view.dart';
 
 /// Entry point for the models feature: builds its bloc from [repository].
 class ModelsScreen extends StatelessWidget {
-  const ModelsScreen({super.key, required this.repository});
+  const ModelsScreen({
+    super.key,
+    required this.repository,
+    this.catalogRepository,
+  });
 
   final ModelRepository repository;
+
+  /// Enables browsing Hugging Face for models to pull.
+  final ModelCatalogRepository? catalogRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -17,13 +24,14 @@ class ModelsScreen extends StatelessWidget {
       create: (context) => ModelsBloc(
         listModels: ListModels(repository),
         pullModel: PullModel(repository),
+        pullCatalogModel: PullCatalogModel(repository),
         deleteModel: DeleteModel(repository),
         loadModel: LoadModel(repository),
         unloadModel: UnloadModel(repository),
         changeModelContext: ChangeModelContext(repository),
         capabilities: repository.capabilities,
       )..add(const ModelsLoadRequested()),
-      child: const ModelsView(),
+      child: ModelsView(catalogRepository: catalogRepository),
     );
   }
 }

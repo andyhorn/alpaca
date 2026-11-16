@@ -26,6 +26,19 @@ class _FakeModelRepository implements ModelRepository {
     }
   }
 
+  ({String repoId, String? quantization})? catalogPull;
+
+  @override
+  Stream<PullProgress> pullFromHuggingFace(
+    String repoId, {
+    String? quantization,
+  }) async* {
+    catalogPull = (repoId: repoId, quantization: quantization);
+    for (final progress in progressToYield) {
+      yield progress;
+    }
+  }
+
   @override
   Future<void> deleteModel(String name) async {
     deletedModelName = name;
@@ -72,6 +85,23 @@ void main() {
       final result = await useCase();
 
       expect(result, isEmpty);
+    });
+  });
+
+  group('PullCatalogModel', () {
+    test('passes the repo and quantization to the repository', () async {
+      final repository = _FakeModelRepository()
+        ..progressToYield.add(const PullProgress(status: 'success'));
+
+      final events = await PullCatalogModel(
+        repository,
+      )('unsloth/Qwen3-4B-GGUF', quantization: 'Q4_K_M').toList();
+
+      expect(repository.catalogPull, (
+        repoId: 'unsloth/Qwen3-4B-GGUF',
+        quantization: 'Q4_K_M',
+      ));
+      expect(events.single.isComplete, isTrue);
     });
   });
 
