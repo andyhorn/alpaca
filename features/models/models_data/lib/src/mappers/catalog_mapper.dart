@@ -69,10 +69,12 @@ abstract final class CatalogMapper {
   }
 
   /// The quantization named in the draft model (`mtp-*`) file at [path],
-  /// found the same way as in [quantizationLabel]. Null for any other file.
+  /// found the same way as in [quantizationLabel]. Null for any other file and
+  /// for imatrix files.
   static String? draftQuantizationLabel(String path) {
     final lower = path.split('/').last.toLowerCase();
     if (!lower.endsWith('.gguf') || !lower.startsWith('mtp-')) return null;
+    if (lower.contains('imatrix')) return null;
     return _labelIn(path);
   }
 

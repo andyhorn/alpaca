@@ -353,6 +353,7 @@ void main() {
       ('MTP/mtp-gemma-4-12b-it-Q8_0.gguf', 'Q8_0'),
       ('mtp-Model-UD-Q4_K_XL.gguf', 'UD-Q4_K_XL'),
       ('mtp-gemma-4-12b-it.gguf', null),
+      ('mtp-model-imatrix-Q8_0.gguf', null),
       ('gemma-4-12b-it-Q8_0.gguf', null),
       ('mmproj-F16.gguf', null),
     ]) {
