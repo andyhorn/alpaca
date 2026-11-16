@@ -266,9 +266,7 @@ class _Transcript {
     final turns = <List<Message>>[];
     for (final message in messages) {
       final continuesTurn =
-          turns.isNotEmpty &&
-          _isReply(message) &&
-          _isReply(turns.last.last);
+          turns.isNotEmpty && _isReply(message) && _isReply(turns.last.last);
       if (continuesTurn) {
         turns.last.add(message);
       } else {
@@ -283,7 +281,7 @@ class _Transcript {
 
   Map<String, String> resultsFor(Message message) => {
     for (final call in message.toolCalls ?? const <ToolCall>[])
-      if (_results[call.id] case final result?) call.id: result,
+      call.id: ?_results[call.id],
   };
 }
 
