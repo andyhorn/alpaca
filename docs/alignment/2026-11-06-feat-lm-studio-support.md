@@ -162,7 +162,7 @@ Each stage ends green on `./scripts/verify.sh` and can ship alone. Run `grade-lo
 **Exit:** verify passes, and existing Ollama tests change only for the moved error helper, the nullable fields, the `getVersion` fix, neutralized copy, and removing the `toApiModel` tests.
 
 ### Stage 1: `shared/lm_studio_client`
-1. Scaffold the package with the same pubspec shape as `ollama_client` and add it to `scripts/verify.sh`, which has a hardcoded list, and to the root `pubspec.yaml` `dependency_overrides`, which lists every package. Copy `docs/alignment/fixtures/lm-studio/` into `test/fixtures/`.
+1. Scaffold the package with the same pubspec shape as `ollama_client` and add it to `scripts/verify.sh`, which has a hardcoded list, and to the root `pubspec.yaml` `workspace:` list, giving the package `resolution: workspace`. Copy `docs/alignment/fixtures/lm-studio/` into `test/fixtures/`.
 2. DTOs from `native_models.json`. `explicit_to_json: true`.
 3. `SseParser`, driven by the captures, plus chunks split across reads and CRLF.
 4. `LmStudioClient`: three error shapes, bearer header when a token is set, cancel, timeouts. `loadModel` and `unloadModel` are tested against the `load_*`, `unload_*` and `no_models_loaded` fixtures.
