@@ -12,38 +12,11 @@ permissions:
 jobs:
   release-please:
     runs-on: ubuntu-latest
-    outputs:
-      releases_created: ${{ steps.release.outputs.releases_created }}
     steps:
-      - id: release
-        uses: googleapis/release-please-action@v5.0.0
+      - uses: googleapis/release-please-action@v5.0.0
         with:
-          # A release PR opened with GITHUB_TOKEN does not trigger the required
-          # "PR title" check, so it can never merge; use a PAT once one exists.
-          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          # Tags and PRs created with GITHUB_TOKEN do not trigger other
+          # workflows, so a PAT is required for "Deploy web" and "PR title".
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
-
-  deploy-web:
-    needs: release-please
-    if: needs.release-please.outputs.releases_created == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: subosito/flutter-action@v2.23.0
-        with:
-          flutter-version: 3.47.8
-          channel: stable
-          cache: true
-      - name: Build web
-        working-directory: apps/alpaca_app
-        run: |
-          flutter pub get
-          flutter build web --release
-      - uses: FirebaseExtended/action-hosting-deploy@v0.11.0
-        with:
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          projectId: alpaca-app-ajh
-          channelId: live
