@@ -311,6 +311,33 @@ void main() {
       ]);
     });
 
+    test('flags a quantization that a draft model shares', () {
+      final quants = CatalogMapper.quantizationsFromFiles([
+        file('model-Q8_0.gguf', 100),
+        file('MTP/mtp-model-Q8_0.gguf', 5),
+        file('model-Q4_K_M.gguf', 60),
+        file('mtp-model.gguf', 5),
+      ]);
+
+      expect(quants, [
+        const CatalogQuantization(label: 'Q4_K_M', sizeBytes: 60),
+        const CatalogQuantization(
+          label: 'Q8_0',
+          sizeBytes: 100,
+          hasDraftFile: true,
+        ),
+      ]);
+    });
+
+    test('flags a quantization whose draft model sits in a label folder', () {
+      final quants = CatalogMapper.quantizationsFromFiles([
+        file('model-Q8_0.gguf', 100),
+        file('Q8_0/mtp-model.gguf', 5),
+      ]);
+
+      expect(quants.single.hasDraftFile, isTrue);
+    });
+
     test('groups names that differ only in case', () {
       final quants = CatalogMapper.quantizationsFromFiles([
         file('foo-Q4_K_M.gguf', 7),
@@ -319,6 +346,20 @@ void main() {
 
       expect(quants.single.label, 'Q4_K_M');
     });
+  });
+
+  group('CatalogMapper.draftQuantizationLabel', () {
+    for (final (path, label) in [
+      ('MTP/mtp-gemma-4-12b-it-Q8_0.gguf', 'Q8_0'),
+      ('mtp-Model-UD-Q4_K_XL.gguf', 'UD-Q4_K_XL'),
+      ('mtp-gemma-4-12b-it.gguf', null),
+      ('gemma-4-12b-it-Q8_0.gguf', null),
+      ('mmproj-F16.gguf', null),
+    ]) {
+      test('$path -> $label', () {
+        expect(CatalogMapper.draftQuantizationLabel(path), label);
+      });
+    }
   });
 
   group('CatalogMapper.quantizationLabel', () {
@@ -335,6 +376,8 @@ void main() {
       ('model.gguf', null),
       ('weights/model.gguf', null),
       ('mmproj-F16.gguf', null),
+      ('mtp-model-Q8_0.gguf', null),
+      ('model-imatrix-Q8_0.gguf', null),
       ('README.md', null),
     ]) {
       test('$path -> $label', () {

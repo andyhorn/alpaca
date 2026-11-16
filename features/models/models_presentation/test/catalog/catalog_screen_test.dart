@@ -27,6 +27,12 @@ void main() {
           label: 'BF16',
           sizeBytes: 8000000000,
           fileCount: 2,
+          hasDraftFile: true,
+        ),
+        const CatalogQuantization(
+          label: 'Q8_0',
+          sizeBytes: 4300000000,
+          hasDraftFile: true,
         ),
       ],
     },
@@ -90,6 +96,14 @@ void main() {
     expect(catalog.openedRepos, ['unsloth/Qwen3-4B-GGUF']);
     expect(find.text('2.3 GB'), findsOneWidget);
     expect(find.textContaining('Split into 2 files'), findsOneWidget);
+    expect(
+      find.textContaining('also has a draft model with this label'),
+      findsNWidgets(2),
+    );
+    expect(
+      find.textContaining('split models.\nThe repo also has a draft model'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const ValueKey('quantization-Q4_K_M')));
     await settle(tester);

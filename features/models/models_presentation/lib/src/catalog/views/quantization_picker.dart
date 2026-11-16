@@ -120,17 +120,20 @@ class QuantizationPicker extends StatelessWidget {
       itemCount: state.quantizations.length,
       itemBuilder: (context, index) {
         final quantization = state.quantizations[index];
+        final notes = [
+          if (quantization.isSharded)
+            'Split into ${quantization.fileCount} files; not every server '
+                'can pull split models.',
+          if (quantization.hasDraftFile)
+            'The repo also has a draft model with this label. The server '
+                'may download it instead of the full model.',
+        ];
         return ListTile(
           key: ValueKey('quantization-${quantization.label}'),
           enabled: !isPulling,
           leading: const Icon(Icons.download_outlined),
           title: Text(quantization.label),
-          subtitle: quantization.isSharded
-              ? Text(
-                  'Split into ${quantization.fileCount} files; not every '
-                  'server can pull split models.',
-                )
-              : null,
+          subtitle: notes.isEmpty ? null : Text(notes.join('\n')),
           trailing: Text(formatByteSize(quantization.sizeBytes)),
           onTap: () => Navigator.of(context).pop(quantization),
         );

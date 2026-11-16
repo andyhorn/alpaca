@@ -17,13 +17,20 @@ abstract final class CatalogMapper {
   /// Vision projectors (`mmproj-*`), draft models (`mtp-*`) and importance
   /// matrices are not models on their own and are skipped. A GGUF file with
   /// no recognisable quantization in its name is skipped too.
+  ///
+  /// A quantization is flagged when a draft model carries the same label.
   static List<CatalogQuantization> quantizationsFromFiles(
     Iterable<HfFileDto> files,
   ) {
     final sizes = <String, int>{};
     final counts = <String, int>{};
+    final draftLabels = <String>{};
     for (final file in files) {
       if (!file.isFile) continue;
+      if (draftQuantizationLabel(file.path) case final draftLabel?) {
+        draftLabels.add(draftLabel);
+        continue;
+      }
       final label = quantizationLabel(file.path);
       if (label == null) continue;
       sizes[label] = (sizes[label] ?? 0) + file.size;
@@ -35,6 +42,7 @@ abstract final class CatalogMapper {
           label: label,
           sizeBytes: sizes[label]!,
           fileCount: counts[label]!,
+          hasDraftFile: draftLabels.contains(label),
         ),
     ]..sort((a, b) => a.sizeBytes.compareTo(b.sizeBytes));
   }
@@ -50,15 +58,27 @@ abstract final class CatalogMapper {
   /// Null for non-GGUF files, auxiliary files, and paths with no
   /// quantization.
   static String? quantizationLabel(String path) {
-    final segments = path.split('/');
-    final name = segments.last;
-    final lower = name.toLowerCase();
+    final lower = path.split('/').last.toLowerCase();
     if (!lower.endsWith('.gguf')) return null;
     if (lower.startsWith('mmproj') ||
         lower.startsWith('mtp-') ||
         lower.contains('imatrix')) {
       return null;
     }
+    return _labelIn(path);
+  }
+
+  /// The quantization named in the draft model (`mtp-*`) file at [path],
+  /// found the same way as in [quantizationLabel]. Null for any other file.
+  static String? draftQuantizationLabel(String path) {
+    final lower = path.split('/').last.toLowerCase();
+    if (!lower.endsWith('.gguf') || !lower.startsWith('mtp-')) return null;
+    return _labelIn(path);
+  }
+
+  static String? _labelIn(String path) {
+    final segments = path.split('/');
+    final name = segments.last;
     final stem = name
         .substring(0, name.length - '.gguf'.length)
         .replaceFirst(_shardSuffix, '');

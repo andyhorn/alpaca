@@ -40,6 +40,7 @@ class CatalogQuantization {
     required this.label,
     required this.sizeBytes,
     this.fileCount = 1,
+    this.hasDraftFile = false,
   });
 
   /// The quantization as named in the file, e.g. `Q4_K_M` or `UD-Q4_K_XL`.
@@ -53,6 +54,11 @@ class CatalogQuantization {
   /// which some servers cannot pull.
   final int fileCount;
 
+  /// Whether the repo also holds a draft model (`mtp-*`) with this label.
+  /// A server that picks the file from the label alone may download the
+  /// draft model, which cannot chat, instead of the full one.
+  final bool hasDraftFile;
+
   bool get isSharded => fileCount > 1;
 
   @override
@@ -60,11 +66,13 @@ class CatalogQuantization {
       other is CatalogQuantization &&
       other.label == label &&
       other.sizeBytes == sizeBytes &&
-      other.fileCount == fileCount;
+      other.fileCount == fileCount &&
+      other.hasDraftFile == hasDraftFile;
 
   @override
-  int get hashCode => Object.hash(label, sizeBytes, fileCount);
+  int get hashCode => Object.hash(label, sizeBytes, fileCount, hasDraftFile);
 
   @override
-  String toString() => 'CatalogQuantization($label, $sizeBytes, $fileCount)';
+  String toString() =>
+      'CatalogQuantization($label, $sizeBytes, $fileCount, $hasDraftFile)';
 }
