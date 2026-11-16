@@ -7,7 +7,7 @@ A cross-platform [Ollama](https://ollama.com) client built with Flutter, targeti
 - **Model management** — in progress (domain and data layers done; UI pending)
 - **Chat** — in progress (chat screen with streaming replies and a model picker)
 
-Plans and decisions live in [`docs/alignment/`](docs/alignment).
+Plans and decisions live in [`docs/alignment/`](docs/alignment). See [`CONTRIBUTING.md`](CONTRIBUTING.md) for PR title and release conventions.
 
 ## Structure
 
