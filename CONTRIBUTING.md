@@ -20,7 +20,7 @@ Allowed types: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`,
 on `main`, keeps a release PR open, and bumps the version in
 `apps/alpaca_app/pubspec.yaml`. Never edit that version by hand, and keep the
 `# x-release-please-version` comment on its line. Commits that touch any path in
-the repo count toward a release.
+the repo count toward a release. Release notes go to the root `CHANGELOG.md`.
 
 | Commit | Release |
 | --- | --- |
@@ -33,5 +33,7 @@ Once the `RELEASE_PLEASE_TOKEN` and `FIREBASE_SERVICE_ACCOUNT` secrets exist,
 merging the release PR creates a `vX.Y.Z` tag. The tag starts the `Deploy web`
 workflow, which builds the web app with WebAssembly and deploys it to Firebase
 Hosting. `RELEASE_PLEASE_TOKEN` must be a PAT or GitHub App token, because a tag
-pushed with the default `GITHUB_TOKEN` does not start other workflows. A release rewrites the pubspec version without a `+build` suffix; iOS
-build numbers will come from CI when iOS work starts.
+pushed with the default `GITHUB_TOKEN` does not start other workflows.
+
+A release rewrites the pubspec version without a `+build` suffix; iOS build
+numbers will come from CI when iOS work starts.
