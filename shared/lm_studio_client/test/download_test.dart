@@ -76,6 +76,33 @@ void main() {
       );
     });
 
+    test('a 404 with an error body shows the server message', () async {
+      final client = LmStudioClient(
+        baseUrl,
+        client: MockClient(
+          (_) async => http.Response(
+            '{"error":{"type":"model_not_found","message":"Requested '
+            "quantization 'UD-Q4_K_XL' not found. Available quantizations "
+            'are: Q4_K_XL"}}',
+            404,
+          ),
+        ),
+      );
+
+      await expectLater(
+        client.downloadModel('x', quantization: 'UD-Q4_K_XL'),
+        throwsA(
+          isA<LmStudioApiException>()
+              .having((e) => e.statusCode, 'statusCode', 404)
+              .having(
+                (e) => e.message,
+                'message',
+                contains("quantization 'UD-Q4_K_XL' not found"),
+              ),
+        ),
+      );
+    });
+
     test('an error body on a 200 is an API exception', () async {
       final client = LmStudioClient(
         baseUrl,

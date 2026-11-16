@@ -109,6 +109,23 @@ void main() {
       expect(events.last.isComplete, isTrue);
     });
 
+    test('drops the UD- prefix LM Studio does not use', () async {
+      final client = _ScriptedLmStudioClient([
+        {'status': 'already_downloaded'},
+      ]);
+
+      await repo(client)
+          .pullFromHuggingFace(
+            'unsloth/gemma-4-12b-it-GGUF',
+            quantization: 'UD-Q4_K_XL',
+          )
+          .toList();
+
+      expect(client.calls, [
+        'download https://huggingface.co/unsloth/gemma-4-12b-it-GGUF Q4_K_XL',
+      ]);
+    });
+
     test('keeps the started job id when status replies omit it', () async {
       final client = _ScriptedLmStudioClient([
         {'job_id': 'j', 'status': 'downloading'},

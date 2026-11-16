@@ -84,9 +84,13 @@ class LmStudioModelRepository implements ModelRepository {
   }) {
     return _download(
       'https://huggingface.co/$repoId',
-      quantization: quantization,
+      quantization: quantization?.replaceFirst(_dynamicPrefix, ''),
     );
   }
+
+  /// LM Studio names Unsloth Dynamic quantizations without the `UD-` prefix
+  /// and answers 404 `model_not_found` for the prefixed label.
+  static final _dynamicPrefix = RegExp('^UD-', caseSensitive: false);
 
   @override
   Future<void> deleteModel(String name) {

@@ -147,10 +147,13 @@ class LmStudioClient {
     );
     return _parseJob(
       response,
-      notFound: () => const LmStudioApiException(
-        // Servers before LM Studio 0.4 have no download endpoint.
-        'This LM Studio server cannot download models. Update LM Studio to '
-        '0.4 or later.',
+      notFound: () => LmStudioApiException(
+        // A newer server answers 404 with an error body for an unknown
+        // quantization; with no body, assume a server before 0.4, which has
+        // no download endpoint.
+        _errorText(response.body) ??
+            'This LM Studio server cannot download models. Update LM Studio '
+                'to 0.4 or later.',
         statusCode: 404,
       ),
     );
