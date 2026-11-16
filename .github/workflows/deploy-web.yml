@@ -1,0 +1,33 @@
+name: Deploy web
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+jobs:
+  deploy-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: subosito/flutter-action@v2.23.0
+        with:
+          flutter-version: 3.47.8
+          channel: stable
+          cache: true
+      - name: Build web
+        working-directory: apps/alpaca_app
+        run: |
+          flutter pub get
+          flutter build web --wasm --release
+      - uses: FirebaseExtended/action-hosting-deploy@v0.11.0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: alpaca-app-ajh
+          channelId: live
