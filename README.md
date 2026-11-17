@@ -46,6 +46,14 @@ Known limitation: there is no server settings screen yet, and on a physical
 device `localhost` points at the device itself. Running on mobile currently
 requires pre-populating `ollama_server_url` with the server's LAN address.
 
+## Preview deployments
+
+Every PR opened from a branch in this repo gets a Firebase Hosting preview
+(the URL is posted as a PR comment and expires after 7 days). Previews are
+served over `https`, and browsers block `https` pages from calling plain
+`http://` servers, so a preview may be unable to reach a model server unless
+that server is on `localhost` or behind https (for example a tunnel).
+
 ## Verify
 
 ```bash
