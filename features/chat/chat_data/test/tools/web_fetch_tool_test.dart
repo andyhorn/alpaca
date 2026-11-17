@@ -96,6 +96,47 @@ void main() {
       expect(result.content, contains('failed'));
     });
 
+    test('explains a browser-blocked fetch when no proxy is set', () async {
+      final client = MockClient(
+        (request) async => throw http.ClientException('Failed to fetch'),
+      );
+      final tool = WebFetchTool(client: client, isWeb: true);
+
+      final result = await tool.execute({'url': 'https://example.com'});
+
+      expect(result.success, isFalse);
+      expect(result.content, contains('CORS'));
+      expect(result.content, contains('proxy'));
+    });
+
+    test('does not blame CORS when a proxy is configured', () async {
+      final client = MockClient(
+        (request) async => throw http.ClientException('Failed to fetch'),
+      );
+      final tool = WebFetchTool(
+        client: client,
+        isWeb: true,
+        proxyTemplate: 'http://localhost:8787/?url={url}',
+      );
+
+      final result = await tool.execute({'url': 'https://example.com'});
+
+      expect(result.success, isFalse);
+      expect(result.content, isNot(contains('CORS')));
+    });
+
+    test('does not blame CORS outside the browser', () async {
+      final client = MockClient(
+        (request) async => throw http.ClientException('Failed to fetch'),
+      );
+      final tool = WebFetchTool(client: client, isWeb: false);
+
+      final result = await tool.execute({'url': 'https://example.com'});
+
+      expect(result.success, isFalse);
+      expect(result.content, isNot(contains('CORS')));
+    });
+
     test('reports a timeout as a failure', () async {
       final tool = WebFetchTool(client: _TimeoutClient());
 
