@@ -64,6 +64,8 @@ class ChatView extends StatelessWidget {
                 Expanded(child: _body(state)),
                 ChatInput(
                   enabled: state.canSend,
+                  isSending: state.isSending,
+                  onStop: () => bloc.add(const ChatStopped()),
                   hintText: state.hasModels
                       ? 'Send a message'
                       : 'No models available',

@@ -531,4 +531,103 @@ void main() {
       expect(sent, ['/rename x']);
     });
   });
+
+  group('stop button', () {
+    late List<String> sent;
+    late int stops;
+
+    setUp(() {
+      sent = [];
+      stops = 0;
+    });
+
+    Future<void> pumpInput(
+      WidgetTester tester, {
+      bool enabled = true,
+      bool isSending = false,
+    }) {
+      return tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ChatInput(
+              enabled: enabled,
+              isSending: isSending,
+              onSubmitted: sent.add,
+              onStop: () => stops++,
+            ),
+          ),
+        ),
+      );
+    }
+
+    testWidgets('shows Send when idle', (tester) async {
+      await pumpInput(tester);
+
+      expect(find.byIcon(Icons.send), findsOneWidget);
+      expect(find.byIcon(Icons.stop), findsNothing);
+      expect(find.byTooltip('Send'), findsOneWidget);
+    });
+
+    testWidgets('shows an enabled Stop while sending', (tester) async {
+      await pumpInput(tester, enabled: false, isSending: true);
+
+      expect(find.byIcon(Icons.stop), findsOneWidget);
+      expect(find.byIcon(Icons.send), findsNothing);
+      expect(find.byTooltip('Stop'), findsOneWidget);
+      expect(
+        tester.widget<IconButton>(find.byType(IconButton)).onPressed,
+        isNotNull,
+      );
+    });
+
+    testWidgets('labels the Stop button for assistive technology', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpInput(tester, enabled: false, isSending: true);
+
+      final semantics = tester.getSemantics(find.byType(IconButton));
+      expect(semantics.tooltip, 'Stop');
+      handle.dispose();
+    });
+
+    testWidgets('tapping Stop calls onStop and sends nothing', (tester) async {
+      await pumpInput(tester, enabled: false, isSending: true);
+
+      await tester.tap(find.byType(IconButton));
+      await tester.pump();
+
+      expect(stops, 1);
+      expect(sent, isEmpty);
+    });
+
+    testWidgets('Enter in the field does not stop', (tester) async {
+      await pumpInput(tester, enabled: false, isSending: true);
+
+      await tester.enterText(find.byType(TextField), 'next');
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pump();
+
+      expect(stops, 0);
+      expect(sent, isEmpty);
+    });
+
+    testWidgets('the field stays typeable while sending', (tester) async {
+      await pumpInput(tester, enabled: false, isSending: true);
+
+      await tester.enterText(find.byType(TextField), 'next');
+
+      expect(find.text('next'), findsOneWidget);
+    });
+
+    testWidgets('Send is disabled without a model', (tester) async {
+      await pumpInput(tester, enabled: false);
+
+      expect(find.byIcon(Icons.send), findsOneWidget);
+      expect(
+        tester.widget<IconButton>(find.byType(IconButton)).onPressed,
+        isNull,
+      );
+    });
+  });
 }

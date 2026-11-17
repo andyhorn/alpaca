@@ -16,6 +16,8 @@ class ChatInput extends StatefulWidget {
     super.key,
     required this.enabled,
     required this.onSubmitted,
+    this.isSending = false,
+    this.onStop,
     this.hintText,
     this.commandContext = const SlashCommandContext(),
     this.onAction,
@@ -28,6 +30,12 @@ class ChatInput extends StatefulWidget {
 
   /// Called with the trimmed message text when the user sends.
   final ValueChanged<String> onSubmitted;
+
+  /// Whether a reply is streaming; the Send button then becomes Stop.
+  final bool isSending;
+
+  /// Called when Stop is pressed while [isSending].
+  final VoidCallback? onStop;
 
   final String? hintText;
 
@@ -214,6 +222,14 @@ class _ChatInputState extends State<ChatInput> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final VoidCallback? onPressed = switch ((
+      widget.isSending,
+      widget.enabled,
+    )) {
+      (true, _) => widget.onStop,
+      (_, true) => _send,
+      _ => null,
+    };
     return SafeArea(
       top: false,
       child: Padding(
@@ -259,14 +275,16 @@ class _ChatInputState extends State<ChatInput> {
               child: IconButton.filled(
                 style: IconButton.styleFrom(
                   foregroundColor: colors.onPrimary,
-                  disabledForegroundColor: AppColors.getTextMutedColor(colors.brightness),
+                  disabledForegroundColor: AppColors.getTextMutedColor(
+                    colors.brightness,
+                  ),
                   disabledBackgroundColor: AppColors.getSurfaceVariantColor(
                     colors.brightness,
                   ),
                 ),
-                onPressed: widget.enabled ? _send : null,
-                tooltip: 'Send',
-                icon: const Icon(Icons.send),
+                onPressed: onPressed,
+                tooltip: widget.isSending ? 'Stop' : 'Send',
+                icon: Icon(widget.isSending ? Icons.stop : Icons.send),
               ),
             ),
           ],
