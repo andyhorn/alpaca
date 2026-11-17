@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:chat_data/src/data_sources/ollama_chat_backend.dart';
 import 'package:chat_domain/chat_domain.dart' as domain;
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +12,7 @@ class _FakeOllamaClient extends OllamaClient {
   List<RunningModelDto> running = [];
   Object? psError;
   List<ChatChunkDto> chunks = [];
+  Stream<ChatChunkDto>? chunkStream;
   List<ChatMessageDto>? lastMessages;
   List<ToolDto>? lastTools;
   String? lastModel;
@@ -28,11 +31,11 @@ class _FakeOllamaClient extends OllamaClient {
     required String model,
     required List<ChatMessageDto> messages,
     List<ToolDto>? tools,
-  }) async* {
+  }) {
     lastModel = model;
     lastMessages = messages;
     lastTools = tools;
-    yield* Stream.fromIterable(chunks);
+    return chunkStream ?? Stream.fromIterable(chunks);
   }
 }
 
@@ -449,6 +452,94 @@ void main() {
 
     test('is null when nothing is loaded', () async {
       expect(await backend.contextLength('llama3:latest'), isNull);
+    });
+  });
+
+  group('OllamaChatBackend stream lifecycle', () {
+    late StreamController<ChatChunkDto> source;
+    var sourceCancelled = false;
+
+    setUp(() {
+      sourceCancelled = false;
+      source = StreamController<ChatChunkDto>(
+        onCancel: () => sourceCancelled = true,
+      );
+      client.chunkStream = source.stream;
+    });
+
+    Stream<domain.ChatUpdate> send() =>
+        backend.sendMessage(message: 'Hi', modelName: 'llama3');
+
+    test('cancel reaches a silent source at once', () async {
+      final subscription = send().listen((_) {});
+      await Future<void>.delayed(Duration.zero);
+
+      unawaited(subscription.cancel());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(sourceCancelled, isTrue);
+    });
+
+    test('cancel between chunks reaches the source at once', () async {
+      final updates = <domain.ChatUpdate>[];
+      final subscription = send().listen(updates.add);
+      source.add(
+        const ChatChunkDto(
+          model: 'm',
+          message: ChatMessageDto(role: 'assistant', content: 'Hel'),
+          done: false,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      unawaited(subscription.cancel());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(updates.map((update) => update.content), ['Hel']);
+      expect(sourceCancelled, isTrue);
+    });
+
+    test('pause and resume reach the source', () async {
+      final subscription = send().listen((_) {});
+      await Future<void>.delayed(Duration.zero);
+
+      subscription.pause();
+      expect(source.isPaused, isTrue);
+
+      subscription.resume();
+      expect(source.isPaused, isFalse);
+      unawaited(subscription.cancel());
+    });
+
+    test('an error from the source reaches the listener, then ends', () async {
+      final events = <Object>[];
+      final finished = Completer<void>();
+      send().listen(
+        events.add,
+        onError: events.add,
+        onDone: finished.complete,
+      );
+      source
+        ..addError(StateError('boom'))
+        ..add(_done);
+
+      await finished.future;
+
+      expect(events.first, isA<StateError>());
+    });
+
+    test('ends with a complete update and stops reading after done', () async {
+      final updates = <domain.ChatUpdate>[];
+      final finished = Completer<void>();
+      send().listen(updates.add, onDone: finished.complete);
+      source.add(_done);
+
+      await finished.future;
+
+      expect(updates.map((update) => update.type), [
+        domain.ChatUpdateType.complete,
+      ]);
+      expect(sourceCancelled, isTrue);
     });
   });
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:chat_data/chat_data.dart';
 import 'package:chat_domain/chat_domain.dart' as domain;
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +12,7 @@ class _FakeLmStudioClient extends LmStudioClient {
   List<LmStudioModelDto> models = [];
   Object? listModelsError;
   List<LmStudioChatEvent> events = [];
+  Stream<LmStudioChatEvent>? eventStream;
   List<ChatMessageDto>? lastMessages;
   List<ToolDto>? lastTools;
   String? lastModel;
@@ -25,11 +28,11 @@ class _FakeLmStudioClient extends LmStudioClient {
     required String model,
     required List<ChatMessageDto> messages,
     List<ToolDto>? tools,
-  }) async* {
+  }) {
     lastModel = model;
     lastMessages = messages;
     lastTools = tools;
-    yield* Stream.fromIterable(events);
+    return eventStream ?? Stream.fromIterable(events);
   }
 }
 
@@ -452,6 +455,87 @@ void main() {
       expect(await first.getSelectedModel(), 'model-a');
       expect(await second.getSelectedModel(), 'old-model');
       expect(prefs.getString('selected_model'), 'old-model');
+    });
+  });
+
+  group('LmStudioChatBackend stream lifecycle', () {
+    late StreamController<LmStudioChatEvent> source;
+    var sourceCancelled = false;
+
+    setUp(() {
+      sourceCancelled = false;
+      source = StreamController<LmStudioChatEvent>(
+        onCancel: () => sourceCancelled = true,
+      );
+      client.eventStream = source.stream;
+    });
+
+    Stream<domain.ChatUpdate> send() =>
+        backend.sendMessage(message: 'Hi', modelName: 'llama3');
+
+    test('cancel reaches a silent source at once', () async {
+      final subscription = send().listen((_) {});
+      await Future<void>.delayed(Duration.zero);
+
+      unawaited(subscription.cancel());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(sourceCancelled, isTrue);
+    });
+
+    test('cancel between events reaches the source at once', () async {
+      final updates = <domain.ChatUpdate>[];
+      final subscription = send().listen(updates.add);
+      source.add(const LmStudioChatEvent(content: 'Hel'));
+      await Future<void>.delayed(Duration.zero);
+
+      unawaited(subscription.cancel());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(updates.map((update) => update.content), ['Hel']);
+      expect(sourceCancelled, isTrue);
+    });
+
+    test('pause and resume reach the source', () async {
+      final subscription = send().listen((_) {});
+      await Future<void>.delayed(Duration.zero);
+
+      subscription.pause();
+      expect(source.isPaused, isTrue);
+
+      subscription.resume();
+      expect(source.isPaused, isFalse);
+      unawaited(subscription.cancel());
+    });
+
+    test('an error from the source reaches the listener, then ends', () async {
+      final events = <Object>[];
+      final finished = Completer<void>();
+      send().listen(
+        events.add,
+        onError: events.add,
+        onDone: finished.complete,
+      );
+      source
+        ..addError(StateError('boom'))
+        ..add(_finish);
+      await source.close();
+
+      await finished.future;
+
+      expect(events.first, isA<StateError>());
+    });
+
+    test('ends with a complete update when the source closes', () async {
+      final updates = <domain.ChatUpdate>[];
+      final finished = Completer<void>();
+      send().listen(updates.add, onDone: finished.complete);
+      source.add(_finish);
+      await source.close();
+
+      await finished.future;
+
+      expect(updates.last.type, domain.ChatUpdateType.complete);
     });
   });
 }

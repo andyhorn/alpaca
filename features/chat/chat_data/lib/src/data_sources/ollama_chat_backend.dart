@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:chat_domain/chat_domain.dart' as domain;
@@ -6,6 +7,7 @@ import 'package:uuid/uuid.dart';
 
 import '../mappers/model_mapper.dart';
 import 'chat_backend.dart';
+import 'forwarded_stream.dart';
 
 /// Wire tool-call arguments arrive as a JSON-encoded string or a decoded
 /// object depending on endpoint and version; the domain keeps the string form.
@@ -87,7 +89,7 @@ class OllamaChatBackend implements ChatBackend {
     List<domain.Message> history = const [],
     List<domain.ToolSpec> tools = const [],
     String? systemPrompt,
-  }) async* {
+  }) {
     // Replay the earlier turns so the model keeps the conversation context;
     // tool-call and tool-result turns keep their payloads so Ollama can match
     // results to the calls it issued.
@@ -100,49 +102,55 @@ class OllamaChatBackend implements ChatBackend {
       if (message.isNotEmpty) ChatMessageDto(role: 'user', content: message),
     ];
     // Stream chat response from Ollama.
-    await for (final chunk in _client.chat(
-      model: modelName,
-      messages: messages,
-      tools: _toolDtos(tools),
-    )) {
-      if (chunk.message case final chunkMessage?) {
-        // A tool-calling chunk skips content updates; the model handed back a
-        // function invocation instead of text. Native Ollama tool calls omit
-        // the id, so one is synthesized to key the result to its call.
-        for (final call in chunkMessage.toolCalls ?? const <ToolCallDto>[]) {
-          yield domain.ChatUpdate(
+    return forwardedStream<ChatChunkDto, domain.ChatUpdate>(
+      source: () => _client.chat(
+        model: modelName,
+        messages: messages,
+        tools: _toolDtos(tools),
+      ),
+      onEvent: _onChunk,
+    );
+  }
+
+  bool _onChunk(ChatChunkDto chunk, EventSink<domain.ChatUpdate> sink) {
+    if (chunk.message case final chunkMessage?) {
+      // A tool-calling chunk skips content updates; the model handed back a
+      // function invocation instead of text. Native Ollama tool calls omit
+      // the id, so one is synthesized to key the result to its call.
+      for (final call in chunkMessage.toolCalls ?? const <ToolCallDto>[]) {
+        sink.add(
+          domain.ChatUpdate(
             type: .tool,
             toolCallId: call.id ?? const Uuid().v4(),
             toolName: call.function.name,
             toolArguments: _argumentsForDomain(call.function.arguments),
-          );
-        }
-        final content = chunkMessage.content;
-        final thinking = chunkMessage.thinking;
-        if ((content != null && content.isNotEmpty) ||
-            (thinking != null && thinking.isNotEmpty)) {
-          // Thinking-capable models stream their reasoning before (or instead
-          // of) the answer text.
-          final type = chunkMessage.role == 'assistant'
-              ? domain.ChatUpdateType.response
-              : domain.ChatUpdateType.partial;
-          yield domain.ChatUpdate(
+          ),
+        );
+      }
+      final content = chunkMessage.content;
+      final thinking = chunkMessage.thinking;
+      if ((content != null && content.isNotEmpty) ||
+          (thinking != null && thinking.isNotEmpty)) {
+        // Thinking-capable models stream their reasoning before (or instead
+        // of) the answer text.
+        final type = chunkMessage.role == 'assistant'
+            ? domain.ChatUpdateType.response
+            : domain.ChatUpdateType.partial;
+        sink.add(
+          domain.ChatUpdate(
             type: type,
             content: content,
             thinking: thinking,
             done: chunk.done,
-          );
-        }
-      }
-      if (chunk.done) {
-        yield domain.ChatUpdate(
-          type: .complete,
-          done: true,
-          usage: _usage(chunk),
+          ),
         );
-        break;
       }
     }
+    if (!chunk.done) return false;
+    sink.add(
+      domain.ChatUpdate(type: .complete, done: true, usage: _usage(chunk)),
+    );
+    return true;
   }
 
   @override
