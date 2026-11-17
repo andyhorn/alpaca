@@ -138,6 +138,20 @@ void main() {
       expect(json.keys, everyElement(isNot(contains('token'))));
     });
 
+    test('never replays the stopped flag from the history', () async {
+      client.chunks = [_done];
+
+      await send(
+        history: [
+          domain.Message(role: .assistant, content: 'Cut', stopped: true),
+        ],
+      );
+
+      final json = client.lastMessages!.first.toJson();
+      expect(json.containsKey('stopped'), isFalse);
+      expect(client.lastMessages!.first.content, 'Cut');
+    });
+
     test('sends no system message for a blank prompt', () async {
       client.chunks = [_done];
 

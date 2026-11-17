@@ -63,6 +63,24 @@ void main() {
       }
     });
 
+    test('never sends the stopped flag to the server', () {
+      final turns = [
+        domain.Message(role: .assistant, content: 'Cut', stopped: true),
+        domain.Message(
+          role: .assistant,
+          content: '',
+          stopped: true,
+          toolCalls: [domain.ToolCall(name: 'ping', arguments: '{}')],
+        ),
+      ];
+
+      for (final turn in turns) {
+        final json = mapper.toApiMessage(turn).toJson();
+
+        expect(json.containsKey('stopped'), isFalse);
+      }
+    });
+
     test('maps a plain turn to role and content', () {
       final message = mapper.toApiMessage(
         domain.Message(role: .user, content: 'hello'),

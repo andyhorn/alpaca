@@ -154,7 +154,27 @@ class _MessageParts extends StatelessWidget {
           )
         else if (message.content.isNotEmpty || message.role != Role.assistant)
           _MessageText(content: message.content, color: color),
+        if (message.stopped) const _StoppedLabel(),
       ],
+    );
+  }
+}
+
+/// Marks a reply the user cut short.
+class _StoppedLabel extends StatelessWidget {
+  const _StoppedLabel();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Text(
+        'Stopped',
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: AppColors.getTextSecondaryColor(theme.brightness),
+        ),
+      ),
     );
   }
 }

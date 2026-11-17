@@ -36,6 +36,58 @@ void main() {
       expect(loaded.messages.first.content, equals('Hello'));
     });
 
+    test('keeps the stopped flag across save and load', () async {
+      final storage = await _createStorage();
+      final session = domain.ChatSession(
+        id: 's1',
+        model: 'llama3',
+        title: 'Chat',
+        messages: [
+          domain.Message(id: 'm1', role: domain.Role.user, content: 'Hello'),
+          domain.Message(
+            id: 'm2',
+            role: domain.Role.assistant,
+            content: 'Cut',
+            stopped: true,
+          ),
+        ],
+        createdAt: DateTime.utc(2026, 1, 1),
+      );
+
+      await storage.saveChatSession(session);
+      final loaded = await storage.loadChatSession('s1');
+
+      expect(loaded!.messages.map((m) => m.stopped), [false, true]);
+    });
+
+    test('loads a stored message that has no stopped key', () async {
+      final storage = await _createStorage(
+        values: {
+          'chat_sessions': jsonEncode([
+            {
+              'id': 's1',
+              'model': 'llama3',
+              'title': 'Chat',
+              'messages': [
+                {
+                  'id': 'm1',
+                  'role': 'assistant',
+                  'content': 'Old reply',
+                  'createdAt': '2026-01-02T03:04:05.000Z',
+                },
+              ],
+              'createdAt': '2026-01-01T00:00:00.000Z',
+            },
+          ]),
+        },
+      );
+
+      final loaded = await storage.loadChatSession('s1');
+
+      expect(loaded!.messages.single.content, 'Old reply');
+      expect(loaded.messages.single.stopped, isFalse);
+    });
+
     test('loadChatSession returns null when nothing is stored', () async {
       final storage = await _createStorage();
 

@@ -225,6 +225,12 @@ void main() {
       expect(bloc.state.messages.first.content, 'Hi');
       expect(bloc.state.messages.last.role, Role.assistant);
       expect(bloc.state.messages.last.content, 'Hello there');
+      expect(bloc.state.messages.last.stopped, isFalse);
+      await pumpEventQueue();
+      expect(repository.storedSessions.single.messages.map((m) => m.stopped), [
+        false,
+        false,
+      ]);
     });
 
     test('sends earlier turns as history on the next message', () async {

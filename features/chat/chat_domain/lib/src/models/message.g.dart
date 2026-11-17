@@ -62,6 +62,7 @@ Message _$MessageFromJson(Map<String, dynamic> json) => Message(
   totalUsage: json['totalUsage'] == null
       ? null
       : TokenUsage.fromJson(json['totalUsage'] as Map<String, dynamic>),
+  stopped: json['stopped'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$MessageToJson(Message instance) => <String, dynamic>{
@@ -74,6 +75,7 @@ Map<String, dynamic> _$MessageToJson(Message instance) => <String, dynamic>{
   'thinking': instance.thinking,
   'usage': instance.usage?.toJson(),
   'totalUsage': instance.totalUsage?.toJson(),
+  'stopped': instance.stopped,
 };
 
 const _$RoleEnumMap = {

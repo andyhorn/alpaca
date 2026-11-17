@@ -79,6 +79,21 @@ void main() {
       expect(session.messages.map((m) => m.content), ['Hi', 'Partial']);
     });
 
+    test('flags the partial reply as stopped, in state and storage', () async {
+      final gate = Completer<void>();
+      repository.chunkGate = gate;
+      await start();
+      await submitAndAwaitPartial('Hi');
+
+      await stop();
+      gate.complete();
+      await pumpEventQueue();
+
+      expect(bloc.state.messages.map((m) => m.stopped), [false, true]);
+      final session = repository.storedSessions.single;
+      expect(session.messages.map((m) => m.stopped), [false, true]);
+    });
+
     test('before the first chunk drops the empty placeholder', () async {
       final gate = Completer<void>();
       repository.startGate = gate;

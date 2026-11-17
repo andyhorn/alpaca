@@ -159,6 +159,27 @@ void main() {
       expect(message.totalUsage, isNull);
     });
 
+    test('stopped defaults to false and survives JSON and copyWith', () {
+      final message = Message(role: Role.assistant, content: 'Cut');
+
+      expect(message.stopped, isFalse);
+      final stopped = message.copyWith(stopped: true);
+      expect(stopped.stopped, isTrue);
+      expect(Message.fromJson(stopped.toJson()).stopped, isTrue);
+      expect(stopped.copyWith(content: 'More').stopped, isTrue);
+    });
+
+    test('loads legacy JSON that has no stopped key', () {
+      final legacy = <String, dynamic>{
+        'id': 'old-1',
+        'role': 'assistant',
+        'content': 'Stored before stopped existed',
+        'createdAt': '2026-01-02T03:04:05.000Z',
+      };
+
+      expect(Message.fromJson(legacy).stopped, isFalse);
+    });
+
     test('round-trips totalUsage through JSON', () {
       final message = Message(
         role: Role.assistant,
