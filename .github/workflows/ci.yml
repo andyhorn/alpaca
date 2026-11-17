@@ -23,32 +23,10 @@ jobs:
           flutter-version: 3.47.8
           channel: stable
           cache: true
-      - name: Analyze every package
-        run: |
-          # Root analysis resolves imports from each package's own package_config.json.
-          packages=$(git ls-files '*pubspec.yaml' | xargs -n1 dirname)
-          failed=""
-          for package in $packages; do
-            echo "::group::pub get $package"
-            (cd "$package" && flutter pub get) || failed="$failed $package"
-            echo "::endgroup::"
-          done
-
-          if [ -n "$failed" ]; then
-            echo "::error::flutter pub get failed in:$failed"
-            exit 1
-          fi
-
-          for package in $packages; do
-            echo "::group::analyze $package"
-            (cd "$package" && flutter analyze) || failed="$failed $package"
-            echo "::endgroup::"
-          done
-
-          if [ -n "$failed" ]; then
-            echo "::error::flutter analyze failed in:$failed"
-            exit 1
-          fi
+      - name: Resolve workspace
+        run: flutter pub get
+      - name: Analyze workspace
+        run: flutter analyze
 
   test:
     name: Test
@@ -60,18 +38,9 @@ jobs:
           flutter-version: 3.47.8
           channel: stable
           cache: true
-      - name: Test every package
+      - name: Install Very Good CLI
         run: |
-          packages=$(git ls-files '*pubspec.yaml' | xargs -n1 dirname)
-
-          failed=""
-          for package in $packages; do
-            echo "::group::test $package"
-            (cd "$package" && flutter test) || failed="$failed $package"
-            echo "::endgroup::"
-          done
-
-          if [ -n "$failed" ]; then
-            echo "::error::flutter test failed in:$failed"
-            exit 1
-          fi
+          dart pub global activate very_good_cli 1.5.0
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+      - name: Test every package
+        run: very_good test --recursive
