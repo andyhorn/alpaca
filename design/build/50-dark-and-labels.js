@@ -210,6 +210,7 @@ const COMPONENT_ROWS = [
       ['Message', 'Role=Streaming'],
       ['Message', 'Role=User'],
       ['Message', 'Role=Assistant'],
+      ['Message', 'Role=Stopped'],
     ],
     [
       ['Server card', 'Active=Yes, Status=Reachable'],
