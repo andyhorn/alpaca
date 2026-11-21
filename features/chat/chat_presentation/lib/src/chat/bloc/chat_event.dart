@@ -25,6 +25,14 @@ class ChatMessageSubmitted extends ChatPersistingEvent {
   final String text;
 }
 
+/// Stops the reply in flight, keeping what has streamed so far.
+///
+/// Not a [ChatPersistingEvent]: it must run while the send it stops is still
+/// holding the write queue.
+class ChatStopped extends ChatEvent {
+  const ChatStopped();
+}
+
 /// Selects [modelName] for the conversation and persists the choice.
 class ChatModelSelected extends ChatPersistingEvent {
   const ChatModelSelected(this.modelName);

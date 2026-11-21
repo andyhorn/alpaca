@@ -475,4 +475,40 @@ void main() {
       });
     }
   });
+
+  group('stop', () {
+    testWidgets('the Stop button ends the reply and keeps the partial', (
+      tester,
+    ) async {
+      final fake = FakeChatRepository(
+        models: [testModel('llama3')],
+        storedModel: 'llama3',
+        chunks: const ['Partial', ' rest'],
+      )..chunkGate = Completer<void>();
+      await pumpChat(tester, repository: fake);
+
+      await tester.enterText(find.byType(TextField), 'Hi');
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byIcon(Icons.stop), findsOneWidget);
+      expect(find.byIcon(Icons.send), findsNothing);
+
+      await tester.tap(find.byIcon(Icons.stop));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byIcon(Icons.send), findsOneWidget);
+      expect(find.byIcon(Icons.stop), findsNothing);
+      expect(find.text('Partial'), findsOneWidget);
+
+      fake.chunkGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Partial'), findsOneWidget);
+      expect(find.text('Partial rest'), findsNothing);
+      expect(fake.sendStreamCancelled, isTrue);
+    });
+  });
 }

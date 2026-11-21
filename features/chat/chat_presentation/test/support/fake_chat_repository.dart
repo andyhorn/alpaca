@@ -68,6 +68,10 @@ class FakeChatRepository implements ChatRepository {
   /// completer completes, so a test can hold an in-flight send open.
   Completer<void>? chunkGate;
 
+  /// When set, [sendMessage] emits nothing until the completer completes, so
+  /// a test can stop a send before its first chunk.
+  Completer<void>? startGate;
+
   /// True once a [sendMessage] stream's listener cancels it mid-send.
   bool sendStreamCancelled = false;
 
@@ -120,6 +124,10 @@ class FakeChatRepository implements ChatRepository {
     bool Function() isCancelled,
   ) async {
     try {
+      if (startGate case final gate?) {
+        await gate.future;
+        if (isCancelled()) return;
+      }
       for (final chunk in chunks) {
         if (isCancelled()) return;
         controller.add(

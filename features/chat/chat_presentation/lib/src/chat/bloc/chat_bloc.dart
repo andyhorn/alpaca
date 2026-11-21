@@ -4,6 +4,7 @@ import 'package:chat_domain/chat_domain.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:patch/patch.dart';
+import 'package:stream_transform/stream_transform.dart';
 import 'package:utils/utils.dart';
 
 import 'chat_event.dart';
@@ -26,6 +27,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   }) : super(const ChatState()) {
     on<ChatStarted>(_onStarted);
     on<ChatPersistingEvent>(_onPersisting);
+    on<ChatStopped>(_onStopped);
     on<ChatModelFallbackNoteDismissed>(_onModelFallbackNoteDismissed);
     on<ChatErrorDismissed>(_onErrorDismissed);
   }
@@ -73,6 +75,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   /// [Bloc.close] waits for the event stream before it cancels handlers, so
   /// closing mid-reply would wait for the whole reply.
   Future<void> _writes = Future.value();
+
+  /// Completed by [ChatStopped] to end the send in flight; null between
+  /// sends. Each send owns its own, so a stop can never reach a later send.
+  Completer<void>? _stop;
 
   @override
   Future<void> close() async {
@@ -208,6 +214,8 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     final clearsServedByNote = _noteIsServedBy;
     _noteIsServedBy = false;
     _servedByNoteRaised = false;
+    final stop = Completer<void>();
+    _stop = stop;
     emit(
       state.copyWith(
         status: ChatConversationStatus.sending,
@@ -230,8 +238,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
 
     final systemPrompt = await _resolveSystemPrompt(model);
 
-    await emit.forEach<ChatUpdate>(
-      sendMessage(
+    // A stop during the awaits above must not open a request at all:
+    // takeUntil would still subscribe to the source for one microtask.
+    if (!stop.isCompleted) {
+      final updates = sendMessage(
         SendMessageRequest(
           sessionId: sessionId,
           message: text,
@@ -240,17 +250,50 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           tools: tools,
           systemPrompt: systemPrompt,
         ),
-      ),
-      onData: (update) => _applyUpdate(update, requestedModel: model),
-      onError: (error, stackTrace) => state.copyWith(
-        status: ChatConversationStatus.error,
-        error: Value(describeBackendError(error)),
-      ),
-    );
+      ).takeUntil(stop.future);
+      // takeUntil cancels one microtask after the stop, so an update already
+      // queued can still arrive and must not touch the stopped reply.
+      await emit.forEach<ChatUpdate>(
+        updates,
+        onData: (update) => stop.isCompleted
+            ? state
+            : _applyUpdate(update, requestedModel: model),
+        onError: (error, stackTrace) => stop.isCompleted
+            ? state
+            : state.copyWith(
+                status: ChatConversationStatus.error,
+                error: Value(describeBackendError(error)),
+              ),
+      );
+    }
+    if (identical(_stop, stop)) _stop = null;
     if (state.status == ChatConversationStatus.sending) {
       emit(state.copyWith(status: ChatConversationStatus.ready));
     }
     await _persist();
+  }
+
+  void _onStopped(ChatStopped event, Emitter<ChatState> emit) {
+    final stop = _stop;
+    if (!state.isSending || stop == null || stop.isCompleted) return;
+    stop.complete();
+    emit(
+      state.copyWith(
+        status: ChatConversationStatus.ready,
+        messages: _withoutTrailingPlaceholder(state.messages),
+      ),
+    );
+  }
+
+  /// [messages] without a trailing assistant turn that never received
+  /// anything, which [_persist] would drop anyway.
+  static List<Message> _withoutTrailingPlaceholder(List<Message> messages) {
+    if (messages.isEmpty) return messages;
+    final last = messages.last;
+    if (last.role != Role.assistant || !_isEmptyPlaceholder(last)) {
+      return messages;
+    }
+    return messages.sublist(0, messages.length - 1);
   }
 
   Future<void> _onCleared(Emitter<ChatState> emit) async {
