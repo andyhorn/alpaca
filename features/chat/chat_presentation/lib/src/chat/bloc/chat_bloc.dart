@@ -280,9 +280,21 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     emit(
       state.copyWith(
         status: ChatConversationStatus.ready,
-        messages: _withoutTrailingPlaceholder(state.messages),
+        messages: _markStopped(_withoutTrailingPlaceholder(state.messages)),
       ),
     );
+  }
+
+  /// [messages] with a trailing assistant reply flagged as cut short. A tail
+  /// that is a tool result has no partial text to flag.
+  static List<Message> _markStopped(List<Message> messages) {
+    if (messages.isEmpty) return messages;
+    final last = messages.last;
+    if (last.role != Role.assistant) return messages;
+    return [
+      ...messages.sublist(0, messages.length - 1),
+      last.copyWith(stopped: true),
+    ];
   }
 
   /// [messages] without a trailing assistant turn that never received

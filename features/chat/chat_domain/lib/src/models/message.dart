@@ -123,6 +123,11 @@ class Message {
   /// [usage] is the total) or when no request reported usage.
   final TokenUsage? totalUsage;
 
+  /// Whether the user stopped this reply before it finished, so the text is
+  /// cut short. Display-only: it is never sent to the server.
+  @JsonKey(defaultValue: false)
+  final bool stopped;
+
   Message({
     String? id,
     required this.role,
@@ -133,6 +138,7 @@ class Message {
     this.thinking,
     this.usage,
     this.totalUsage,
+    this.stopped = false,
   }) : id = id ?? const Uuid().v4(),
        createdAt = createdAt ?? clock.now();
 
@@ -149,6 +155,7 @@ class Message {
     Patch<String?> thinking = const Unchanged(),
     Patch<TokenUsage?> usage = const Unchanged(),
     Patch<TokenUsage?> totalUsage = const Unchanged(),
+    bool? stopped,
   }) {
     return Message(
       id: id.resolve(this.id),
@@ -160,6 +167,7 @@ class Message {
       thinking: thinking.resolve(this.thinking),
       usage: usage.resolve(this.usage),
       totalUsage: totalUsage.resolve(this.totalUsage),
+      stopped: stopped ?? this.stopped,
     );
   }
 }

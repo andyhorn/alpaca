@@ -120,6 +120,44 @@ void main() {
     });
   });
 
+  group('stopped label', () {
+    Future<void> pumpAssistant(WidgetTester tester, Message message) {
+      return tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(body: MessageBubble(message: message)),
+        ),
+      );
+    }
+
+    testWidgets('shows under the reply text when stopped', (tester) async {
+      await pumpAssistant(
+        tester,
+        Message(role: Role.assistant, content: 'Cut off', stopped: true),
+      );
+
+      expect(find.text('Stopped'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Stopped')).dy,
+        greaterThan(tester.getBottomLeft(find.text('Cut off')).dy - 1),
+      );
+      final label = tester.widget<Text>(find.text('Stopped'));
+      expect(
+        label.style?.color,
+        AppColors.getTextSecondaryColor(Brightness.light),
+      );
+    });
+
+    testWidgets('is absent for a finished reply', (tester) async {
+      await pumpAssistant(
+        tester,
+        Message(role: Role.assistant, content: 'Whole reply'),
+      );
+
+      expect(find.text('Stopped'), findsNothing);
+    });
+  });
+
   group('tool calls', () {
     final call = ToolCall(id: 'c1', name: 'calculator', arguments: '{}');
 
