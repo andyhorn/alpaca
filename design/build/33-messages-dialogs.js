@@ -16,6 +16,7 @@ const MESSAGE_ROLES = {
   Assistant: { label: 'Assistant', fill: 'color/surface', stroke: 'color/border', text: 'color/textPrimary' },
   Streaming: { label: 'Assistant', fill: 'color/surface', stroke: 'color/border', text: 'color/textPrimary' },
   Thinking: { label: 'Assistant', fill: 'color/surface', stroke: 'color/border', text: 'color/textPrimary' },
+  Stopped: { label: 'Assistant', fill: 'color/surface', stroke: 'color/border', text: 'color/textPrimary' },
 };
 const ASSISTANT_RADIUS = { tl: 'radius/mdLg', tr: 'radius/mdLg', br: 'radius/mdLg', bl: 'radius/xs' };
 
@@ -80,6 +81,9 @@ async function messageVariant(role) {
   }
   if (role !== 'Streaming') {
     await messageText(bubble, role === 'Thinking' ? 'I fetched the page and the proxy template looks correct.' : SAMPLE_REPLY);
+  }
+  if (role === 'Stopped') {
+    await text({ parent: bubble, name: 'Stopped label', chars: 'Stopped', style: 'text/labelSmall', fill: 'color/textSecondary' });
   }
 
   const component = figma.createComponentFromNode(bubble);
