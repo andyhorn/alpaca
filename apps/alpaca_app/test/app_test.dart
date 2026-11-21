@@ -379,7 +379,8 @@ void main() {
     await tester.tap(find.text('Models'));
     await tester.pumpAndSettle();
 
-    expect(find.text('llama3'), findsOneWidget);
+    // Model name appears in title and subtitle (model ID + quantization)
+    expect(find.text('llama3'), findsNWidgets(2));
     expect(find.byKey(const Key('pull-name-field')), findsOneWidget);
   });
 

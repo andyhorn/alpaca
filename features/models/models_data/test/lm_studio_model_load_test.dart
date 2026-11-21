@@ -7,7 +7,43 @@ import 'package:models_data/models_data.dart';
 import 'package:models_domain/models_domain.dart';
 import 'package:ollama_client/ollama_client.dart';
 
-const _fixtures = '../../../shared/lm_studio_client/test/fixtures';
+/// Resolve fixtures path relative to the workspace root.
+/// This ensures paths work correctly whether running from test directory
+/// or via `very_good test --recursive` (which creates temp directories).
+String get _fixtures {
+  final scriptDir = Directory.current;
+  
+  // Find the workspace root (alpaca/) by looking for pubspec.yaml
+  // that contains 'alpaca_app' reference (unique to workspace root)
+  String? workspaceRoot;
+  var dir = scriptDir;
+  
+  for (int i = 0; i < 10; i++) {
+    final pubspec = File('${dir.path}/pubspec.yaml');
+    if (pubspec.existsSync()) {
+      final content = pubspec.readAsStringSync();
+      if (content.contains('alpaca_app')) {
+        workspaceRoot = dir.path;
+        break;
+      }
+    }
+    
+    final parent = dir.parent;
+    if (parent.path == dir.path) break; // Reached filesystem root
+    dir = parent;
+  }
+  
+  if (workspaceRoot == null) {
+    throw Exception('Could not find workspace root. Looked for pubspec.yaml with alpaca_app reference in parent directories.');
+  }
+  
+  final fixturesPath = '$workspaceRoot/shared/lm_studio_client/test/fixtures';
+  if (!File('$fixturesPath/load_response.json').existsSync()) {
+    throw Exception('Could not find fixtures at $fixturesPath');
+  }
+  
+  return fixturesPath;
+}
 
 Map<String, dynamic> _fixture(String name) {
   final text = File('$_fixtures/$name').readAsStringSync();
