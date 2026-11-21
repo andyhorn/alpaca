@@ -6,3 +6,11 @@ extension NullableMap<T> on T? {
     return null;
   }
 }
+
+extension StringExtensions on String {
+  /// Returns a copy of the string with the first character capitalized.
+  String capitalize() {
+    if (isEmpty) return this;
+    return '${this[0].toUpperCase()}${substring(1)}';
+  }
+}

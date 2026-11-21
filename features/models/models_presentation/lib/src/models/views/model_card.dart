@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:models_domain/models_domain.dart';
 import 'package:ui_kit/ui_kit.dart';
+import 'package:utils/utils.dart';
 
 import 'byte_format.dart';
 import 'number_format.dart';
@@ -58,7 +59,8 @@ class ModelCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: _ModelCardInfo(
-                    name: model.name,
+                    title: _title,
+                    subtitle: _subtitle,
                     details: _detailsLine,
                     meta: _metaLine,
                   ),
@@ -118,17 +120,64 @@ class ModelCard extends StatelessWidget {
     }
     return size;
   }
+
+  /// The display name when available, or the fallback title.
+  String get _title {
+    final displayName = model.displayName;
+    // If display name is provided and different from raw ID, use it as title
+    if (displayName case final name? when name != model.name) {
+      return name;
+    }
+
+    // Fallback: show a user-friendly title from details if available
+    final details = model.details;
+    if (details case final d?) {
+      // Try to build a readable name from family and parameter size
+      if (d.family case final family? when family.isNotEmpty) {
+        if (d.parameterSize case final size?) {
+          return '${family.capitalize()} $size';
+        }
+        return family;
+      }
+    }
+
+    // Last resort: show the display name if available, otherwise model ID
+    return displayName ?? model.name;
+  }
+
+  /// Subtitle: full model ID and quantization.
+  String? get _subtitle {
+    final parts = <String>[
+      model.model,
+    ];
+
+    if (model.details?.quantizationLevel case final quant?) {
+      parts.add('· ${_formatQuantization(quant)}');
+    }
+
+    return parts.join(' ');
+  }
+
+  String _formatQuantization(String quant) {
+    // Add "UD-" prefix if LM Studio style (undocumented, but seen in practice)
+    if (quant.startsWith('Q') && !quant.contains('-')) {
+      return 'UD-$quant';
+    }
+    return quant;
+  }
 }
 
-/// The memory icon with the model's name, details and meta lines.
+/// The memory icon with the model's title, subtitle, details and meta lines.
 class _ModelCardInfo extends StatelessWidget {
   const _ModelCardInfo({
-    required this.name,
+    required this.title,
+    required this.subtitle,
     required this.details,
     required this.meta,
   });
 
-  final String name;
+  final String title;
+  final String? subtitle;
   final String? details;
   final String meta;
 
@@ -149,11 +198,20 @@ class _ModelCardInfo extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                name,
+                title,
                 style: theme.textTheme.titleMedium?.copyWith(
                   color: AppColors.getTextPrimaryColor(brightness),
                 ),
               ),
+              if (subtitle case final subtitle?) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  subtitle,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.getTextSecondaryColor(brightness),
+                  ),
+                ),
+              ],
               if (details case final details?) ...[
                 const SizedBox(height: AppSpacing.xs),
                 Text(

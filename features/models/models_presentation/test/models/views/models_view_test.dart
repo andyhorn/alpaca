@@ -72,8 +72,13 @@ void main() {
   testWidgets('lists models with their details', (tester) async {
     await pumpModels(tester);
 
-    expect(find.text('llama3'), findsOneWidget);
-    expect(find.text('mistral'), findsOneWidget);
+    // Title should be readable format (family + parameterSize)
+    expect(find.text('Llama 8B'), findsOneWidget);
+    expect(find.text('Mistral 7B'), findsOneWidget);
+    // Subtitle with model ID + quantization
+    expect(find.text('llama3 · UD-Q4_K_M'), findsOneWidget);
+    expect(find.text('mistral · UD-Q4_K_M'), findsOneWidget);
+    // Details line
     expect(find.text('llama · 8B · Q4_K_M'), findsOneWidget);
     expect(find.text('mistral · 7B · Q4_K_M'), findsOneWidget);
     expect(find.textContaining('4.0 GB · updated'), findsOneWidget);
@@ -99,8 +104,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('llama3'), findsOneWidget);
-    expect(find.text('mistral'), findsNothing);
+    expect(find.text('Llama 8B'), findsOneWidget);
+    expect(find.text('Mistral 7B'), findsNothing);
   });
 
   testWidgets('shows a no-matches state', (tester) async {
@@ -197,8 +202,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(fake.deletedModels, ['llama3']);
-    expect(find.text('llama3'), findsNothing);
-    expect(find.text('mistral'), findsOneWidget);
+    expect(find.text('Llama 8B'), findsNothing);
+    expect(find.text('Mistral 7B'), findsOneWidget);
   });
 
   testWidgets('cancelling the delete dialog deletes nothing', (tester) async {
@@ -210,7 +215,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(fake.deletedModels, isEmpty);
-    expect(find.text('llama3'), findsOneWidget);
+    expect(find.text('Llama 8B'), findsOneWidget);
   });
 
   testWidgets('shows an error state with retry', (tester) async {
@@ -231,7 +236,7 @@ void main() {
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
 
-    expect(find.text('llama3'), findsOneWidget);
+    expect(find.text('Llama 8B'), findsOneWidget);
     expect(find.textContaining('Could not reach'), findsNothing);
   });
 }

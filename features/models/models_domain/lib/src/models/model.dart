@@ -75,6 +75,10 @@ class OllamaModel {
   final String? digest;
   final ModelDetails? details;
 
+  /// The human-friendly display name, when available from the backend.
+  /// Ollama servers do not provide a display name; LM Studio does.
+  final String? displayName;
+
   /// The loaded instances of this model. Empty when it is not loaded, and
   /// always empty on backends that do not report loading.
   final List<ModelInstance> instances;
@@ -89,6 +93,7 @@ class OllamaModel {
     required this.size,
     this.digest,
     this.details,
+    this.displayName,
     this.instances = const [],
     this.maxContextLength,
   });
@@ -104,6 +109,7 @@ class OllamaModel {
     int? size,
     Patch<String?> digest = const Unchanged(),
     Patch<ModelDetails?> details = const Unchanged(),
+    Patch<String?> displayName = const Unchanged(),
     List<ModelInstance>? instances,
     Patch<int?> maxContextLength = const Unchanged(),
   }) {
@@ -114,6 +120,7 @@ class OllamaModel {
       size: size ?? this.size,
       digest: digest.resolve(this.digest),
       details: details.resolve(this.details),
+      displayName: displayName.resolve(this.displayName),
       instances: instances ?? this.instances,
       maxContextLength: maxContextLength.resolve(this.maxContextLength),
     );

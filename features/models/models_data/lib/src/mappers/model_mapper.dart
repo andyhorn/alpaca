@@ -21,6 +21,7 @@ class ModelMapper {
               parameterSize: dto.details?.parameterSize,
               quantizationLevel: dto.details?.quantizationLevel,
             ),
+      displayName: null, // Ollama does not provide display names
     );
   }
 

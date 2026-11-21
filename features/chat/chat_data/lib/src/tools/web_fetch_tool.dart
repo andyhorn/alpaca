@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:chat_domain/chat_domain.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
 /// Fetches a web page and returns its readable text content for the model.
@@ -9,12 +10,20 @@ import 'package:http/http.dart' as http;
 /// JSON responses pass through as-is; HTML is stripped down to plain text and
 /// truncated, so tool results stay readable on either side of the wire.
 class WebFetchTool implements ChatTool {
-  WebFetchTool({http.Client? client, Duration? timeout, this.proxyTemplate})
-    : _client = client ?? http.Client(),
-      _timeout = timeout ?? const Duration(seconds: 15);
+  WebFetchTool({
+    http.Client? client,
+    Duration? timeout,
+    this.proxyTemplate,
+    this.isWeb = kIsWeb,
+  }) : _client = client ?? http.Client(),
+       _timeout = timeout ?? const Duration(seconds: 15);
 
   final http.Client _client;
   final Duration _timeout;
+
+  /// Whether requests run in a browser, where a failed fetch is most likely a
+  /// CORS block. Defaults to the build target.
+  final bool isWeb;
 
   /// Optional URL template for routing fetches through a CORS proxy.
   ///
@@ -68,6 +77,18 @@ class WebFetchTool implements ChatTool {
       return (
         success: false,
         content: 'Fetching the page timed out after ${_timeout.inSeconds}s.',
+      );
+    } on http.ClientException catch (error) {
+      // The browser reports a CORS block as a bare network error, so the
+      // original message alone gives the model nothing to act on.
+      final blockedByBrowser = isWeb && (proxyTemplate ?? '').isEmpty;
+      return (
+        success: false,
+        content: blockedByBrowser
+            ? 'Fetching the page failed: $error. The browser most likely '
+                  'blocked the request (CORS). Set a web fetch proxy in '
+                  'Settings to fetch pages that do not allow it.'
+            : 'Fetching the page failed: $error',
       );
     } catch (error) {
       return (success: false, content: 'Fetching the page failed: $error');

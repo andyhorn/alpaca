@@ -54,15 +54,22 @@ void main() {
 
   for (final (name, theme) in themes) {
     group('in the $name theme', () {
-      testWidgets('draws name, details and meta in their text tokens', (
+      testWidgets('draws title, subtitle, details and meta in their text tokens', (
         tester,
       ) async {
         await pumpCard(tester, theme);
 
+        // Title should be readable format (family + parameterSize) when no display name
         expect(
-          colorOf(tester, 'llama3.2:3b'),
+          colorOf(tester, 'Llama 8B'),
           AppColors.getTextPrimaryColor(theme.brightness),
         );
+        // Subtitle should be model ID + quantization
+        expect(
+          colorOf(tester, 'llama3.2:3b · UD-Q4_K_M'),
+          AppColors.getTextSecondaryColor(theme.brightness),
+        );
+        // Details line (family · parameterSize · quantization) should still be visible
         expect(
           colorOf(tester, 'llama · 8B · Q4_K_M'),
           AppColors.getTextSecondaryColor(theme.brightness),
