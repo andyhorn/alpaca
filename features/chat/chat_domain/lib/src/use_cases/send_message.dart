@@ -42,14 +42,59 @@ class SendMessage {
   /// keeps calling tools cannot loop forever.
   static const int maxToolRounds = 20;
 
-  Stream<ChatUpdate> call(SendMessageRequest request) async* {
+  /// Streams the reply to [request].
+  ///
+  /// Cancelling the returned subscription cancels the active repository
+  /// stream at once, even while it is silent, and no further tool or round
+  /// starts. A tool already running is not interrupted; its result is dropped.
+  Stream<ChatUpdate> call(SendMessageRequest request) {
+    final turn = _Turn();
+    late final StreamController<ChatUpdate> controller;
+    controller = StreamController<ChatUpdate>(
+      onListen: () => unawaited(_drive(request, controller, turn)),
+      onPause: turn.pause,
+      onResume: turn.resume,
+      onCancel: turn.cancel,
+    );
+    return controller.stream;
+  }
+
+  Future<void> _drive(
+    SendMessageRequest request,
+    StreamController<ChatUpdate> controller,
+    _Turn turn,
+  ) async {
+    try {
+      await _runTurn(request, controller, turn);
+    } catch (error, stackTrace) {
+      if (!turn.cancelled) controller.addError(error, stackTrace);
+    } finally {
+      unawaited(controller.close());
+    }
+  }
+
+  Future<void> _runTurn(
+    SendMessageRequest request,
+    StreamController<ChatUpdate> controller,
+    _Turn turn,
+  ) async {
+    void emit(ChatUpdate update) {
+      if (!turn.cancelled) controller.add(update);
+    }
+
     final registry = ToolRegistry(request.tools);
     if (registry.specs.isEmpty) {
-      yield* repository.sendMessage(
-        message: request.message,
-        modelName: request.modelName,
-        history: request.history,
-        systemPrompt: request.systemPrompt,
+      await turn.relay(
+        repository.sendMessage(
+          message: request.message,
+          modelName: request.modelName,
+          history: request.history,
+          systemPrompt: request.systemPrompt,
+        ),
+        (update) {
+          emit(update);
+          return false;
+        },
       );
       return;
     }
@@ -62,48 +107,57 @@ class SendMessage {
       final turnContent = StringBuffer();
       final calls = <ToolCall>[];
       TokenUsage? usage;
+      var failed = false;
 
-      await for (final update in repository.sendMessage(
-        message: message,
-        modelName: request.modelName,
-        history: history,
-        tools: registry.specs,
-        systemPrompt: request.systemPrompt,
-      )) {
-        if (update.isError) {
-          yield update;
-          return;
-        }
-        if (update.isComplete) {
-          // The stream ended; whether this turn is over is decided below from
-          // the tool calls the model issued.
-          usage = update.usage;
-          if (usage != null) total = _sum(total, usage);
-          continue;
-        }
-        if (update.type == ChatUpdateType.tool && update.toolName != null) {
-          calls.add(
-            ToolCall(
-              id: update.toolCallId,
-              name: update.toolName!,
-              arguments: update.toolArguments ?? '',
-            ),
-          );
-          continue;
-        }
-        yield update;
-        if (update.content case final content? when content.isNotEmpty) {
-          turnContent.write(content);
-        }
-      }
+      await turn.relay(
+        repository.sendMessage(
+          message: message,
+          modelName: request.modelName,
+          history: history,
+          tools: registry.specs,
+          systemPrompt: request.systemPrompt,
+        ),
+        (update) {
+          if (update.isError) {
+            emit(update);
+            failed = true;
+            return true;
+          }
+          if (update.isComplete) {
+            // The stream ended; whether this turn is over is decided below
+            // from the tool calls the model issued.
+            usage = update.usage;
+            if (usage case final reported?) total = _sum(total, reported);
+            return false;
+          }
+          if (update.type == ChatUpdateType.tool && update.toolName != null) {
+            calls.add(
+              ToolCall(
+                id: update.toolCallId,
+                name: update.toolName!,
+                arguments: update.toolArguments ?? '',
+              ),
+            );
+            return false;
+          }
+          emit(update);
+          if (update.content case final content? when content.isNotEmpty) {
+            turnContent.write(content);
+          }
+          return false;
+        },
+      );
+      if (failed || turn.cancelled) return;
 
       if (calls.isEmpty) {
-        yield ChatUpdate(
-          type: ChatUpdateType.complete,
-          done: true,
-          usage: usage,
-          // A round that reported nothing must not hide the rounds that did.
-          totalUsage: round > 1 ? total : null,
+        emit(
+          ChatUpdate(
+            type: ChatUpdateType.complete,
+            done: true,
+            usage: usage,
+            // A round that reported nothing must not hide the rounds that did.
+            totalUsage: round > 1 ? total : null,
+          ),
         );
         return;
       }
@@ -113,19 +167,22 @@ class SendMessage {
       final results = <ToolResult>[];
       for (final call in calls) {
         final outcome = await _run(registry, call);
+        if (turn.cancelled) return;
         final result = ToolResult(
           toolCallId: call.id,
           content: outcome.content,
           success: outcome.success,
         );
         results.add(result);
-        yield ChatUpdate(
-          type: ChatUpdateType.tool,
-          toolCallId: call.id,
-          toolName: call.name,
-          toolArguments: call.arguments,
-          toolResult: result.content,
-          toolSuccess: result.success,
+        emit(
+          ChatUpdate(
+            type: ChatUpdateType.tool,
+            toolCallId: call.id,
+            toolName: call.name,
+            toolArguments: call.arguments,
+            toolResult: result.content,
+            toolSuccess: result.success,
+          ),
         );
       }
 
@@ -143,9 +200,12 @@ class SendMessage {
       message = '';
     }
 
-    yield ChatUpdate(
-      type: ChatUpdateType.error,
-      error: 'Stopped after $maxToolRounds tool rounds without a final answer.',
+    emit(
+      ChatUpdate(
+        type: ChatUpdateType.error,
+        error:
+            'Stopped after $maxToolRounds tool rounds without a final answer.',
+      ),
     );
   }
 
@@ -192,5 +252,56 @@ class SendMessage {
     } on FormatException {
       return null;
     }
+  }
+}
+
+class _Turn {
+  var cancelled = false;
+  var _paused = false;
+  StreamSubscription<ChatUpdate>? _active;
+  Completer<void>? _roundEnded;
+
+  Future<void> relay(
+    Stream<ChatUpdate> source,
+    bool Function(ChatUpdate update) onUpdate,
+  ) {
+    if (cancelled) return Future.value();
+    final ended = _roundEnded = Completer<void>();
+    void end() {
+      if (!ended.isCompleted) ended.complete();
+    }
+
+    final subscription = _active = source.listen(
+      (update) {
+        if (onUpdate(update)) {
+          unawaited(_active?.cancel());
+          end();
+        }
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (!ended.isCompleted) ended.completeError(error, stackTrace);
+      },
+      onDone: end,
+      cancelOnError: true,
+    );
+    if (_paused) subscription.pause();
+    return ended.future;
+  }
+
+  Future<void> cancel() {
+    cancelled = true;
+    final ended = _roundEnded;
+    if (ended != null && !ended.isCompleted) ended.complete();
+    return _active?.cancel() ?? Future.value();
+  }
+
+  void pause() {
+    _paused = true;
+    _active?.pause();
+  }
+
+  void resume() {
+    _paused = false;
+    _active?.resume();
   }
 }

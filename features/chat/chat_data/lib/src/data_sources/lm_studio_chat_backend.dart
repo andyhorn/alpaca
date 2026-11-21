@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:chat_domain/chat_domain.dart' as domain;
 import 'package:lm_studio_client/lm_studio_client.dart';
 import 'package:uuid/uuid.dart';
@@ -5,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../mappers/lm_studio_message_mapper.dart';
 import '../mappers/lm_studio_model_mapper.dart';
 import 'chat_backend.dart';
+import 'forwarded_stream.dart';
 
 /// The LM Studio implementation of [ChatBackend].
 class LmStudioChatBackend implements ChatBackend {
@@ -28,7 +31,7 @@ class LmStudioChatBackend implements ChatBackend {
     List<domain.Message> history = const [],
     List<domain.ToolSpec> tools = const [],
     String? systemPrompt,
-  }) async* {
+  }) {
     final mapper = LmStudioMessageMapper();
     final messages = [
       if (systemPrompt case final prompt? when prompt.trim().isNotEmpty)
@@ -38,40 +41,58 @@ class LmStudioChatBackend implements ChatBackend {
     ];
 
     domain.TokenUsage? usage;
-    await for (final event in _client.chat(
-      model: modelName,
-      messages: messages,
-      tools: mapper.toApiTools(tools),
-    )) {
-      for (final call in event.toolCalls) {
-        yield domain.ChatUpdate(
+    return forwardedStream<LmStudioChatEvent, domain.ChatUpdate>(
+      source: () => _client.chat(
+        model: modelName,
+        messages: messages,
+        tools: mapper.toApiTools(tools),
+      ),
+      onEvent: (event, sink) {
+        usage = _onEvent(event, sink) ?? usage;
+        return false;
+      },
+      onDone: (sink) => sink.add(
+        domain.ChatUpdate(type: .complete, done: true, usage: usage),
+      ),
+    );
+  }
+
+  domain.TokenUsage? _onEvent(
+    LmStudioChatEvent event,
+    EventSink<domain.ChatUpdate> sink,
+  ) {
+    for (final call in event.toolCalls) {
+      sink.add(
+        domain.ChatUpdate(
           type: .tool,
           toolCallId: call.id ?? const Uuid().v4(),
           toolName: call.function.name,
           toolArguments: call.function.arguments,
-        );
-      }
-      final content = event.content;
-      final thinking = event.reasoning;
-      if ((content != null && content.isNotEmpty) ||
-          (thinking != null && thinking.isNotEmpty)) {
-        yield domain.ChatUpdate(
+        ),
+      );
+    }
+    final content = event.content;
+    final thinking = event.reasoning;
+    if ((content != null && content.isNotEmpty) ||
+        (thinking != null && thinking.isNotEmpty)) {
+      sink.add(
+        domain.ChatUpdate(
           type: .response,
           content: content,
           thinking: thinking,
           servedBy: _servedBy(event.model),
-        );
-      }
-      if (event.usage case final reported?
-          when reported.promptTokens != null ||
-              reported.completionTokens != null) {
-        usage = domain.TokenUsage(
-          promptTokens: reported.promptTokens,
-          completionTokens: reported.completionTokens,
-        );
-      }
+        ),
+      );
     }
-    yield domain.ChatUpdate(type: .complete, done: true, usage: usage);
+    final reported = event.usage;
+    if (reported != null &&
+        (reported.promptTokens != null || reported.completionTokens != null)) {
+      return domain.TokenUsage(
+        promptTokens: reported.promptTokens,
+        completionTokens: reported.completionTokens,
+      );
+    }
+    return null;
   }
 
   @override
