@@ -23,6 +23,7 @@ class LmStudioModelMapper {
       ),
       instances: instances,
       maxContextLength: dto.maxContextLength,
+      displayName: dto.displayName,
     );
   }
 
