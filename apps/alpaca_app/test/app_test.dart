@@ -379,7 +379,8 @@ void main() {
     await tester.tap(find.text('Models'));
     await tester.pumpAndSettle();
 
-    expect(find.text('llama3'), findsOneWidget);
+    // The model card shows the name as title and the model id as subtitle.
+    expect(find.text('llama3'), findsNWidgets(2));
     expect(find.byKey(const Key('pull-name-field')), findsOneWidget);
   });
 
