@@ -32,7 +32,7 @@ void main() {
 
     expect(find.byKey(const Key('pull-name-field')), findsNothing);
     expect(find.byTooltip('Delete model'), findsNothing);
-    expect(find.text('llama3'), findsOneWidget);
+    expect(find.text('Llama 8B'), findsOneWidget);
   });
 
   testWidgets('shows the pull bar and delete when supported', (tester) async {

@@ -50,6 +50,7 @@ OllamaModel _$OllamaModelFromJson(Map<String, dynamic> json) => OllamaModel(
   details: json['details'] == null
       ? null
       : ModelDetails.fromJson(json['details'] as Map<String, dynamic>),
+  displayName: json['displayName'] as String?,
   instances:
       (json['instances'] as List<dynamic>?)
           ?.map((e) => ModelInstance.fromJson(e as Map<String, dynamic>))
@@ -66,6 +67,7 @@ Map<String, dynamic> _$OllamaModelToJson(OllamaModel instance) =>
       'size': instance.size,
       'digest': instance.digest,
       'details': instance.details?.toJson(),
+      'displayName': instance.displayName,
       'instances': instance.instances.map((e) => e.toJson()).toList(),
       'maxContextLength': instance.maxContextLength,
     };
