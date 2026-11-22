@@ -39,7 +39,6 @@ workspace:
   - features/servers/servers_presentation
   - shared/hugging_face_client
   - shared/lm_studio_client
-  - shared/ollama_client
   - shared/ui_kit
   - shared/utils
 

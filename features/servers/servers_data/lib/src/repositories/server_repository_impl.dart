@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:lm_studio_client/lm_studio_client.dart';
-import 'package:ollama_client/ollama_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:servers_domain/servers_domain.dart';
 import 'package:utils/utils.dart';
@@ -10,23 +9,22 @@ import 'package:uuid/uuid.dart';
 import 'package:servers_data/servers_data.dart';
 
 /// The [SharedPreferences] key for the saved server profiles (JSON array).
-const String serverListKey = 'ollama_servers';
+const String serverListKey = 'servers';
 
 /// The [SharedPreferences] key for the active profile's id.
-const String activeServerIdKey = 'ollama_active_server_id';
+const String activeServerIdKey = 'active_server_id';
 
 /// The [SharedPreferences] key holding the pre-profiles server URL.
 ///
 /// Read-only after the profiles migration: seeding copies it once and never
 /// writes it back, so it stays as evidence of the legacy value.
-const String legacyServerUrlKey = 'ollama_server_url';
+const String legacyServerUrlKey = 'lm_studio_server_url';
 
 /// The default Ollama server URL, used when no legacy value is available.
-final String defaultServerUrl = BackendType.ollama.defaultUrl;
+final String defaultServerUrl = BackendType.lmStudio.defaultUrl;
 
 /// A factory for the transient [OllamaClient] used by
 /// [ServerRepositoryImpl.testConnection] and [ServerRepositoryImpl.listModelNames].
-typedef OllamaClientFactory = OllamaClient Function(Uri baseUrl);
 
 /// A factory for the transient [LmStudioClient] used by
 /// [ServerRepositoryImpl.testConnection] and [ServerRepositoryImpl.listModelNames].
@@ -48,7 +46,6 @@ typedef LmStudioClientFactory = LmStudioClient Function(
 class ServerRepositoryImpl implements ServerRepository {
   ServerRepositoryImpl(
     this._prefs, {
-    OllamaClientFactory? clientFactory,
     LmStudioClientFactory? lmStudioClientFactory,
     this.unreachableHint,
     String Function()? idGenerator,
@@ -61,12 +58,6 @@ class ServerRepositoryImpl implements ServerRepository {
 
   /// How long a connection test waits for the server to answer.
   static const Duration connectionTestTimeout = Duration(seconds: 5);
-
-  /// The default transient client: short timeout so an unreachable host
-  /// fails fast (S4).
-  static OllamaClient _defaultClientFactory(Uri baseUrl) {
-    return OllamaClient(baseUrl, requestTimeout: connectionTestTimeout);
-  }
 
   /// The default transient LM Studio client, with the same short timeout.
   static LmStudioClient _defaultLmStudioClientFactory(
@@ -99,7 +90,7 @@ class ServerRepositoryImpl implements ServerRepository {
   Future<ServerProfile> addServer({
     required String name,
     required String url,
-    BackendType backendType = .ollama,
+    BackendType backendType = .lmStudio,
   }) async {
     final profiles = await _profiles();
     final profile = ServerProfile(
@@ -178,19 +169,14 @@ class ServerRepositoryImpl implements ServerRepository {
       (server) => server.id == serverId,
     );
     final baseUrl = Uri.parse(profile.url);
-    switch (profile.backendType) {
-      case .ollama:
-        final models = await _clientFactory(baseUrl).listModels();
-        return [for (final model in models) model.name];
-      case .lmStudio:
-        final client = _lmStudioClient(baseUrl);
-        try {
-          final models = await client.listModels();
-          return [for (final model in models) model.key];
-        } finally {
-          client.close();
-        }
-    }
+      // LM Studio backend only
+      final client = _lmStudioClient(baseUrl);
+      try {
+        final models = await client.listModels();
+        return [for (final model in models) model.key];
+      } finally {
+        client.close();
+      }
   }
 
   @override
@@ -201,24 +187,15 @@ class ServerRepositoryImpl implements ServerRepository {
     final baseUrl = Uri.parse(url);
     final stopwatch = Stopwatch()..start();
     try {
-      switch (backendType) {
-        case .ollama:
-          final version = await _clientFactory(baseUrl).getVersion();
-          stopwatch.stop();
-          return ConnectionTest.success(
-            version: version.version,
-            latency: stopwatch.elapsed,
-          );
-        case .lmStudio:
-          final client = _lmStudioClient(baseUrl);
-          try {
-            await client.listModels();
-          } finally {
-            client.close();
-          }
-          stopwatch.stop();
-          return ConnectionTest.success(latency: stopwatch.elapsed);
-      }
+      // LM Studio backend only – check connectivity by listing models
+        final client = _lmStudioClient(baseUrl);
+        try {
+          await client.listModels();
+        } finally {
+          client.close();
+        }
+        stopwatch.stop();
+        return ConnectionTest.success(latency: stopwatch.elapsed);
     } on BackendException catch (error) {
       // The clients already phrase transport, timeout, and API failures in
       // user-readable terms (S9).
@@ -246,14 +223,11 @@ class ServerRepositoryImpl implements ServerRepository {
   Future<ConnectionTest> testServerReachability(String host) async {
     final stopwatch = Stopwatch()..start();
     try {
-      final client = _clientFactory(Uri.parse('http://$host:11434'));
-      final version = await client.getVersion();
+      final client = _lmStudioClient(Uri.parse('http://$host:1234'));
+      await client.listModels(); // connectivity check
       stopwatch.stop();
-      return ConnectionTest.success(
-        version: version.version,
-        latency: stopwatch.elapsed,
-      );
-    } on OllamaException catch (error) {
+      return ConnectionTest.success(latency: stopwatch.elapsed);
+    } on BackendException catch (error) {
       return ConnectionTest.failure(error.message);
     }
   }

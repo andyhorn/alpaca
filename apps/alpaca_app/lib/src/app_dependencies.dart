@@ -6,7 +6,6 @@ import 'package:hugging_face_client/hugging_face_client.dart';
 import 'package:lm_studio_client/lm_studio_client.dart';
 import 'package:models_data/models_data.dart';
 import 'package:models_domain/models_domain.dart';
-import 'package:ollama_client/ollama_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:servers_data/servers_data.dart';
 import 'package:servers_domain/servers_domain.dart';
@@ -61,8 +60,7 @@ class AppDependencies {
       ChatBackend chatBackend,
       ModelRepository modelRepository,
     ) = switch (active.backendType) {
-      .ollama => _ollamaBackend(baseUrl, httpClient),
-      .lmStudio => _lmStudioBackend(baseUrl, unreachableHint, httpClient),
+            .lmStudio => _lmStudioBackend(baseUrl, unreachableHint, httpClient),
     };
     return AppDependencies(
       serverRepository: serverRepository,

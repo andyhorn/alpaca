@@ -1,10 +1,5 @@
 /// The kind of server a profile connects to.
 enum BackendType {
-  ollama(
-    label: 'Ollama',
-    defaultUrl: 'http://localhost:11434',
-    usesAuthToken: false,
-  ),
   lmStudio(
     label: 'LM Studio',
     defaultUrl: 'http://localhost:1234',

@@ -29,8 +29,6 @@ dependencies:
     path: ../../features/servers/servers_domain
   servers_data:
     path: ../../features/servers/servers_data
-  ollama_client:
-    path: ../../shared/ollama_client
   lm_studio_client:
     path: ../../shared/lm_studio_client
   hugging_face_client:
