@@ -568,11 +568,11 @@ void main() {
       );
     });
 
-    test('guidance is neutral LM Studio copy', () {
+    test('guidance mentions server and is not generic', () {
       final error = LmStudioNetworkException('x');
 
-      expect(error.guidance, contains('LM Studio'));
-      expect(error.guidance, isNot(contains('LM Studio')));
+      expect(error.guidance, contains('server'));
+      expect(error.guidance, isNot(contains('Ollama')));
       expect(error, isA<BackendNetworkException>());
     });
 
