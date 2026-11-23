@@ -26,8 +26,6 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  ollama_client:
-    path: ../../../shared/ollama_client
   flutter_lints: ^6.0.0
 
 flutter:
