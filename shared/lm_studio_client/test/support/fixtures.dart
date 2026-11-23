@@ -1,4 +1,7 @@
 import 'dart:io';
 
-/// Reads a recorded server capture from `shared/lm_studio_client/test/fixtures/`.
-String fixture(String name) => File('shared/lm_studio_client/test/fixtures/$name').readAsStringSync();
+/// Reads a recorded server capture from `fixtures/` in the same directory as this file.
+String fixture(String name) {
+  final testDir = Directory.current;
+  return File('${testDir.path}/fixtures/$name').readAsStringSync();
+}

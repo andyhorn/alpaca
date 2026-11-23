@@ -7,7 +7,10 @@ import 'package:http/testing.dart';
 import 'package:utils/utils.dart';
 
 /// Captured from huggingface.co on 2026-11-15.
-String fixture(String name) => File('shared/hugging_face_client/test/fixtures/$name').readAsStringSync();
+String fixture(String name) {
+  final testDir = Directory.current;
+  return File('${testDir.path}/fixtures/$name').readAsStringSync();
+}
 
 void main() {
   group('searchModels', () {
