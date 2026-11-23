@@ -197,3 +197,11 @@ dart run build_runner build
 ```
 
 Generated files end in `.g.dart` and should never be manually edited.
+
+## Agent skills
+
+### Issue tracker
+GitHub issues are tracked in the GitHub repository. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+Single-context layout with GLOSSARY.md at repo root and ADRs in docs/adr/. See `docs/agents/domain.md`.
