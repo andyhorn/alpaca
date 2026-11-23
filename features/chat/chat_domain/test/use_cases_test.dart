@@ -2,7 +2,7 @@ import 'package:chat_domain/chat_domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeChatRepository implements ChatRepository {
-  final List<OllamaModel> modelsToReturn = [];
+  final List<Model> modelsToReturn = [];
   final List<ChatSession> sessionsToReturn = [];
   ChatSession? sessionToReturn;
   final List<ChatUpdate> updatesToYield = [];
@@ -15,7 +15,7 @@ class _FakeChatRepository implements ChatRepository {
   final List<_SendMessageCall> sendMessageCalls = [];
 
   @override
-  Future<List<OllamaModel>> listModels() async => modelsToReturn;
+  Future<List<Model>> listModels() async => modelsToReturn;
 
   @override
   Stream<ChatUpdate> sendMessage({
@@ -100,9 +100,9 @@ void main() {
 
   group('ListModels', () {
     test('returns models from repository', () async {
-      final model = OllamaModel(
+      final model = Model(
         name: 'llama3',
-        model: 'llama3:latest',
+        key: 'llama3:latest',
         modifiedAt: DateTime.now(),
         size: 100,
         digest: 'd',
@@ -120,7 +120,7 @@ void main() {
     test('returns sessions from repository', () async {
       final session = ChatSession(
         id: 's1',
-        model: 'llama3',
+        key: 'llama3',
         title: 'Chat',
         messages: [],
         createdAt: DateTime.now(),
@@ -138,7 +138,7 @@ void main() {
     test('returns the session from the repository', () async {
       final session = ChatSession(
         id: 's1',
-        model: 'llama3',
+        key: 'llama3',
         title: 'Chat',
         messages: [],
         createdAt: DateTime.now(),
@@ -164,7 +164,7 @@ void main() {
     test('forwards session to repository', () async {
       final session = ChatSession(
         id: 's1',
-        model: 'llama3',
+        key: 'llama3',
         title: 'Chat',
         messages: [],
         createdAt: DateTime.now(),

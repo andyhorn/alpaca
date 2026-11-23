@@ -572,7 +572,7 @@ void main() {
       final error = LmStudioNetworkException('x');
 
       expect(error.guidance, contains('LM Studio'));
-      expect(error.guidance, isNot(contains('Ollama')));
+      expect(error.guidance, isNot(contains('LM Studio')));
       expect(error, isA<BackendNetworkException>());
     });
 

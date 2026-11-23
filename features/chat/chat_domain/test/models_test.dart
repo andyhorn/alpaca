@@ -306,7 +306,7 @@ void main() {
     test('creates a session with default values', () {
       final session = ChatSession(
         id: 'session_1',
-        model: 'llama3',
+        key: 'llama3',
         title: 'Test Chat',
         messages: [],
         createdAt: DateTime.now(),
@@ -323,7 +323,7 @@ void main() {
     test('addMessage adds a message to the session', () {
       final session = ChatSession(
         id: 'session_1',
-        model: 'llama3',
+        key: 'llama3',
         title: 'Test Chat',
         messages: [],
         createdAt: DateTime.now(),
@@ -341,7 +341,7 @@ void main() {
     test('archive changes status to archived', () {
       final session = ChatSession(
         id: 'session_1',
-        model: 'llama3',
+        key: 'llama3',
         title: 'Test Chat',
         messages: [],
         createdAt: DateTime.now(),
@@ -355,7 +355,7 @@ void main() {
     test('summary returns first message content or default', () {
       final empty = ChatSession(
         id: 's1',
-        model: 'm',
+        key: 'm',
         title: 'T',
         messages: [],
         createdAt: DateTime.now(),
@@ -372,7 +372,7 @@ void main() {
     test('copyWith can set updatedAt to null', () {
       final session = ChatSession(
         id: 's1',
-        model: 'm',
+        key: 'm',
         title: 'T',
         messages: [],
         createdAt: DateTime.now(),
@@ -387,7 +387,7 @@ void main() {
     test('copyWith can set serverUrl via patch', () {
       final session = ChatSession(
         id: 's1',
-        model: 'm',
+        key: 'm',
         title: 'T',
         messages: [],
         createdAt: DateTime.now(),
@@ -403,7 +403,7 @@ void main() {
     test('copyWith can clear serverUrl via patch', () {
       final session = ChatSession(
         id: 's1',
-        model: 'm',
+        key: 'm',
         title: 'T',
         messages: [],
         createdAt: DateTime.now(),
@@ -419,7 +419,7 @@ void main() {
       final createdAt = DateTime.utc(2026, 2, 3);
       final session = ChatSession(
         id: 's1',
-        model: 'llama3',
+        key: 'llama3',
         title: 'Title',
         messages: [
           Message(
@@ -445,7 +445,7 @@ void main() {
     test('serializes serverUrl to and from JSON', () {
       final session = ChatSession(
         id: 's1',
-        model: 'llama3',
+        key: 'llama3',
         title: 'Title',
         messages: [],
         createdAt: DateTime.now(),
@@ -460,7 +460,7 @@ void main() {
     test('restores a session without serverUrl as null', () {
       final session = ChatSession(
         id: 's1',
-        model: 'llama3',
+        key: 'llama3',
         title: 'Title',
         messages: [],
         createdAt: DateTime.now(),
@@ -472,19 +472,19 @@ void main() {
     });
   });
 
-  group('OllamaModel', () {
+  group('Model', () {
     test('serializes to and from JSON with details', () {
       final modifiedAt = DateTime.utc(2026, 3, 4);
-      final model = OllamaModel(
+      final model = Model(
         name: 'llama3',
-        model: 'llama3:latest',
+        key: 'llama3:latest',
         modifiedAt: modifiedAt,
         size: 1234,
         digest: 'abc',
         details: const ModelDetails(family: 'llama', parameterSize: '8B'),
       );
 
-      final restored = OllamaModel.fromJson(model.toJson());
+      final restored = Model.fromJson(model.toJson());
 
       expect(restored.name, equals(model.name));
       expect(restored.details?.family, equals('llama'));
@@ -492,24 +492,24 @@ void main() {
     });
 
     test('serializes without details', () {
-      final model = OllamaModel(
+      final model = Model(
         name: 'mistral',
-        model: 'mistral:latest',
+        key: 'mistral:latest',
         modifiedAt: DateTime.utc(2026, 3, 5),
         size: 5678,
         digest: 'def',
       );
 
-      final restored = OllamaModel.fromJson(model.toJson());
+      final restored = Model.fromJson(model.toJson());
 
       expect(restored.details, isNull);
       expect(restored.size, equals(5678));
     });
 
     test('copyWith leaves modifiedAt and digest unchanged by default', () {
-      final model = OllamaModel(
+      final model = Model(
         name: 'llama3',
-        model: 'llama3:latest',
+        key: 'llama3:latest',
         modifiedAt: DateTime.utc(2026, 3, 4),
         size: 1234,
         digest: 'abc',
@@ -522,9 +522,9 @@ void main() {
     });
 
     test('copyWith can replace and clear modifiedAt and digest', () {
-      final model = OllamaModel(
+      final model = Model(
         name: 'llama3',
-        model: 'llama3:latest',
+        key: 'llama3:latest',
         modifiedAt: DateTime.utc(2026, 3, 4),
         size: 1234,
         digest: 'abc',
@@ -547,18 +547,18 @@ void main() {
     });
 
     test('round-trips a model with no date or digest', () {
-      const model = OllamaModel(name: 'qwen', model: 'qwen', size: 1234);
+      const model = Model(name: 'qwen', key: 'qwen', size: 1234);
 
-      final restored = OllamaModel.fromJson(model.toJson());
+      final restored = Model.fromJson(model.toJson());
 
       expect(restored.modifiedAt, isNull);
       expect(restored.digest, isNull);
     });
 
     test('copyWith updates non-nullable fields', () {
-      final model = OllamaModel(
+      final model = Model(
         name: 'llama3',
-        model: 'llama3:latest',
+        key: 'llama3:latest',
         modifiedAt: DateTime.utc(2026, 3, 4),
         size: 1234,
         digest: 'abc',
@@ -568,15 +568,15 @@ void main() {
 
       expect(updated.name, equals('llama3:8b'));
       expect(updated.size, equals(9999));
-      expect(updated.model, equals(model.model));
+      expect(updated.key, equals(model.key));
       expect(updated.modifiedAt, equals(model.modifiedAt));
       expect(updated.digest, equals(model.digest));
     });
 
     test('copyWith can clear details via patch', () {
-      final model = OllamaModel(
+      final model = Model(
         name: 'llama3',
-        model: 'llama3:latest',
+        key: 'llama3:latest',
         modifiedAt: DateTime.utc(2026, 3, 4),
         size: 1234,
         digest: 'abc',

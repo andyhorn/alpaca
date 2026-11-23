@@ -21,7 +21,7 @@ class _ScriptedRepository implements ChatRepository {
   }
 
   @override
-  Future<List<OllamaModel>> listModels() async => [];
+  Future<List<Model>> listModels() async => [];
 
   @override
   Future<List<ChatSession>> getChatHistory() async => [];
