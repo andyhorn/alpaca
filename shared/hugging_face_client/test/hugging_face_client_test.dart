@@ -8,8 +8,10 @@ import 'package:utils/utils.dart';
 
 /// Captured from huggingface.co on 2026-11-15.
 String fixture(String name) {
+  // When running via very_good test --recursive, Directory.current is the
+  // package root. Fixtures are in test/fixtures/.
   final testDir = Directory.current;
-  return File('${testDir.path}/fixtures/$name').readAsStringSync();
+  return File('${testDir.path}/test/fixtures/$name').readAsStringSync();
 }
 
 void main() {
