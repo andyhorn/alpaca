@@ -27,9 +27,9 @@ Map<String, dynamic> _$ModelDetailsToJson(ModelDetails instance) =>
       'quantizationLevel': instance.quantizationLevel,
     };
 
-OllamaModel _$OllamaModelFromJson(Map<String, dynamic> json) => OllamaModel(
+Model _$ModelFromJson(Map<String, dynamic> json) => Model(
   name: json['name'] as String,
-  model: json['model'] as String,
+  key: json['key'] as String,
   modifiedAt: json['modifiedAt'] == null
       ? null
       : DateTime.parse(json['modifiedAt'] as String),
@@ -40,10 +40,10 @@ OllamaModel _$OllamaModelFromJson(Map<String, dynamic> json) => OllamaModel(
       : ModelDetails.fromJson(json['details'] as Map<String, dynamic>),
 );
 
-Map<String, dynamic> _$OllamaModelToJson(OllamaModel instance) =>
+Map<String, dynamic> _$ModelToJson(Model instance) =>
     <String, dynamic>{
       'name': instance.name,
-      'model': instance.model,
+      'key': instance.key,
       'modifiedAt': instance.modifiedAt?.toIso8601String(),
       'size': instance.size,
       'digest': instance.digest,

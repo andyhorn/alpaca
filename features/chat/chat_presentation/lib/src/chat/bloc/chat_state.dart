@@ -32,7 +32,7 @@ class ChatState {
   });
 
   /// Models available on the connected server.
-  final List<OllamaModel> models;
+  final List<Model> models;
 
   /// The model used for the next message, when one is available.
   final String? selectedModel;
@@ -90,7 +90,7 @@ class ChatState {
 
   ChatState copyWith({
     ChatConversationStatus? status,
-    List<OllamaModel>? models,
+    List<Model>? models,
     Patch<String?> selectedModel = const Unchanged(),
     List<Message>? messages,
     String? title,

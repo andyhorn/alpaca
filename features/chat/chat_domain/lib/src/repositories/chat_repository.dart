@@ -60,7 +60,7 @@ class ChatUpdate {
 }
 
 abstract interface class ChatRepository {
-  Future<List<domain.OllamaModel>> listModels();
+  Future<List<domain.Model>> listModels();
 
   /// Sends [message] to [modelName] and streams the assistant response.
   ///

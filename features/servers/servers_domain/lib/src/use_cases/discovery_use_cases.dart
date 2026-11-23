@@ -4,7 +4,7 @@ import '../models/server_profile.dart';
 import '../models/connection_test.dart';
 import '../repositories/server_repository.dart';
 
-/// Triggers a network scan for Ollama servers
+/// Triggers a network scan for LM Studio servers
 class DiscoverServers {
   final ServerRepository repository;
   
@@ -28,12 +28,12 @@ class AddDiscoveredServer {
     
     return repository.addServer(
       name: finalName,
-      url: 'http://${server.host}:11434', // Default Ollama port
+      url: 'http://${server.host}:1234', // Default LM Studio port
     );
   }
 }
 
-/// Tests if a host responds to Ollama's version endpoint
+/// Tests if a host responds to LM Studio's model list endpoint
 class TestServerReachability {
   final ServerRepository repository;
   

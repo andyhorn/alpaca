@@ -108,7 +108,7 @@ class ServerDiscoveryView extends StatelessWidget {
 }
 
 /// Card for displaying a discovered server: its address and version, with an
-/// `Add` button when it is Ollama.
+/// `Add` button when it is LM Studio.
 class DiscoveredServerCard extends StatelessWidget {
   final DiscoveredServer server;
   final VoidCallback onAdd;
@@ -135,7 +135,7 @@ class DiscoveredServerCard extends StatelessWidget {
           children: [
             Expanded(child: _DiscoveredServerInfo(server: server)),
             const SizedBox(width: AppSpacing.md),
-            if (server.isOllama)
+            if (server.isLmStudio)
               ElevatedButton(
                 onPressed: isAdding ? null : onAdd,
                 child: isAdding
@@ -148,7 +148,7 @@ class DiscoveredServerCard extends StatelessWidget {
               )
             else
               Text(
-                'Not Ollama',
+                'Not LM Studio',
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: AppColors.getTextTertiaryColor(theme.brightness),
                 ),
@@ -175,7 +175,7 @@ class _DiscoveredServerInfo extends StatelessWidget {
     final details = [
       if (server.error != null)
         'Error: ${server.error}'
-      else if (server.isOllama) ...[
+      else if (server.isLmStudio) ...[
         'Version: ${server.version}',
         if (server.latency case final latency?)
           'Latency: ${latency.inMilliseconds}ms',

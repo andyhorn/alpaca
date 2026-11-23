@@ -62,7 +62,7 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
   String? _urlError;
   bool _testing = false;
   ConnectionTest? _lastResult;
-  BackendType _backendType = .ollama;
+  BackendType _backendType = .lmStudio;
 
   @override
   void initState() {

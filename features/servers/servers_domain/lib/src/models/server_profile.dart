@@ -22,7 +22,7 @@ class ServerProfile {
   /// Contains global and per-model system prompts that guide model behavior.
   final SystemPromptConfiguration prompts;
 
-  /// The kind of server. Profiles stored before this field read as Ollama.
+  /// The kind of server.
   final BackendType backendType;
 
   const ServerProfile({
@@ -31,7 +31,7 @@ class ServerProfile {
     required this.url,
     required this.addedAt,
     this.prompts = const SystemPromptConfiguration(),
-    this.backendType = .ollama,
+    this.backendType = .lmStudio,
   });
 
   factory ServerProfile.fromJson(Map<String, dynamic> json) =>

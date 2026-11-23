@@ -251,7 +251,7 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
     );
   }
 
-  String? _missingInstance(List<OllamaModel> models, String instanceId) {
+  String? _missingInstance(List<Model> models, String instanceId) {
     final exists = models.any(
       (model) => model.instances.any((instance) => instance.id == instanceId),
     );
@@ -267,7 +267,7 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
   Future<void> _runLoadAction({
     required String key,
     required Emitter<ModelsState> emit,
-    required String? Function(List<OllamaModel> models) skipReason,
+    required String? Function(List<Model> models) skipReason,
     required Future<Object?> Function() action,
     (String modelName, int contextLength)? requested,
   }) async {

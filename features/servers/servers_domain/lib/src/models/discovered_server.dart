@@ -2,22 +2,22 @@ import 'package:json_annotation/json_annotation.dart';
 
 part 'discovered_server.g.dart';
 
-/// A server discovered on the network that may be running Ollama
+/// A server discovered on the network
 @JsonSerializable()
 class DiscoveredServer {
   final String host;
   final String? ip; // Null if hostname resolution fails
   final DateTime discoveredAt;
-  final bool isOllama;
-  final String? version; // Ollama version if isOllama is true
-  final Duration? latency; // Response time if isOllama is true
+  final bool isLmStudio;
+  final String? version; // LM Studio version if isLmStudio is true
+  final Duration? latency; // Response time if isLmStudio is true
   final String? error; // Error message if verification failed
 
   const DiscoveredServer({
     required this.host,
     this.ip,
     required this.discoveredAt,
-    this.isOllama = false,
+    this.isLmStudio = false,
     this.version,
     this.latency,
     this.error,
@@ -31,7 +31,7 @@ class DiscoveredServer {
     String? host,
     String? ip,
     DateTime? discoveredAt,
-    bool? isOllama,
+    bool? isLmStudio,
     String? version,
     Duration? latency,
     String? error,
@@ -40,7 +40,7 @@ class DiscoveredServer {
       host: host ?? this.host,
       ip: ip ?? this.ip,
       discoveredAt: discoveredAt ?? this.discoveredAt,
-      isOllama: isOllama ?? this.isOllama,
+      isLmStudio: isLmStudio ?? this.isLmStudio,
       version: version ?? this.version,
       latency: latency ?? this.latency,
       error: error ?? this.error,
@@ -48,5 +48,5 @@ class DiscoveredServer {
   }
 
   /// Get the URL for this discovered server
-  String get url => 'http://$host:11434';
+  String get url => 'http://$host:1234';
 }

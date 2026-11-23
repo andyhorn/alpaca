@@ -19,7 +19,7 @@ ServerProfile _$ServerProfileFromJson(Map<String, dynamic> json) =>
             ),
       backendType:
           $enumDecodeNullable(_$BackendTypeEnumMap, json['backendType']) ??
-          .ollama,
+          .lmStudio,
     );
 
 Map<String, dynamic> _$ServerProfileToJson(ServerProfile instance) =>
@@ -33,6 +33,5 @@ Map<String, dynamic> _$ServerProfileToJson(ServerProfile instance) =>
     };
 
 const _$BackendTypeEnumMap = {
-  BackendType.ollama: 'ollama',
   BackendType.lmStudio: 'lmStudio',
 };

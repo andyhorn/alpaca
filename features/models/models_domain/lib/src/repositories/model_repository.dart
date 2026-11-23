@@ -6,7 +6,7 @@ abstract interface class ModelRepository {
   domain.ModelCapabilities get capabilities;
 
   /// Lists the models on the connected server.
-  Future<List<domain.OllamaModel>> listModels();
+  Future<List<domain.Model>> listModels();
 
   /// Downloads a model from the registry, emitting progress events.
   ///

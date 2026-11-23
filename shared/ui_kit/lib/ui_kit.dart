@@ -1,4 +1,4 @@
-// UI Kit for Alpaca Ollama Client
+// UI Kit for Alpaca LM Studio Client
 // 
 // This package provides a comprehensive design system including:
 // - Colors

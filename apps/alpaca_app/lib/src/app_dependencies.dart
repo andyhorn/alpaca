@@ -138,14 +138,6 @@ WebSearchTool? _webSearchTool(
   return WebSearchTool(provider);
 }
 
-(ChatBackend, ModelRepository) _ollamaBackend(
-  Uri baseUrl,
-  http.Client? httpClient,
-) {
-  final client = OllamaClient(baseUrl, client: httpClient);
-  return (OllamaChatBackend(client), ModelRepositoryImpl(client));
-}
-
 (ChatBackend, ModelRepository) _lmStudioBackend(
   Uri baseUrl,
   String? unreachableHint,

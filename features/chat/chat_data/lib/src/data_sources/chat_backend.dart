@@ -4,7 +4,7 @@ import 'package:chat_domain/chat_domain.dart' as domain;
 /// reply from one kind of server.
 abstract interface class ChatBackend {
   /// The models the server offers for chat.
-  Future<List<domain.OllamaModel>> listModels();
+  Future<List<domain.Model>> listModels();
 
   /// Sends [message] to [modelName] and streams the assistant response, with
   /// the semantics of [domain.ChatRepository.sendMessage].

@@ -21,7 +21,7 @@ class ModelCard extends StatelessWidget {
     this.busyKeys = const {},
   });
 
-  final OllamaModel model;
+  final Model model;
 
   /// Called to delete the model; null hides the action.
   final VoidCallback? onDelete;

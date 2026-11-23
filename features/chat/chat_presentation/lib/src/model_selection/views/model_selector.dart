@@ -16,7 +16,7 @@ class ModelSelector extends StatelessWidget {
     this.enabled = true,
   });
 
-  final List<OllamaModel> models;
+  final List<Model> models;
   final String? selectedModel;
   final ValueChanged<String> onSelected;
   final bool enabled;
@@ -57,7 +57,7 @@ class ModelSelector extends StatelessWidget {
   }
 
   /// The human-readable detail line: "8B · Q4_K_M · 4.7 GB".
-  static String? _detailsLine(OllamaModel model) {
+  static String? _detailsLine(Model model) {
     final parts = [
       if (model.details?.parameterSize case final parameterSize?
           when parameterSize.isNotEmpty)

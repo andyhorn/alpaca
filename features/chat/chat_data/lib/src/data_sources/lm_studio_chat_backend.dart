@@ -18,7 +18,7 @@ class LmStudioChatBackend implements ChatBackend {
   static final RegExp _instanceSuffix = RegExp(r':\d+$');
 
   @override
-  Future<List<domain.OllamaModel>> listModels() async {
+  Future<List<domain.Model>> listModels() async {
     final dtos = await _client.listModels();
     final mapper = LmStudioModelMapper();
     return [for (final dto in dtos) mapper.fromApiModel(dto)];

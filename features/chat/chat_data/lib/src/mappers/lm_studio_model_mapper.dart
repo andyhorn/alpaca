@@ -5,10 +5,10 @@ import 'package:lm_studio_client/lm_studio_client.dart' as api;
 class LmStudioModelMapper {
   /// LM Studio reports neither a modification date nor a digest, so both stay
   /// null.
-  domain.OllamaModel fromApiModel(api.LmStudioModelDto model) {
-    return domain.OllamaModel(
+  domain.Model fromApiModel(api.LmStudioModelDto model) {
+    return domain.Model(
       name: model.key,
-      model: model.key,
+      key: model.key,
       size: model.sizeBytes ?? 0,
       details: domain.ModelDetails(
         format: model.format,

@@ -554,7 +554,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   /// Prefers [storedModel] when the server still reports it; otherwise
   /// falls back to the first available model.
   static String? _resolveSelection(
-    List<OllamaModel> models,
+    List<Model> models,
     String? storedModel,
   ) {
     if (models.isEmpty) return null;

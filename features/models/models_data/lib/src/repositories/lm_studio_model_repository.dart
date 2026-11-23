@@ -45,7 +45,7 @@ class LmStudioModelRepository implements ModelRepository {
   static const _mapper = LmStudioModelMapper();
 
   @override
-  Future<List<OllamaModel>> listModels() async {
+  Future<List<Model>> listModels() async {
     final dtos = await _client.listModels();
     return [for (final dto in dtos) _mapper.fromDto(dto)];
   }

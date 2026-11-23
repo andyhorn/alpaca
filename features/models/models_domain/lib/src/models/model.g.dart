@@ -39,9 +39,9 @@ Map<String, dynamic> _$ModelInstanceToJson(ModelInstance instance) =>
       'contextLength': instance.contextLength,
     };
 
-OllamaModel _$OllamaModelFromJson(Map<String, dynamic> json) => OllamaModel(
+Model _$ModelFromJson(Map<String, dynamic> json) => Model(
   name: json['name'] as String,
-  model: json['model'] as String,
+  key: json['key'] as String,
   modifiedAt: json['modifiedAt'] == null
       ? null
       : DateTime.parse(json['modifiedAt'] as String),
@@ -59,10 +59,10 @@ OllamaModel _$OllamaModelFromJson(Map<String, dynamic> json) => OllamaModel(
   maxContextLength: (json['maxContextLength'] as num?)?.toInt(),
 );
 
-Map<String, dynamic> _$OllamaModelToJson(OllamaModel instance) =>
+Map<String, dynamic> _$ModelToJson(Model instance) =>
     <String, dynamic>{
       'name': instance.name,
-      'model': instance.model,
+      'key': instance.key,
       'modifiedAt': instance.modifiedAt?.toIso8601String(),
       'size': instance.size,
       'digest': instance.digest,

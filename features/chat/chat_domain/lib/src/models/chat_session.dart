@@ -24,7 +24,7 @@ class ChatSession {
   final DateTime createdAt;
   final DateTime? updatedAt;
   final ChatStatus status;
-  /// The Ollama server this conversation belongs to; null on legacy
+  /// The LM Studio server this conversation belongs to; null on legacy
   /// sessions (treated as belonging to the current server).
   final String? serverUrl;
 

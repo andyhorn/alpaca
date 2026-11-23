@@ -29,7 +29,7 @@ class ChatRepositoryImpl implements domain.ChatRepository {
   String get _selectedModelKey => 'selected_model:$baseUrl';
 
   @override
-  Future<List<domain.OllamaModel>> listModels() => _backend.listModels();
+  Future<List<domain.Model>> listModels() => _backend.listModels();
 
   @override
   Future<int?> contextLength(String modelName) =>

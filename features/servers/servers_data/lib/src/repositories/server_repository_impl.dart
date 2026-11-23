@@ -20,11 +20,8 @@ const String activeServerIdKey = 'active_server_id';
 /// writes it back, so it stays as evidence of the legacy value.
 const String legacyServerUrlKey = 'lm_studio_server_url';
 
-/// The default Ollama server URL, used when no legacy value is available.
+/// The default LM Studio server URL, used when no legacy value is available.
 final String defaultServerUrl = BackendType.lmStudio.defaultUrl;
-
-/// A factory for the transient [OllamaClient] used by
-/// [ServerRepositoryImpl.testConnection] and [ServerRepositoryImpl.listModelNames].
 
 /// A factory for the transient [LmStudioClient] used by
 /// [ServerRepositoryImpl.testConnection] and [ServerRepositoryImpl.listModelNames].
@@ -50,8 +47,7 @@ class ServerRepositoryImpl implements ServerRepository {
     this.unreachableHint,
     String Function()? idGenerator,
     NetworkDiscoveryService? discoveryService,
-  }) : _clientFactory = clientFactory ?? _defaultClientFactory,
-       _lmStudioClientFactory =
+  }) : _lmStudioClientFactory =
            lmStudioClientFactory ?? _defaultLmStudioClientFactory,
        _idGenerator = idGenerator ?? const Uuid().v4,
        _discoveryService = discoveryService ?? NetworkDiscoveryService();
@@ -76,7 +72,6 @@ class ServerRepositoryImpl implements ServerRepository {
   final String? unreachableHint;
 
   final SharedPreferences _prefs;
-  final OllamaClientFactory _clientFactory;
   final LmStudioClientFactory _lmStudioClientFactory;
   final String Function() _idGenerator;
   final NetworkDiscoveryService _discoveryService;

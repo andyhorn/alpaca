@@ -1,7 +1,7 @@
 /// The wire description of a tool: what the model sees, without behavior.
 ///
 /// `parameters` holds the JSON schema for the tool's arguments and is sent
-/// verbatim to Ollama.
+/// verbatim to LM Studio.
 class ToolSpec {
   const ToolSpec({
     required this.name,

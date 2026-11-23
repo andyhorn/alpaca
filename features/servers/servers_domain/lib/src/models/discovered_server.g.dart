@@ -11,7 +11,7 @@ DiscoveredServer _$DiscoveredServerFromJson(Map<String, dynamic> json) =>
       host: json['host'] as String,
       ip: json['ip'] as String?,
       discoveredAt: DateTime.parse(json['discoveredAt'] as String),
-      isOllama: json['isOllama'] as bool? ?? false,
+      isLmStudio: json['isLmStudio'] as bool? ?? false,
       version: json['version'] as String?,
       latency: json['latency'] == null
           ? null
@@ -24,7 +24,7 @@ Map<String, dynamic> _$DiscoveredServerToJson(DiscoveredServer instance) =>
       'host': instance.host,
       'ip': instance.ip,
       'discoveredAt': instance.discoveredAt.toIso8601String(),
-      'isOllama': instance.isOllama,
+      'isLmStudio': instance.isLmStudio,
       'version': instance.version,
       'latency': instance.latency?.inMicroseconds,
       'error': instance.error,

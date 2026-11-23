@@ -146,7 +146,7 @@ class ModelsView extends StatelessWidget {
   Future<void> _promptLoad(
     BuildContext context,
     ModelsBloc bloc,
-    OllamaModel model,
+    Model model,
   ) async {
     final length = await ModelLoadDialog.show(
       context,
@@ -161,7 +161,7 @@ class ModelsView extends StatelessWidget {
   Future<void> _promptChange(
     BuildContext context,
     ModelsBloc bloc,
-    OllamaModel model,
+    Model model,
     ModelInstance instance,
   ) async {
     final length = await ModelLoadDialog.show(

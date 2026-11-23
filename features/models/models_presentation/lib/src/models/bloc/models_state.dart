@@ -28,7 +28,7 @@ class ModelsState {
   final String? error;
 
   /// All models on the connected server.
-  final List<OllamaModel> models;
+  final List<Model> models;
 
   /// The current search query (D6: filtered client-side).
   final String query;
@@ -52,9 +52,8 @@ class ModelsState {
 
   bool get isPulling => activePull != null;
 
-  /// Models matching [query], case-insensitively over name, family,
-  /// parameter size, and quantization (D6).
-  List<OllamaModel> get filteredModels {
+
+  List<Model> get filteredModels {
     final needle = query.trim().toLowerCase();
     if (needle.isEmpty) return models;
     return [
@@ -63,7 +62,7 @@ class ModelsState {
     ];
   }
 
-  static bool _matches(OllamaModel model, String needle) {
+  static bool _matches(Model model, String needle) {
     final details = model.details;
     return model.name.toLowerCase().contains(needle) ||
         _contains(details?.family, needle) ||
@@ -77,7 +76,7 @@ class ModelsState {
   ModelsState copyWith({
     bool? isLoading,
     Patch<String?> error = const Unchanged(),
-    List<OllamaModel>? models,
+    List<Model>? models,
     String? query,
     Patch<ActivePull?> activePull = const Unchanged(),
     Patch<String?> deletingModel = const Unchanged(),
@@ -100,7 +99,7 @@ class ModelsState {
 
 /// The pull in flight (D-2: pure state logic, no timers in the UI).
 ///
-/// Ollama multiplexes progress for every layer of a model into one stream:
+/// LM Studio multiplexes progress for every layer of a model into one stream:
 /// byte-counter events per digest, interleaved with counter-less steps
 /// (layer starts, verifying, writing) and, for sharded models, overlapping
 /// digests. Per-event deltas are therefore unreliable — a layer start wipes

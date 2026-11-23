@@ -45,38 +45,38 @@ class ModelDetails {
 }
 
 @JsonSerializable()
-class OllamaModel {
+class Model {
   final String name;
-  final String model;
+  final String key;
   final DateTime? modifiedAt;
   final int size;
   final String? digest;
   final ModelDetails? details;
 
-  const OllamaModel({
+  const Model({
     required this.name,
-    required this.model,
+    required this.key,
     this.modifiedAt,
     required this.size,
     this.digest,
     this.details,
   });
 
-  factory OllamaModel.fromJson(Map<String, dynamic> json) =>
-      _$OllamaModelFromJson(json);
-  Map<String, dynamic> toJson() => _$OllamaModelToJson(this);
+  factory Model.fromJson(Map<String, dynamic> json) =>
+      _$ModelFromJson(json);
+  Map<String, dynamic> toJson() => _$ModelToJson(this);
 
-  OllamaModel copyWith({
+  Model copyWith({
     String? name,
-    String? model,
+    String? key,
     Patch<DateTime?> modifiedAt = const Unchanged(),
     int? size,
     Patch<String?> digest = const Unchanged(),
     Patch<ModelDetails?> details = const Unchanged(),
   }) {
-    return OllamaModel(
+    return Model(
       name: name ?? this.name,
-      model: model ?? this.model,
+      key: key ?? this.key,
       modifiedAt: modifiedAt.resolve(this.modifiedAt),
       size: size ?? this.size,
       digest: digest.resolve(this.digest),
