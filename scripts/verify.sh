@@ -4,6 +4,6 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-./flutter pub get
-flutter analyze
+/Users/andy/fvm/versions/3.50.1/bin/flutter pub get
+/Users/andy/fvm/versions/3.50.1/bin/flutter analyze
 very_good test --recursive

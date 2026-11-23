@@ -43,6 +43,7 @@ dependencies:
   simple_routes: ^3.0.0
   uuid: ^4.6.0
 
+  material_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -1,5 +1,5 @@
 import 'package:chat_domain/chat_domain.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'relative_time.dart';
 

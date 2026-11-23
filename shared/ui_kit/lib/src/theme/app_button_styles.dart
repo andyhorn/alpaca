@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Button styles that the Material themes have no slot for.
 class AppButtonStyles {

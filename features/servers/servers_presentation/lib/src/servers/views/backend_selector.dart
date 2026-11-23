@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:servers_domain/servers_domain.dart';
 
 /// Picks the kind of server being added, or shows it read-only.

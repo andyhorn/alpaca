@@ -1,5 +1,5 @@
 import 'package:chat_domain/chat_domain.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:ui_kit/ui_kit.dart';
 
@@ -191,17 +191,20 @@ class _MessageText extends StatelessWidget {
     final theme = Theme.of(context);
     final bodyStyle = theme.textTheme.bodyMedium?.copyWith(color: color);
     final codeStyle = bodyStyle?.copyWith(fontFamily: AppFonts.mono);
-    final styleSheet = MarkdownStyleSheet.fromTheme(theme).copyWith(
+    
+    // Create a custom style sheet that doesn't rely on Theme.of(context)
+    final styleSheet = MarkdownStyleSheet(
       p: bodyStyle,
       listBullet: bodyStyle,
       code: codeStyle?.copyWith(
-        backgroundColor: theme.colorScheme.surfaceContainerHighest,
+        backgroundColor: AppColors.surfaceContainerHighest,
       ),
       codeblockDecoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
+        color: AppColors.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
       ),
     );
+    
     return MarkdownBody(data: content, styleSheet: styleSheet);
   }
 }

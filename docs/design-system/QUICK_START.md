@@ -27,7 +27,7 @@ Key things to note:
 ### Update `apps/alpaca_app/lib/main.dart`
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';  // Add this import
 import 'src/app.dart';
 import 'src/app_dependencies.dart';
@@ -42,7 +42,7 @@ Future<void> main() async {
 ### Update `apps/alpaca_app/lib/src/app.dart`
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ui_kit/ui_kit.dart';  // Add this import
 
@@ -145,7 +145,7 @@ Update `features/chat/chat_presentation/lib/src/chat/views/message_bubble.dart`:
 
 ```dart
 import 'package:chat_domain/chat_domain.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';  // Add this import
 
 class MessageBubble extends StatelessWidget {

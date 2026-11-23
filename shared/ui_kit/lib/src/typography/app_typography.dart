@@ -11,7 +11,7 @@
 /// ```
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Font families used in the app
 class AppFonts {

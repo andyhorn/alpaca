@@ -9,7 +9,7 @@
 /// ```
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Spacing scale based on 4px base grid
 class AppSpacing {
