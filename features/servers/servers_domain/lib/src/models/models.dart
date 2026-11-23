@@ -1,4 +1,4 @@
-export 'connection_test.dart';
+export 'connection_test_model.dart';
 export 'discovered_server.dart';
 export 'backend_type.dart';
 export 'server_profile.dart';

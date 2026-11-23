@@ -148,7 +148,7 @@ class ModelCard extends StatelessWidget {
   /// Subtitle: full model ID and quantization.
   String? get _subtitle {
     final parts = <String>[
-      model.model,
+      model.key,
     ];
 
     if (model.details?.quantizationLevel case final quant?) {

@@ -1,5 +1,5 @@
 import '../models/backend_type.dart';
-import '../models/connection_test.dart';
+import '../models/connection_test_model.dart';
 import '../repositories/server_repository.dart';
 
 class TestServerConnection {

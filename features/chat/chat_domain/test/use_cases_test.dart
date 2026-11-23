@@ -120,7 +120,7 @@ void main() {
     test('returns sessions from repository', () async {
       final session = ChatSession(
         id: 's1',
-        key: 'llama3',
+        model: 'llama3',
         title: 'Chat',
         messages: [],
         createdAt: DateTime.now(),
@@ -138,7 +138,7 @@ void main() {
     test('returns the session from the repository', () async {
       final session = ChatSession(
         id: 's1',
-        key: 'llama3',
+        model: 'llama3',
         title: 'Chat',
         messages: [],
         createdAt: DateTime.now(),
@@ -164,7 +164,7 @@ void main() {
     test('forwards session to repository', () async {
       final session = ChatSession(
         id: 's1',
-        key: 'llama3',
+        model: 'llama3',
         title: 'Chat',
         messages: [],
         createdAt: DateTime.now(),

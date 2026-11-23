@@ -306,7 +306,7 @@ void main() {
     test('creates a session with default values', () {
       final session = ChatSession(
         id: 'session_1',
-        key: 'llama3',
+        model: 'llama3',
         title: 'Test Chat',
         messages: [],
         createdAt: DateTime.now(),
@@ -323,7 +323,7 @@ void main() {
     test('addMessage adds a message to the session', () {
       final session = ChatSession(
         id: 'session_1',
-        key: 'llama3',
+        model: 'llama3',
         title: 'Test Chat',
         messages: [],
         createdAt: DateTime.now(),
@@ -341,7 +341,7 @@ void main() {
     test('archive changes status to archived', () {
       final session = ChatSession(
         id: 'session_1',
-        key: 'llama3',
+        model: 'llama3',
         title: 'Test Chat',
         messages: [],
         createdAt: DateTime.now(),
@@ -355,7 +355,7 @@ void main() {
     test('summary returns first message content or default', () {
       final empty = ChatSession(
         id: 's1',
-        key: 'm',
+        model: 'm',
         title: 'T',
         messages: [],
         createdAt: DateTime.now(),
@@ -372,7 +372,7 @@ void main() {
     test('copyWith can set updatedAt to null', () {
       final session = ChatSession(
         id: 's1',
-        key: 'm',
+        model: 'm',
         title: 'T',
         messages: [],
         createdAt: DateTime.now(),
@@ -387,7 +387,7 @@ void main() {
     test('copyWith can set serverUrl via patch', () {
       final session = ChatSession(
         id: 's1',
-        key: 'm',
+        model: 'm',
         title: 'T',
         messages: [],
         createdAt: DateTime.now(),
@@ -403,7 +403,7 @@ void main() {
     test('copyWith can clear serverUrl via patch', () {
       final session = ChatSession(
         id: 's1',
-        key: 'm',
+        model: 'm',
         title: 'T',
         messages: [],
         createdAt: DateTime.now(),
@@ -419,7 +419,7 @@ void main() {
       final createdAt = DateTime.utc(2026, 2, 3);
       final session = ChatSession(
         id: 's1',
-        key: 'llama3',
+        model: 'llama3',
         title: 'Title',
         messages: [
           Message(
@@ -445,7 +445,7 @@ void main() {
     test('serializes serverUrl to and from JSON', () {
       final session = ChatSession(
         id: 's1',
-        key: 'llama3',
+        model: 'llama3',
         title: 'Title',
         messages: [],
         createdAt: DateTime.now(),
@@ -460,7 +460,7 @@ void main() {
     test('restores a session without serverUrl as null', () {
       final session = ChatSession(
         id: 's1',
-        key: 'llama3',
+        model: 'llama3',
         title: 'Title',
         messages: [],
         createdAt: DateTime.now(),

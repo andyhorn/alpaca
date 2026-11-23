@@ -35,7 +35,7 @@ void main() {
 
   FakeServerRepository repositoryWithPrompt(String? prompt) {
     final repository = FakeServerRepository();
-    repository.servers[0] = repository.servers[0].copyWith(
+    repository.serversList[0] = repository.serversList[0].copyWith(
       prompts: SystemPromptConfiguration(globalPrompt: prompt),
     );
     return repository;

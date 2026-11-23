@@ -1,7 +1,7 @@
 import 'dart:async';
 import '../models/discovered_server.dart';
 import '../models/server_profile.dart';
-import '../models/connection_test.dart';
+import '../models/connection_test_model.dart';
 import '../repositories/server_repository.dart';
 
 /// Triggers a network scan for LM Studio servers

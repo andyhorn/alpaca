@@ -65,7 +65,7 @@ void main() {
 
       expect(models, hasLength(1));
       expect(models.single.name, 'qwen/qwen3.5-9b');
-      expect(models.single.model, 'qwen/qwen3.5-9b');
+      expect(models.single.key, 'qwen/qwen3.5-9b');
       expect(models.single.size, 5977257833);
       expect(models.single.modifiedAt, isNull);
       expect(models.single.digest, isNull);
