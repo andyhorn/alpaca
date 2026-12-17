@@ -11,24 +11,10 @@ class HomeView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Alpaca'),
-        actions: [
-          IconButton(
-            tooltip: 'Settings',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => go(context, const SettingsRoute()),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Alpaca')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
         children: [
-          _FeatureTile(
-            title: 'Chat',
-            subtitle: 'Talk to a model',
-            onTap: () => go(context, const ChatRoute()),
-          ),
           _FeatureTile(
             title: 'Models',
             subtitle: 'Browse, pull, and delete models',

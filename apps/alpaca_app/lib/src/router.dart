@@ -1,17 +1,13 @@
-import 'package:chat_presentation/chat_presentation.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:models_presentation/models_presentation.dart';
 import 'package:simple_routes/simple_routes.dart';
 import 'package:servers_presentation/servers_presentation.dart';
-import 'package:uuid/uuid.dart';
 
 import '../routes/route_names.dart';
 import 'app_dependencies.dart';
-import 'system_prompt_resolver.dart';
 import 'views/home_view.dart';
-import 'views/settings_screen.dart';
 
 /// Builds the app's [GoRouter] once, from [deps].
 ///
@@ -32,19 +28,6 @@ GoRouter buildAppRouter(
         builder: (context, state) => const HomeView(),
         routes: [
           GoRoute(
-            path: const ChatRoute().path,
-            builder: (context, state) => _ChatSessionsRoute(deps: deps),
-            routes: [
-              GoRoute(
-                path: const ChatSessionRoute().path,
-                builder: (context, state) => _ChatSessionScreenRoute(
-                  deps: deps,
-                  sessionId: ChatSessionRouteData.fromState(state).id,
-                ),
-              ),
-            ],
-          ),
-          GoRoute(
             path: const ModelsRoute().path,
             builder: (context, state) => _ModelsRoute(deps: deps),
           ),
@@ -55,61 +38,10 @@ GoRouter buildAppRouter(
               onDependenciesChanged: onDependenciesChanged,
             ),
           ),
-          GoRoute(
-            path: const SettingsRoute().path,
-            builder: (context, state) =>
-                _SettingsRoute(onDependenciesChanged: onDependenciesChanged),
-          ),
         ],
       ),
     ],
   );
-}
-
-class _ChatSessionsRoute extends StatelessWidget {
-  const _ChatSessionsRoute({required this.deps});
-
-  final ValueListenable<AppDependencies> deps;
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<AppDependencies>(
-      valueListenable: deps,
-      builder: (context, value, _) => ChatSessionsScreen(
-        key: ValueKey(value),
-        repository: value.chatRepository,
-        onOpenSession: (id) =>
-            ChatSessionRoute().go(context, data: ChatSessionRouteData(id: id)),
-      ),
-    );
-  }
-}
-
-class _ChatSessionScreenRoute extends StatelessWidget {
-  const _ChatSessionScreenRoute({required this.deps, required this.sessionId});
-
-  final ValueListenable<AppDependencies> deps;
-  final String sessionId;
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<AppDependencies>(
-      valueListenable: deps,
-      builder: (context, value, _) => ChatScreen(
-        // Without the id in the key, moving between sessions reuses the
-        // element and the bloc keeps the old session.
-        key: ValueKey((value, sessionId)),
-        repository: value.chatRepository,
-        tools: value.chatTools,
-        sessionId: sessionId,
-        resolveSystemPrompt: systemPromptResolverFor(value.serverRepository),
-        onNewChat: () => ChatSessionRoute().go(
-          context,
-          data: ChatSessionRouteData(id: const Uuid().v4()),
-        ),
-      ),
-    );
-  }
 }
 
 class _ModelsRoute extends StatelessWidget {
@@ -121,12 +53,11 @@ class _ModelsRoute extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<AppDependencies>(
       valueListenable: deps,
-      builder: (context, value, _) =>
-          ModelsScreen(
-            key: ValueKey(value),
-            repository: value.modelRepository,
-            catalogRepository: value.catalogRepository,
-          ),
+      builder: (context, value, _) => ModelsScreen(
+        key: ValueKey(value),
+        repository: value.modelRepository,
+        catalogRepository: value.catalogRepository,
+      ),
     );
   }
 }
@@ -148,24 +79,8 @@ class _ServersRoute extends StatelessWidget {
         key: ValueKey(value),
         repository: value.serverRepository,
         onActiveChanged: onDependenciesChanged,
-        onOpenPrompts: (serverId) => showSystemPromptSettingsDialog(
-          context,
-          repository: value.serverRepository,
-          serverId: serverId,
-        ),
       ),
     );
-  }
-}
-
-class _SettingsRoute extends StatelessWidget {
-  const _SettingsRoute({required this.onDependenciesChanged});
-
-  final VoidCallback onDependenciesChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return SettingsScreen(onSaved: onDependenciesChanged);
   }
 }
 

@@ -11,12 +11,6 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
-  chat_presentation:
-    path: ../../features/chat/chat_presentation
-  chat_domain:
-    path: ../../features/chat/chat_domain
-  chat_data:
-    path: ../../features/chat/chat_data
   models_presentation:
     path: ../../features/models/models_presentation
   models_domain:
@@ -43,7 +37,6 @@ dependencies:
   http: ^1.6.0
   shared_preferences: ^2.5.6
   simple_routes: ^3.0.0
-  uuid: ^4.6.0
 
 dev_dependencies:
   flutter_test:

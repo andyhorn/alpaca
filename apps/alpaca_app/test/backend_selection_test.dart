@@ -39,11 +39,10 @@ void main() {
       final recorder = _Recorder();
 
       final deps = await AppDependencies.create(httpClient: recorder.client);
-      await deps.chatRepository.listModels();
       await deps.modelRepository.listModels();
 
       expect(deps.modelRepository, isA<ModelRepositoryImpl>());
-      expect(recorder.paths, ['/api/tags', '/api/tags']);
+      expect(recorder.paths, ['/api/tags']);
       expect(deps.modelRepository.capabilities.canPull, isTrue);
     });
 
@@ -52,11 +51,10 @@ void main() {
       final recorder = _Recorder();
 
       final deps = await AppDependencies.create(httpClient: recorder.client);
-      await deps.chatRepository.listModels();
       await deps.modelRepository.listModels();
 
       expect(deps.modelRepository, isA<LmStudioModelRepository>());
-      expect(recorder.paths, ['/api/v1/models', '/api/v1/models']);
+      expect(recorder.paths, ['/api/v1/models']);
       // LM Studio 0.4 downloads models, but cannot cancel or delete them.
       expect(deps.modelRepository.capabilities.canPull, isTrue);
       expect(deps.modelRepository.capabilities.canCancelPull, isFalse);
@@ -81,87 +79,6 @@ void main() {
         identical(first.catalogRepository, second.catalogRepository),
         isTrue,
       );
-    });
-  });
-
-  group('AppDependencies.create web_search', () {
-    Future<List<String>> toolNames(Map<String, Object> prefs) async {
-      SharedPreferences.setMockInitialValues(prefs);
-      final deps = await AppDependencies.create(
-        httpClient: MockClient((_) async => http.Response('{}', 200)),
-      );
-      return [for (final tool in deps.chatTools) tool.name];
-    }
-
-    test('is absent without a provider', () async {
-      expect(
-        await toolNames({webSearchExaKeyKey: 'k'}),
-        isNot(contains('web_search')),
-      );
-    });
-
-    test('is absent when the selected provider has no key', () async {
-      expect(
-        await toolNames({
-          webSearchProviderKey: webSearchProviderExa,
-          webSearchBraveKeyKey: 'k',
-        }),
-        isNot(contains('web_search')),
-      );
-      expect(
-        await toolNames({
-          webSearchProviderKey: webSearchProviderBrave,
-          webSearchBraveKeyKey: '   ',
-        }),
-        isNot(contains('web_search')),
-      );
-    });
-
-    test('is absent for an unknown provider', () async {
-      expect(
-        await toolNames({
-          webSearchProviderKey: 'bing',
-          webSearchExaKeyKey: 'k',
-        }),
-        isNot(contains('web_search')),
-      );
-    });
-
-    test('is present with a provider and its key', () async {
-      expect(
-        await toolNames({
-          webSearchProviderKey: webSearchProviderExa,
-          webSearchExaKeyKey: 'k',
-        }),
-        contains('web_search'),
-      );
-      expect(
-        await toolNames({
-          webSearchProviderKey: webSearchProviderBrave,
-          webSearchBraveKeyKey: 'k',
-        }),
-        contains('web_search'),
-      );
-    });
-
-    test('uses the injected client with the selected provider', () async {
-      SharedPreferences.setMockInitialValues({
-        webSearchProviderKey: webSearchProviderBrave,
-        webSearchBraveKeyKey: 'k',
-      });
-      final hosts = <String>[];
-      final deps = await AppDependencies.create(
-        httpClient: MockClient((request) async {
-          hosts.add(request.url.host);
-          return http.Response('{}', 200);
-        }),
-      );
-      final tool = deps.chatTools.firstWhere((t) => t.name == 'web_search');
-
-      final result = await tool.execute({'query': 'q'});
-
-      expect(result.success, isTrue);
-      expect(hosts, ['api.search.brave.com']);
     });
   });
 }
