@@ -3,6 +3,7 @@ import 'package:servers_domain/servers_domain.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import 'connection_summary.dart';
+import 'server_token_field.dart';
 
 /// Adds or edits a server profile, with an inline connection test (S7):
 /// the Test button reports latency, or the failure, without requiring the
@@ -12,30 +13,43 @@ class ServerEditDialog extends StatefulWidget {
     super.key,
     this.profile,
     required this.onTest,
+    required this.readToken,
     required this.onSubmitted,
   });
 
   /// The profile being edited; null when adding a new one.
   final ServerProfile? profile;
 
-  /// Pings the server at [url] for the inline test.
-  final Future<ConnectionTest> Function(String url) onTest;
+  /// Pings the server at [url] for the inline test, sending [token] when it
+  /// is not empty.
+  ///
+  /// The token is null when editing and the user left the token field
+  /// alone: the caller then tests with the profile's saved token.
+  final Future<ConnectionTest> Function(String url, String? token) onTest;
+
+  /// The saved API token of the profile [id], to pre-fill the token field.
+  final Future<String?> Function(String id) readToken;
 
   /// Called with the validated name and URL when the user saves.
-  final void Function(String name, String url) onSubmitted;
+  ///
+  /// The token is null when editing and the user left the token field
+  /// alone, so the saved token stays; an empty string removes it.
+  final void Function(String name, String url, String? token) onSubmitted;
 
   /// Shows the dialog for [profile] (add when null).
   static Future<void> show(
     BuildContext context, {
     required ServerProfile? profile,
-    required Future<ConnectionTest> Function(String url) onTest,
-    required void Function(String name, String url) onSubmitted,
+    required Future<ConnectionTest> Function(String url, String? token) onTest,
+    required Future<String?> Function(String id) readToken,
+    required void Function(String name, String url, String? token) onSubmitted,
   }) {
     return showDialog<void>(
       context: context,
       builder: (_) => ServerEditDialog(
         profile: profile,
         onTest: onTest,
+        readToken: readToken,
         onSubmitted: onSubmitted,
       ),
     );
@@ -48,6 +62,8 @@ class ServerEditDialog extends StatefulWidget {
 class _ServerEditDialogState extends State<ServerEditDialog> {
   final _nameController = TextEditingController();
   final _urlController = TextEditingController();
+  final _tokenController = TextEditingController();
+  bool _tokenTouched = false;
   String? _nameError;
   String? _urlError;
   bool _testing = false;
@@ -60,13 +76,21 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
     if (profile case final profile?) {
       _nameController.text = profile.name;
       _urlController.text = profile.url;
+      _prefillToken(profile.id);
     }
+  }
+
+  Future<void> _prefillToken(String id) async {
+    final token = await widget.readToken(id);
+    if (!mounted || _tokenTouched || token == null) return;
+    _tokenController.text = token;
   }
 
   @override
   void dispose() {
     _nameController.dispose();
     _urlController.dispose();
+    _tokenController.dispose();
     super.dispose();
   }
 
@@ -97,7 +121,7 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
       _lastResult = null;
     });
     try {
-      final result = await widget.onTest(url);
+      final result = await widget.onTest(url, _submittedToken());
       if (!mounted) return;
       setState(() {
         _testing = false;
@@ -124,7 +148,12 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
     });
     if (_nameError != null || _urlError != null) return;
     Navigator.of(context).pop();
-    widget.onSubmitted(name, url);
+    widget.onSubmitted(name, url, _submittedToken());
+  }
+
+  String? _submittedToken() {
+    final editingUntouched = widget.profile != null && !_tokenTouched;
+    return editingUntouched ? null : _tokenController.text.trim();
   }
 
   @override
@@ -169,6 +198,11 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
               textInputAction: TextInputAction.done,
               autocorrect: false,
               onSubmitted: (_) => _test(),
+            ),
+            const SizedBox(height: 16),
+            ServerTokenField(
+              controller: _tokenController,
+              onChanged: () => _tokenTouched = true,
             ),
             if (_testing)
               const Padding(

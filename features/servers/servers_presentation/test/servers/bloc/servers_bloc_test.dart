@@ -18,6 +18,8 @@ void main() {
       getActiveServer: GetActiveServer(repository),
       setActiveServer: SetActiveServer(repository),
       testServerConnection: TestServerConnection(repository),
+      readServerToken: ReadServerToken(repository),
+      saveServerToken: SaveServerToken(repository),
     );
     addTearDown(bloc.close);
   });
@@ -167,6 +169,155 @@ void main() {
       expect(state.servers.last.name, 'New box');
       expect(repository.testedUrls, ['http://newbox:11434']);
       expect(state.statuses['new-3']?.test?.reachable, isTrue);
+    });
+
+    test('stores the typed token for the new profile id', () async {
+      await load();
+
+      bloc.add(
+        const ServerAddSubmitted(
+          name: 'New box',
+          url: 'http://newbox:11434',
+          token: 'secret',
+        ),
+      );
+      await bloc.stream.firstWhere(
+        (state) =>
+            !state.isSaving &&
+            state.servers.any((server) => server.id == 'new-3'),
+      );
+
+      expect(repository.tokens['new-3'], 'secret');
+      expect(repository.testedTokens.last, 'secret');
+    });
+
+    test('an empty token on add stores nothing', () async {
+      await load();
+
+      bloc.add(const ServerAddSubmitted(name: 'N', url: 'http://n:11434'));
+      await bloc.stream.firstWhere(
+        (state) =>
+            !state.isSaving &&
+            state.servers.any((server) => server.id == 'new-3'),
+      );
+
+      expect(repository.tokens, isEmpty);
+    });
+
+    test('a failed token save on edit still shows the edit', () async {
+      await load();
+      repository.saveTokenError = const TokenStorageException();
+      repository.testedUrls.clear();
+
+      bloc.add(
+        const ServerEditSubmitted(
+          id: 'lan',
+          name: 'Renamed',
+          url: 'http://10.0.0.5:11434',
+          token: 'new',
+        ),
+      );
+      await bloc.stream.firstWhere(
+        (state) => !state.isSaving && state.tokenError != null,
+      );
+
+      final lan = bloc.state.servers.firstWhere((server) => server.id == 'lan');
+      expect(lan.name, 'Renamed');
+      expect(lan.url, 'http://10.0.0.5:11434');
+      expect(bloc.state.statuses['lan']?.isChecking, isFalse);
+      expect(repository.testedUrls, ['http://10.0.0.5:11434']);
+      expect(
+        bloc.state.tokenError,
+        'Could not update the token in the Keychain.',
+      );
+    });
+
+    test('a failed token save on add still lists the server', () async {
+      await load();
+      repository.saveTokenError = const TokenStorageException();
+
+      bloc.add(
+        const ServerAddSubmitted(
+          name: 'Extra',
+          url: 'http://extra:1234',
+          token: 'secret',
+        ),
+      );
+      await bloc.stream.firstWhere(
+        (state) => !state.isSaving && state.tokenError != null,
+      );
+
+      expect(bloc.state.servers.any((server) => server.id == 'new-3'), isTrue);
+      expect(bloc.state.statuses['new-3']?.isChecking, isFalse);
+      expect(
+        bloc.state.tokenError,
+        'Could not update the token in the Keychain.',
+      );
+      expect(repository.tokens, isEmpty);
+    });
+
+    test('a null token on edit keeps the saved token', () async {
+      repository.tokens['lan'] = 'keep';
+      await load();
+
+      bloc.add(
+        const ServerEditSubmitted(
+          id: 'lan',
+          name: 'Renamed',
+          url: 'http://10.0.0.5:11434',
+        ),
+      );
+      await bloc.stream.firstWhere(
+        (state) => !state.isSaving && state.servers.length == 2,
+      );
+
+      expect(repository.tokens['lan'], 'keep');
+    });
+
+    test('an empty token on edit removes the saved token', () async {
+      repository.tokens['lan'] = 'old-token';
+      await load();
+
+      bloc.add(
+        const ServerEditSubmitted(
+          id: 'lan',
+          name: 'LAN box',
+          url: 'http://192.168.1.10:11434',
+          token: '',
+        ),
+      );
+      await bloc.stream.firstWhere(
+        (state) => !state.isSaving && state.servers.length == 2,
+      );
+
+      expect(repository.tokens.containsKey('lan'), isFalse);
+    });
+
+    test('a new token on edit replaces the saved one', () async {
+      repository.tokens['lan'] = 'old';
+      await load();
+
+      bloc.add(
+        const ServerEditSubmitted(
+          id: 'lan',
+          name: 'LAN box',
+          url: 'http://192.168.1.10:11434',
+          token: 'new',
+        ),
+      );
+      await bloc.stream.firstWhere(
+        (state) => !state.isSaving && state.servers.length == 2,
+      );
+
+      expect(repository.tokens['lan'], 'new');
+    });
+
+    test('status checks send the stored token of each profile', () async {
+      repository.tokens['lan'] = 'lan-token';
+
+      await load();
+
+      expect(repository.testedTokens, unorderedEquals([null, 'lan-token']));
     });
 
     test('updates name and url in place, re-testing the new url', () async {

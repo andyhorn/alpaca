@@ -172,6 +172,32 @@ void main() {
       expect(seen.headers.containsKey('Authorization'), isFalse);
     });
 
+    for (final status in [401, 403]) {
+      test('a $status maps to the token rejected message', () async {
+        final client = LmStudioClient(
+          baseUrl,
+          tokenProvider: () async => 'secret',
+          client: MockClient(
+            (_) async => http.Response('{"error":"nope"}', status),
+          ),
+        );
+
+        await expectLater(
+          client.listModels(),
+          throwsA(
+            isA<LmStudioAuthException>()
+                .having((e) => e.statusCode, 'statusCode', status)
+                .having(
+                  (e) => e.message,
+                  'message',
+                  'LM Studio rejected the token. Check it in Developers → '
+                      'Server Settings → Manage Tokens.',
+                ),
+          ),
+        );
+      });
+    }
+
     for (final token in <String?>[null, '']) {
       test(
         'sends no header when the provider returns ${token ?? 'null'}',

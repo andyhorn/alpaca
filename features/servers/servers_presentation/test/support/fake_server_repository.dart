@@ -51,6 +51,7 @@ class FakeServerRepository implements ServerRepository {
   Object? addError;
   Object? deleteError;
   Object? activateError;
+  Object? saveTokenError;
 
   /// When set, [testConnection] throws this error.
   Object? testError;
@@ -60,6 +61,19 @@ class FakeServerRepository implements ServerRepository {
   Completer<ConnectionTest>? heldTest;
 
   final List<String> testedUrls = [];
+
+  /// The token passed with each [testConnection] call, in order.
+  final List<String?> testedTokens = [];
+
+  /// Saved tokens by profile id.
+  final Map<String, String> tokens = {};
+
+  /// When true, [readToken] answers null, as the real repository does when
+  /// the Keychain read fails.
+  bool tokenReadsFail = false;
+
+  /// How many upcoming [readToken] calls answer null before reads succeed.
+  int failingTokenReads = 0;
   final List<String> activatedIds = [];
   final List<String> deletedIds = [];
 
@@ -98,6 +112,7 @@ class FakeServerRepository implements ServerRepository {
   Future<void> deleteServer(String id) async {
     if (deleteError case final error?) throw error;
     deletedIds.add(id);
+    tokens.remove(id);
     servers.removeWhere((server) => server.id == id);
     if (servers.isEmpty) {
       activeId = null;
@@ -127,11 +142,34 @@ class FakeServerRepository implements ServerRepository {
   }
 
   @override
-  Future<ConnectionTest> testConnection({required String url}) async {
+  Future<ConnectionTest> testConnection({
+    required String url,
+    String? token,
+  }) async {
     if (testError case final error?) throw error;
     testedUrls.add(url);
+    testedTokens.add(token);
     if (heldTest case final held?) return held.future;
     if (testResultsByURL[url] case final result?) return result;
     return defaultTestResult;
+  }
+
+  @override
+  Future<String?> readToken(String id) async {
+    if (failingTokenReads > 0) {
+      failingTokenReads--;
+      return null;
+    }
+    return tokenReadsFail ? null : tokens[id];
+  }
+
+  @override
+  Future<void> saveToken(String id, String token) async {
+    if (saveTokenError case final error?) throw error;
+    if (token.isEmpty) {
+      tokens.remove(id);
+    } else {
+      tokens[id] = token;
+    }
   }
 }

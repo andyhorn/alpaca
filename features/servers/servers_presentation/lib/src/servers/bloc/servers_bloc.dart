@@ -18,6 +18,8 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
     required this.getActiveServer,
     required this.setActiveServer,
     required this.testServerConnection,
+    required this.readServerToken,
+    required this.saveServerToken,
   }) : super(const ServersState()) {
     on<ServersLoadRequested>(_onLoadRequested);
     on<ServerTestRequested>(_onTestRequested);
@@ -34,6 +36,8 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
   final GetActiveServer getActiveServer;
   final SetActiveServer setActiveServer;
   final TestServerConnection testServerConnection;
+  final ReadServerToken readServerToken;
+  final SaveServerToken saveServerToken;
 
   Future<void> _onLoadRequested(
     ServersLoadRequested event,
@@ -79,7 +83,8 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
   ) async {
     final id = server.id;
     try {
-      final result = await testServerConnection(url: server.url);
+      final token = await readServerToken(id);
+      final result = await testServerConnection(url: server.url, token: token);
       emit(
         state.copyWith(statuses: _withStatus(id, ConnectionStatus.of(result))),
       );
@@ -131,11 +136,15 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
     return _save(emit, () async {
       final created = await addServer(name: event.name, url: event.url);
       final active = await getActiveServer();
+      final tokenError = event.token.isEmpty
+          ? null
+          : await _saveToken(created.id, event.token);
       emit(
         state.copyWith(
           servers: [...state.servers, created],
           activeId: Value(active?.id),
           statuses: _withStatus(created.id, .checking),
+          tokenError: Value(tokenError),
         ),
       );
       await _runTest(created, emit);
@@ -154,18 +163,35 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
         url: event.url,
       );
       await updateServer(updated);
+      final token = event.token;
+      final tokenError = token == null
+          ? null
+          : await _saveToken(updated.id, token);
       emit(
         state.copyWith(
           servers: [
             for (var i = 0; i < state.servers.length; i++)
               i == index ? updated : state.servers[i],
           ],
+          tokenError: Value(tokenError),
         ),
       );
       // A new URL may mean a new server: re-test so the status line is not
       // stale.
       await _runTest(updated, emit);
     });
+  }
+
+  /// Saves the token, returning the user-facing failure message instead of
+  /// throwing so the profile change that already happened is still
+  /// reflected and tested.
+  Future<String?> _saveToken(String id, String token) async {
+    try {
+      await saveServerToken(id, token);
+      return null;
+    } catch (error) {
+      return describeBackendError(error);
+    }
   }
 
   /// Runs [action] with the saving flag set, reporting a failure as the
@@ -175,7 +201,13 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
     Future<void> Function() action,
   ) async {
     if (state.isSaving) return;
-    emit(state.copyWith(isSaving: true, error: const Value(null)));
+    emit(
+      state.copyWith(
+        isSaving: true,
+        error: const Value(null),
+        tokenError: const Value(null),
+      ),
+    );
     try {
       await action();
     } catch (error) {

@@ -225,10 +225,14 @@ class LmStudioClient {
         abortTrigger: abort.future,
       )..headers.addAll(await _headers(json: body != null));
       if (body != null) request.body = body;
-      return await _client
+      final response = await _client
           .send(request)
           .then(http.Response.fromStream)
           .timeout(timeout);
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        throw LmStudioAuthException(statusCode: response.statusCode);
+      }
+      return response;
     } on TimeoutException catch (error) {
       if (!abort.isCompleted) abort.complete();
       throw _timeoutException(timeout, error);

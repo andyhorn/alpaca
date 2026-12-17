@@ -28,6 +28,7 @@ class ServersScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final testServerConnection = TestServerConnection(repository);
+    final readServerToken = ReadServerToken(repository);
     return BlocProvider(
       create: (context) => ServersBloc(
         listServers: ListServers(repository),
@@ -37,14 +38,43 @@ class ServersScreen extends StatelessWidget {
         getActiveServer: GetActiveServer(repository),
         setActiveServer: SetActiveServer(repository),
         testServerConnection: testServerConnection,
+        readServerToken: readServerToken,
+        saveServerToken: SaveServerToken(repository),
       )..add(const ServersLoadRequested()),
-      child: BlocListener<ServersBloc, ServersState>(
-        listenWhen: (previous, next) =>
-            (previous.activeId != null || !previous.isLoading) &&
-            _activeProfile(previous) != _activeProfile(next),
-        listener: (context, state) => onActiveChanged(),
-        child: ServersView(testConnection: testServerConnection.call),
+      child: MultiBlocListener(
+        listeners: [
+          BlocListener<ServersBloc, ServersState>(
+            listenWhen: (previous, next) =>
+                next.tokenError != null &&
+                previous.tokenError != next.tokenError,
+            listener: _showTokenError,
+          ),
+          BlocListener<ServersBloc, ServersState>(
+            listenWhen: (previous, next) =>
+                (previous.activeId != null || !previous.isLoading) &&
+                _activeProfile(previous) != _activeProfile(next),
+            listener: (context, state) => onActiveChanged(),
+          ),
+        ],
+        child: ServersView(
+          testConnection: testServerConnection.call,
+          readToken: readServerToken.call,
+        ),
       ),
+    );
+  }
+
+  // A failed Keychain write is easy to miss on a phone, so it stays longer
+  // than the default four seconds.
+  static const _tokenErrorDuration = Duration(seconds: 10);
+
+  /// Uses the app-level messenger: the screen may remount in the same frame
+  /// when the change also switches the active server.
+  static void _showTokenError(BuildContext context, ServersState state) {
+    final message = state.tokenError;
+    if (message == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), duration: _tokenErrorDuration),
     );
   }
 

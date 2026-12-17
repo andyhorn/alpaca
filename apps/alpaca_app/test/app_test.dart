@@ -106,9 +106,18 @@ class _FakeServerRepository implements ServerRepository {
   Future<void> setActiveServer(String id) async {}
 
   @override
-  Future<ConnectionTest> testConnection({required String url}) async {
+  Future<ConnectionTest> testConnection({
+    required String url,
+    String? token,
+  }) async {
     return ConnectionTest.success(latency: const Duration(milliseconds: 9));
   }
+
+  @override
+  Future<String?> readToken(String id) async => null;
+
+  @override
+  Future<void> saveToken(String id, String token) async {}
 }
 
 /// A server repository that starts with no profiles; an added server becomes
@@ -154,9 +163,18 @@ class _EmptyServerRepository implements ServerRepository {
   Future<void> setActiveServer(String id) async {}
 
   @override
-  Future<ConnectionTest> testConnection({required String url}) async {
+  Future<ConnectionTest> testConnection({
+    required String url,
+    String? token,
+  }) async {
     return ConnectionTest.success(latency: const Duration(milliseconds: 9));
   }
+
+  @override
+  Future<String?> readToken(String id) async => null;
+
+  @override
+  Future<void> saveToken(String id, String token) async {}
 }
 
 AppDependencies _testDependencies({

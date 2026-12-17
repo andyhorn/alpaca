@@ -8,6 +8,8 @@ import 'package:lm_studio_client/lm_studio_client.dart';
 import 'package:servers_data/servers_data.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/memory_token_store.dart';
+
 const _modelsBody = {
   'models': [
     {
@@ -50,8 +52,10 @@ Future<ServerRepositoryImpl> _create({
   var counter = 0;
   return ServerRepositoryImpl(
     prefs,
-    lmStudioClientFactory: (uri) => LmStudioClient(
+    MemoryTokenStore(),
+    lmStudioClientFactory: (uri, {tokenProvider}) => LmStudioClient(
       uri,
+      tokenProvider: tokenProvider,
       client: lmStudioHttp,
       requestTimeout: const Duration(milliseconds: 100),
     ),
@@ -80,17 +84,14 @@ void main() {
       expect(calls.requests.single.url.path, '/api/v1/models');
     });
 
-    test(
-      'sends no credentials, so a pass proves nothing about a token',
-      () async {
-        final calls = _Calls();
-        final repository = await _create(lmStudioHttp: _ok(calls));
+    test('sends no Authorization header when no token is given', () async {
+      final calls = _Calls();
+      final repository = await _create(lmStudioHttp: _ok(calls));
 
-        await repository.testConnection(url: 'http://studio:1234');
+      await repository.testConnection(url: 'http://studio:1234');
 
-        expect(calls.requests.single.headers['Authorization'], isNull);
-      },
-    );
+      expect(calls.requests.single.headers['Authorization'], isNull);
+    });
 
     test('reports a transport failure', () async {
       final repository = await _create(

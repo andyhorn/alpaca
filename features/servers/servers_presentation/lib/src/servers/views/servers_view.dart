@@ -11,11 +11,20 @@ import 'server_edit_dialog.dart';
 /// The servers screen: the profile list with per-row status and actions,
 /// plus the add/edit dialogs.
 class ServersView extends StatelessWidget {
-  const ServersView({super.key, required this.testConnection});
+  const ServersView({
+    super.key,
+    required this.testConnection,
+    required this.readToken,
+  });
 
-  /// Pings the LM Studio server at [url]; powers the edit dialog's inline
-  /// test.
-  final Future<ConnectionTest> Function({required String url}) testConnection;
+  /// Pings the LM Studio server at [url] with [token]: the typed one, or the
+  /// saved one when an edit leaves the field untouched. Powers the edit
+  /// dialog's inline test.
+  final Future<ConnectionTest> Function({required String url, String? token})
+  testConnection;
+
+  /// Reads the saved token of a profile, to pre-fill the edit dialog.
+  final Future<String?> Function(String id) readToken;
 
   @override
   Widget build(BuildContext context) {
@@ -73,16 +82,29 @@ class ServersView extends StatelessWidget {
     return ServerEditDialog.show(
       context,
       profile: server,
-      onTest: (url) => testConnection(url: url),
-      onSubmitted: (name, url) {
+      onTest: (url, token) async {
+        final resolved = token ?? await _storedToken(server);
+        return testConnection(url: url, token: resolved);
+      },
+      readToken: readToken,
+      onSubmitted: (name, url, token) {
         final bloc = context.read<ServersBloc>();
         if (server?.id case final id?) {
-          bloc.add(ServerEditSubmitted(id: id, name: name, url: url));
+          bloc.add(
+            ServerEditSubmitted(id: id, name: name, url: url, token: token),
+          );
         } else {
-          bloc.add(ServerAddSubmitted(name: name, url: url));
+          bloc.add(
+            ServerAddSubmitted(name: name, url: url, token: token ?? ''),
+          );
         }
       },
     );
+  }
+
+  Future<String?> _storedToken(ServerProfile? server) async {
+    if (server == null) return null;
+    return readToken(server.id);
   }
 
   Future<void> _confirmDelete(

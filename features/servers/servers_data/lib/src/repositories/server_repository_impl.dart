@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:lm_studio_client/lm_studio_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:servers_domain/servers_domain.dart';
 import 'package:utils/utils.dart';
 import 'package:uuid/uuid.dart';
+
+import 'token_store.dart';
 
 /// The [SharedPreferences] key for the saved server profiles (JSON array).
 ///
@@ -16,17 +19,23 @@ const String serverListKey = 'ollama_servers';
 const String activeServerIdKey = 'ollama_active_server_id';
 
 /// A factory for the transient [LmStudioClient] used by
-/// [ServerRepositoryImpl.testConnection].
-typedef LmStudioClientFactory = LmStudioClient Function(Uri baseUrl);
+/// [ServerRepositoryImpl.testConnection]. [tokenProvider] supplies the API
+/// token to send, if any.
+typedef LmStudioClientFactory = LmStudioClient Function(
+  Uri baseUrl, {
+  Future<String?> Function()? tokenProvider,
+});
 
 /// A [ServerRepository] persisted in [SharedPreferences].
 ///
 /// Profiles live under [serverListKey] as a JSON array and the active
 /// profile's id under [activeServerIdKey]. The list may be empty: nothing is
-/// seeded, and deleting the last profile leaves no active id (S6).
+/// seeded, and deleting the last profile leaves no active id (S6). API
+/// tokens never enter the profile JSON: they live in the [TokenStore].
 class ServerRepositoryImpl implements ServerRepository {
   ServerRepositoryImpl(
-    this._prefs, {
+    this._prefs,
+    this._tokens, {
     LmStudioClientFactory? lmStudioClientFactory,
     String Function()? idGenerator,
   }) : _lmStudioClientFactory =
@@ -38,11 +47,19 @@ class ServerRepositoryImpl implements ServerRepository {
 
   /// The default transient client: short timeout so an unreachable host
   /// fails fast (S4).
-  static LmStudioClient _defaultLmStudioClientFactory(Uri baseUrl) {
-    return LmStudioClient(baseUrl, requestTimeout: connectionTestTimeout);
+  static LmStudioClient _defaultLmStudioClientFactory(
+    Uri baseUrl, {
+    Future<String?> Function()? tokenProvider,
+  }) {
+    return LmStudioClient(
+      baseUrl,
+      tokenProvider: tokenProvider,
+      requestTimeout: connectionTestTimeout,
+    );
   }
 
   final SharedPreferences _prefs;
+  final TokenStore _tokens;
   final LmStudioClientFactory _lmStudioClientFactory;
   final String Function() _idGenerator;
 
@@ -91,6 +108,7 @@ class ServerRepositoryImpl implements ServerRepository {
 
     final wasActive = _prefs.getString(activeServerIdKey) == id;
     _persist(remaining);
+    await _removeTokenQuietly(id);
     if (remaining.isEmpty) {
       _prefs.remove(activeServerIdKey);
       return;
@@ -128,10 +146,16 @@ class ServerRepositoryImpl implements ServerRepository {
   }
 
   @override
-  Future<ConnectionTest> testConnection({required String url}) async {
+  Future<ConnectionTest> testConnection({
+    required String url,
+    String? token,
+  }) async {
     final baseUrl = Uri.parse(url);
     final stopwatch = Stopwatch()..start();
-    final client = _lmStudioClientFactory(baseUrl);
+    final client = _lmStudioClientFactory(
+      baseUrl,
+      tokenProvider: () async => token,
+    );
     try {
       await client.listModels();
       stopwatch.stop();
@@ -142,6 +166,35 @@ class ServerRepositoryImpl implements ServerRepository {
       return ConnectionTest.failure(error.message);
     } finally {
       client.close();
+    }
+  }
+
+  @override
+  Future<String?> readToken(String id) async {
+    try {
+      final token = await _tokens.read(id);
+      return token == null || token.isEmpty ? null : token;
+    } catch (error) {
+      debugPrint('Could not read the saved token (${error.runtimeType}).');
+      return null;
+    }
+  }
+
+  @override
+  Future<void> saveToken(String id, String token) async {
+    try {
+      await (token.isEmpty ? _tokens.delete(id) : _tokens.write(id, token));
+    } catch (error) {
+      debugPrint('Could not save the token (${error.runtimeType}).');
+      throw const TokenStorageException();
+    }
+  }
+
+  Future<void> _removeTokenQuietly(String id) async {
+    try {
+      await _tokens.delete(id);
+    } catch (error) {
+      debugPrint('Could not remove the saved token (${error.runtimeType}).');
     }
   }
 

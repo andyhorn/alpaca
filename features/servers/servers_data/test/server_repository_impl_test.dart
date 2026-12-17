@@ -9,6 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:servers_data/servers_data.dart';
 import 'package:servers_domain/servers_domain.dart';
 
+import 'support/memory_token_store.dart';
+
 /// The default test server answers `GET /api/v1/models` successfully.
 MockClient _modelsClient() {
   return MockClient(
@@ -20,14 +22,17 @@ Future<ServerRepositoryImpl> _createRepository({
   Map<String, Object> values = const {},
   http.Client? httpClient,
   Duration? testTimeout,
+  TokenStore? tokens,
 }) async {
   SharedPreferences.setMockInitialValues(values);
   final prefs = await SharedPreferences.getInstance();
   var counter = 0;
   return ServerRepositoryImpl(
     prefs,
-    lmStudioClientFactory: (uri) => LmStudioClient(
+    tokens ?? MemoryTokenStore(),
+    lmStudioClientFactory: (uri, {tokenProvider}) => LmStudioClient(
       uri,
+      tokenProvider: tokenProvider,
       client: httpClient,
       requestTimeout: testTimeout ?? ServerRepositoryImpl.connectionTestTimeout,
     ),
@@ -201,6 +206,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final repository = ServerRepositoryImpl(
         prefs,
+        MemoryTokenStore(),
         idGenerator: () => 'fresh',
       );
 
@@ -459,6 +465,146 @@ void main() {
       );
 
       expect((await repository.getActiveServer())?.id, added.id);
+    });
+  });
+
+  group('tokens', () {
+    test(
+      'saveToken stores it under the profile id, not in the profile',
+      () async {
+        final tokens = MemoryTokenStore();
+        final repository = await _createRepository(tokens: tokens);
+        final added = await repository.addServer(
+          name: 'First',
+          url: 'http://first:1234',
+        );
+
+        await repository.saveToken(added.id, 'secret');
+
+        expect(tokens.tokens, {added.id: 'secret'});
+        expect(await repository.readToken(added.id), 'secret');
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getString(serverListKey), isNot(contains('secret')));
+        expect(
+          prefs.getKeys().map(prefs.get).join(),
+          isNot(contains('secret')),
+        );
+      },
+    );
+
+    test('an empty token removes the stored one', () async {
+      final tokens = MemoryTokenStore()..tokens['a'] = 'secret';
+      final repository = await _createRepository(tokens: tokens);
+
+      await repository.saveToken('a', '');
+
+      expect(tokens.tokens, isEmpty);
+      expect(await repository.readToken('a'), isNull);
+    });
+
+    test('a failed read means no token', () async {
+      final tokens = MemoryTokenStore()
+        ..tokens['a'] = 'secret'
+        ..readError = StateError('keychain locked');
+      final repository = await _createRepository(tokens: tokens);
+
+      expect(await repository.readToken('a'), isNull);
+    });
+
+    test('a failed write is reported to the caller', () async {
+      final tokens = MemoryTokenStore()
+        ..writeError = StateError('no entitlement');
+      final repository = await _createRepository(tokens: tokens);
+
+      await expectLater(
+        repository.saveToken('a', 'secret'),
+        throwsA(isA<TokenStorageException>()),
+      );
+    });
+
+    test('a failed write or delete is reported without the token', () async {
+      final tokens = MemoryTokenStore()
+        ..writeError = StateError('no entitlement secret')
+        ..deleteError = StateError('no entitlement');
+      final repository = await _createRepository(tokens: tokens);
+
+      for (final token in ['secret', '']) {
+        try {
+          await repository.saveToken('a', token);
+          fail('expected a TokenStorageException');
+        } on TokenStorageException catch (error) {
+          expect(
+            error.toString(),
+            'Could not update the token in the Keychain.',
+          );
+          expect(error.toString(), isNot(contains('secret')));
+        }
+      }
+    });
+
+    test('deleteServer removes the token', () async {
+      final tokens = MemoryTokenStore();
+      final repository = await _createRepository(tokens: tokens);
+      final first = await repository.addServer(
+        name: 'First',
+        url: 'http://first:1234',
+      );
+      await repository.saveToken(first.id, 'secret');
+
+      await repository.deleteServer(first.id);
+
+      expect(tokens.tokens, isEmpty);
+    });
+
+    test('deleteServer continues when the token delete throws', () async {
+      final tokens = MemoryTokenStore();
+      final repository = await _createRepository(tokens: tokens);
+      final first = await repository.addServer(
+        name: 'First',
+        url: 'http://first:1234',
+      );
+      final second = await repository.addServer(
+        name: 'Second',
+        url: 'http://second:1234',
+      );
+      tokens.deleteError = StateError('keychain locked');
+
+      await repository.deleteServer(first.id);
+
+      final remaining = await repository.listServers();
+      expect(remaining.map((profile) => profile.id), [second.id]);
+      expect((await repository.getActiveServer())?.id, second.id);
+    });
+
+    test('testConnection sends the given token as a bearer', () async {
+      String? seen;
+      final repository = await _createRepository(
+        httpClient: MockClient((request) async {
+          seen = request.headers['Authorization'];
+          return http.Response(jsonEncode({'models': <Object>[]}), 200);
+        }),
+      );
+
+      await repository.testConnection(
+        url: 'http://localhost:1234',
+        token: 'secret',
+      );
+
+      expect(seen, 'Bearer secret');
+    });
+
+    test('testConnection reports a rejected token', () async {
+      final repository = await _createRepository(
+        httpClient: MockClient((_) async => http.Response('', 401)),
+      );
+
+      final result = await repository.testConnection(
+        url: 'http://localhost:1234',
+        token: 'wrong',
+      );
+
+      expect(result.reachable, isFalse);
+      expect(result.error, contains('rejected the token'));
     });
   });
 
