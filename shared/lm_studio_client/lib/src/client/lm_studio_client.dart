@@ -53,9 +53,9 @@ class LmStudioClient {
 
   /// Lists the language models on the server (`GET /api/v1/models`).
   ///
-  /// Embedding models are dropped, because the server answers an unknown
-  /// model id with whichever model is loaded. Loaded models come first,
-  /// otherwise in the order the server returned them.
+  /// Embedding models are dropped, because the app manages language models
+  /// only. Loaded models come first, otherwise in the order the server
+  /// returned them.
   Future<List<LmStudioModelDto>> listModels() async {
     final response = await _send(
       'GET',
