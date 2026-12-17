@@ -373,56 +373,9 @@ void main() {
     expect(find.text('Retry'), findsNothing);
   });
 
-  group('system prompt action', () {
-    testWidgets('is hidden when onOpenPrompts is not provided', (tester) async {
-      await pumpServers(tester);
-
-      await tester.tap(find.byTooltip('More actions').first);
-      await tester.pumpAndSettle();
-
-      expect(find.text('System prompt'), findsNothing);
-      expect(find.text('Delete server'), findsOneWidget);
-    });
-
-    testWidgets('reloads the servers after onOpenPrompts completes', (
-      tester,
-    ) async {
-      final fake = FakeServerRepository();
-      final opened = <String>[];
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ServersScreen(
-            repository: fake,
-            onActiveChanged: () {},
-            onOpenPrompts: (serverId) async {
-              opened.add(serverId);
-              fake.servers[0] = fake.servers[0].copyWith(name: 'Reloaded');
-            },
-          ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pumpAndSettle();
-      expect(find.text('Local'), findsOneWidget);
-
-      await tester.tap(find.byTooltip('More actions').first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('System prompt'));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pumpAndSettle();
-
-      expect(opened, equals(['local']));
-      expect(find.text('Reloaded'), findsOneWidget);
-      expect(find.text('Local'), findsNothing);
-    });
-  });
-
   group('ServerCard', () {
     Future<void> pumpCard(
       WidgetTester tester, {
-      VoidCallback? onPrompts,
       ThemeData? theme,
       ConnectionStatus status = ConnectionStatus.checking,
       bool isDeleting = false,
@@ -445,33 +398,11 @@ void main() {
               onTest: () {},
               onEdit: () {},
               onDelete: () {},
-              onPrompts: onPrompts,
             ),
           ),
         ),
       );
     }
-
-    testWidgets('shows no prompts action without onPrompts', (tester) async {
-      await pumpCard(tester);
-      await tester.tap(find.byTooltip('More actions'));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-
-      expect(find.text('System prompt'), findsNothing);
-    });
-
-    testWidgets('shows the prompts action and fires onPrompts', (tester) async {
-      var fired = 0;
-      await pumpCard(tester, onPrompts: () => fired++);
-
-      await tester.tap(find.byTooltip('More actions'));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      await tester.tap(find.text('System prompt'));
-
-      expect(fired, equals(1));
-    });
 
     testWidgets('colours name, url and actions per the design', (tester) async {
       for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
@@ -528,7 +459,7 @@ void main() {
 
     testWidgets('keeps 48 px targets for its inline actions', (tester) async {
       final handle = tester.ensureSemantics();
-      await pumpCard(tester, onPrompts: () {});
+      await pumpCard(tester);
 
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       handle.dispose();

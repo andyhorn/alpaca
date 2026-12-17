@@ -16,7 +16,6 @@ class ServersView extends StatelessWidget {
     super.key,
     required this.testConnection,
     required this.repository,
-    this.onOpenPrompts,
   });
 
   /// Pings the [backendType] server at [url]; powers the edit dialog's
@@ -29,11 +28,6 @@ class ServersView extends StatelessWidget {
 
   /// Repository for server operations
   final ServerRepository repository;
-
-  /// Opens the system prompt settings for a server id; null hides the
-  /// action. The profile list is reloaded after the returned future
-  /// completes.
-  final Future<void> Function(String serverId)? onOpenPrompts;
 
   @override
   Widget build(BuildContext context) {
@@ -80,9 +74,6 @@ class ServersView extends StatelessWidget {
                 onTest: (id) => bloc.add(ServerTestRequested(id)),
                 onEdit: (server) => _showEditDialog(context, server: server),
                 onDelete: (server) => _confirmDelete(context, bloc, server),
-                onPrompts: onOpenPrompts == null
-                    ? null
-                    : (id) => _openPrompts(bloc, id),
               ),
             ],
           ),
@@ -108,11 +99,6 @@ class ServersView extends StatelessWidget {
         }
       },
     );
-  }
-
-  Future<void> _openPrompts(ServersBloc bloc, String serverId) async {
-    await onOpenPrompts!(serverId);
-    if (!bloc.isClosed) bloc.add(const ServersLoadRequested());
   }
 
   Future<void> _confirmDelete(
@@ -230,7 +216,6 @@ class _ServerListSliver extends StatelessWidget {
     required this.onTest,
     required this.onEdit,
     required this.onDelete,
-    required this.onPrompts,
   });
 
   final ServersState state;
@@ -238,7 +223,6 @@ class _ServerListSliver extends StatelessWidget {
   final void Function(String id) onTest;
   final void Function(ServerProfile server) onEdit;
   final void Function(ServerProfile server) onDelete;
-  final void Function(String id)? onPrompts;
 
   @override
   Widget build(BuildContext context) {
@@ -273,7 +257,6 @@ class _ServerListSliver extends StatelessWidget {
             onTest: () => onTest(server.id),
             onEdit: () => onEdit(server),
             onDelete: () => onDelete(server),
-            onPrompts: onPrompts == null ? null : () => onPrompts!(server.id),
           );
         },
       ),

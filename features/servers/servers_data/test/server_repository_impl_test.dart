@@ -133,47 +133,28 @@ void main() {
     });
   });
 
-  group('system prompts', () {
-    test('survive rebuilding the repository from the same storage', () async {
-      final repository = await _createRepository();
-      final seed = (await repository.listServers()).single;
-      const prompts = SystemPromptConfiguration(
-        globalPrompt: 'Be brief.',
-        modelPrompts: {'llama3': 'Be formal.'},
-      );
-      await repository.updateServer(seed.copyWith(prompts: prompts));
-
-      final prefs = await SharedPreferences.getInstance();
-      SharedPreferences.setMockInitialValues({
-        for (final key in prefs.getKeys()) key: prefs.get(key)!,
-      });
-      final restarted = ServerRepositoryImpl(
-        await SharedPreferences.getInstance(),
-      );
-
-      final profiles = await restarted.listServers();
-      expect(profiles.single.prompts, equals(prompts));
-    });
-
-    test('default to empty for profiles stored without prompts', () async {
-      final legacy = jsonEncode([
+  group('stored profiles with a prompts key', () {
+    test('still load, ignoring the removed field', () async {
+      final stored = jsonEncode([
         {
           'id': 'old',
           'name': 'Old',
           'url': 'http://localhost:11434',
           'addedAt': '2026-11-01T00:00:00.000Z',
+          'prompts': {
+            'globalPrompt': 'Be brief.',
+            'modelPrompts': {'llama3': 'Be formal.'},
+          },
         },
       ]);
       final repository = await _createRepository(
-        values: {serverListKey: legacy, activeServerIdKey: 'old'},
+        values: {serverListKey: stored, activeServerIdKey: 'old'},
       );
 
       final profiles = await repository.listServers();
 
-      expect(
-        profiles.single.prompts,
-        equals(const SystemPromptConfiguration()),
-      );
+      expect(profiles.single.id, equals('old'));
+      expect(profiles.single.name, equals('Old'));
     });
   });
 

@@ -16,7 +16,6 @@ class ServersScreen extends StatelessWidget {
     super.key,
     required this.repository,
     required this.onActiveChanged,
-    this.onOpenPrompts,
   });
 
   final ServerRepository repository;
@@ -24,11 +23,6 @@ class ServersScreen extends StatelessWidget {
   /// Called after the active profile changes; the app rebuilds its
   /// dependencies.
   final VoidCallback onActiveChanged;
-
-  /// Opens the system prompt settings for a server id. When null, cards
-  /// hide the action. The servers list is reloaded once the future
-  /// completes.
-  final Future<void> Function(String serverId)? onOpenPrompts;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +45,6 @@ class ServersScreen extends StatelessWidget {
         child: ServersView(
           testConnection: testServerConnection.call,
           repository: repository,
-          onOpenPrompts: onOpenPrompts,
         ),
       ),
     );

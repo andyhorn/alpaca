@@ -1,7 +1,6 @@
 import 'package:json_annotation/json_annotation.dart';
 
 import 'backend_type.dart';
-import 'system_prompt_configuration.dart';
 
 part 'server_profile.g.dart';
 
@@ -17,11 +16,6 @@ class ServerProfile {
   final String url;
   final DateTime addedAt;
 
-  /// System prompt configuration for this server.
-  ///
-  /// Contains global and per-model system prompts that guide model behavior.
-  final SystemPromptConfiguration prompts;
-
   /// The kind of server. Profiles stored before this field read as Ollama.
   final BackendType backendType;
 
@@ -30,7 +24,6 @@ class ServerProfile {
     required this.name,
     required this.url,
     required this.addedAt,
-    this.prompts = const SystemPromptConfiguration(),
     this.backendType = .ollama,
   });
 
@@ -43,14 +36,12 @@ class ServerProfile {
     String? name,
     String? url,
     DateTime? addedAt,
-    SystemPromptConfiguration? prompts,
   }) {
     return ServerProfile(
       id: id ?? this.id,
       name: name ?? this.name,
       url: url ?? this.url,
       addedAt: addedAt ?? this.addedAt,
-      prompts: prompts ?? this.prompts,
       backendType: backendType,
     );
   }
