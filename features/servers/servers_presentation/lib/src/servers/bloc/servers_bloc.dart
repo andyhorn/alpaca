@@ -130,12 +130,11 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
   ) {
     return _save(emit, () async {
       final created = await addServer(name: event.name, url: event.url);
+      final active = await getActiveServer();
       emit(
         state.copyWith(
           servers: [...state.servers, created],
-          activeId: state.activeId == null
-              ? Value(created.id)
-              : const Unchanged(),
+          activeId: Value(active?.id),
           statuses: _withStatus(created.id, .checking),
         ),
       );

@@ -47,70 +47,84 @@ String _stripV1FromText(String trimmed) {
 
 /// Turns what a user typed into the address that is saved.
 ///
-/// The input is trimmed. A missing scheme becomes `http://`, before any
-/// parsing, because [Uri.tryParse] misreads a bare `host:port`. An `http`
-/// address with no port gets LM Studio's `:1234`; an `https` address with
-/// no port is left alone, as it may sit behind a reverse proxy. An explicit
-/// port is kept, including a scheme-default `:80` or `:443`, and a pasted
-/// `/v1` is removed. A trailing slash after a bare host is dropped.
+/// The input is trimmed. Empty input, or input containing whitespace, is
+/// returned as is. A missing scheme becomes `http://` before any parsing,
+/// because [Uri.tryParse] misreads a bare `host:port`; text with no host is
+/// returned at that point, so [isValidServerUrl] rejects it.
 ///
-/// Input that has no host, or that contains whitespace, is returned with at
-/// most the scheme added, so [isValidServerUrl] rejects it.
+/// The rest is edited as text, in four parts: the scheme (lower-cased), the
+/// authority (any `userinfo@` as typed, the host lower-cased, and the port),
+/// the path, and the `?` or `#` remainder, which is kept verbatim. An `http`
+/// address with no explicit port gets LM Studio's `:1234`; an `https` address
+/// with no port is left alone, as it may sit behind a reverse proxy. An
+/// explicit port is always kept, including a scheme-default `:80` or `:443`.
+/// In the path only, trailing slashes and a trailing `/v1` are removed until
+/// neither remains, so normalizing twice gives the same address.
 String normalizeServerUrl(String input) {
   final trimmed = input.trim();
   if (trimmed.isEmpty) return trimmed;
-
   if (trimmed.contains(_whitespace)) return trimmed;
 
   final withScheme = trimmed.contains('://') ? trimmed : 'http://$trimmed';
   final parsed = Uri.tryParse(withScheme);
   if (parsed == null || parsed.host.isEmpty) return withScheme;
 
-  if (_hasExplicitPort(withScheme)) {
-    return _normalizeWithExplicitPort(withScheme);
-  }
-
-  final needsPort = parsed.scheme == 'http' && !parsed.hasPort;
-  final withPort = needsPort
-      ? parsed.replace(port: _lmStudioDefaultPort)
-      : parsed;
-  final stripped = stripV1Suffix(withPort.toString());
-  return stripped.replaceFirstMapped(_bareHostSlash, (match) => match[1]!);
+  final schemeEnd = withScheme.indexOf('://');
+  final scheme = withScheme.substring(0, schemeEnd).toLowerCase();
+  final rest = withScheme.substring(schemeEnd + 3);
+  final authorityEnd = _indexOrEnd(rest, RegExp(r'[/?#]'), 0);
+  final pathEnd = _indexOrEnd(rest, RegExp(r'[?#]'), authorityEnd);
+  final rawAuthority = rest.substring(0, authorityEnd);
+  final authority = _normalizeAuthority(scheme, rawAuthority);
+  final path = _normalizePath(rest.substring(authorityEnd, pathEnd));
+  final suffix = rest.substring(pathEnd);
+  return '$scheme://$authority$path$suffix';
 }
 
-final _bareHostSlash = RegExp(r'^([^/?#]+://[^/?#]+)/+$');
 final _trailingPort = RegExp(r':\d+$');
+final _trailingSlashes = RegExp(r'/+$');
+final _trailingV1 = RegExp(r'/v1$', caseSensitive: false);
 
-/// The text after `://` up to the first `/`, `?` or `#`, without userinfo.
-String _hostAndPort(String urlWithScheme) {
-  final afterScheme = urlWithScheme.substring(urlWithScheme.indexOf('://') + 3);
-  final end = afterScheme.indexOf(RegExp(r'[/?#]'));
-  final authority = end < 0 ? afterScheme : afterScheme.substring(0, end);
-  return authority.substring(authority.lastIndexOf('@') + 1);
+int _indexOrEnd(String text, Pattern pattern, int start) {
+  final index = text.indexOf(pattern, start);
+  return index < 0 ? text.length : index;
 }
 
-/// Dart's [Uri] drops a scheme-default port, so an explicit one is found in
-/// the raw text instead.
-bool _hasExplicitPort(String urlWithScheme) {
-  final hostAndPort = _hostAndPort(urlWithScheme);
-  if (hostAndPort.startsWith('[')) {
-    final close = hostAndPort.indexOf(']');
-    return close >= 0 && _trailingPort.hasMatch(hostAndPort.substring(close));
+String _normalizeAuthority(String scheme, String authority) {
+  final userinfoEnd = authority.lastIndexOf('@') + 1;
+  final userinfo = authority.substring(0, userinfoEnd);
+  var hostPort = authority.substring(userinfoEnd);
+
+  // A bare trailing colon names no port.
+  if (hostPort.endsWith(':') && !hostPort.endsWith('::')) {
+    hostPort = hostPort.substring(0, hostPort.length - 1);
   }
-  return _trailingPort.hasMatch(hostAndPort);
+
+  final portStart = _explicitPortStart(hostPort);
+  final hasPort = portStart >= 0;
+  final host = (hasPort ? hostPort.substring(0, portStart) : hostPort)
+      .toLowerCase();
+  final port = hasPort ? hostPort.substring(portStart) : '';
+  final needsPort = scheme == 'http' && !hasPort;
+  return '$userinfo$host${needsPort ? ':$_lmStudioDefaultPort' : port}';
 }
 
-String _normalizeWithExplicitPort(String urlWithScheme) {
-  final schemeEnd = urlWithScheme.indexOf('://');
-  final scheme = urlWithScheme.substring(0, schemeEnd).toLowerCase();
-  final rest = urlWithScheme.substring(schemeEnd + 3);
-  final pathStart = rest.indexOf(RegExp(r'[/?#]'));
-  final authority = pathStart < 0 ? rest : rest.substring(0, pathStart);
-  final tail = pathStart < 0 ? '' : rest.substring(pathStart);
-  final path = tail.replaceFirst(RegExp(r'/+$'), '');
-  final withoutV1 = path.replaceFirst(
-    RegExp(r'/v1$', caseSensitive: false),
-    '',
-  );
-  return '$scheme://$authority$withoutV1';
+/// The index of an explicit `:<digits>` port, or -1. A colon inside IPv6
+/// brackets is not a port separator.
+int _explicitPortStart(String hostPort) {
+  final bracketEnd = hostPort.lastIndexOf(']');
+  final match = _trailingPort.firstMatch(hostPort);
+  if (match == null || match.start < bracketEnd) return -1;
+  return match.start;
+}
+
+String _normalizePath(String path) {
+  var current = path;
+  while (true) {
+    final next = current
+        .replaceFirst(_trailingSlashes, '')
+        .replaceFirst(_trailingV1, '');
+    if (next == current) return current;
+    current = next;
+  }
 }

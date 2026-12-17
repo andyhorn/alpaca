@@ -104,7 +104,10 @@ class ServerRepositoryImpl implements ServerRepository {
   @override
   Future<ServerProfile?> getActiveServer() async {
     final profiles = _load();
-    if (profiles.isEmpty) return null;
+    if (profiles.isEmpty) {
+      _prefs.remove(activeServerIdKey);
+      return null;
+    }
     final activeId = _prefs.getString(activeServerIdKey);
     for (final profile in profiles) {
       if (profile.id == activeId) return profile;

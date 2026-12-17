@@ -30,13 +30,14 @@ class FakeServerRepository implements ServerRepository {
                url: 'http://192.168.1.10:11434',
              ),
            ],
+       activeId = servers != null && servers.isEmpty ? null : 'local',
        defaultTestResult =
            fallbackResult ??
            ConnectionTest.success(latency: const Duration(milliseconds: 12));
 
   List<ServerProfile> servers;
 
-  String? activeId = 'local';
+  String? activeId;
 
   /// The result [testConnection] returns for URLs absent from
   /// [testResultsByURL].
@@ -80,8 +81,10 @@ class FakeServerRepository implements ServerRepository {
       url: url,
       addedAt: DateTime.utc(2026, 11, 6),
     );
+    if (!servers.any((server) => server.id == activeId)) {
+      activeId = profile.id;
+    }
     servers.add(profile);
-    activeId ??= profile.id;
     return profile;
   }
 

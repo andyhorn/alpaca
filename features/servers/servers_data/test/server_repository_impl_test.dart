@@ -192,6 +192,25 @@ void main() {
       expect(await repository.listServers(), isEmpty);
       expect(await repository.getActiveServer(), isNull);
     });
+
+    test('a stale active id is cleared when the list reads as empty', () async {
+      SharedPreferences.setMockInitialValues({
+        serverListKey: jsonEncode([stored('old', backendType: 'ollama')]),
+        activeServerIdKey: 'old',
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final repository = ServerRepositoryImpl(
+        prefs,
+        idGenerator: () => 'fresh',
+      );
+
+      expect(await repository.getActiveServer(), isNull);
+      expect(prefs.containsKey(activeServerIdKey), isFalse);
+
+      await repository.addServer(name: 'New', url: 'http://new:1234');
+
+      expect((await repository.getActiveServer())?.id, 'fresh');
+    });
   });
 
   group('stored profiles with a prompts key', () {

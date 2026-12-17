@@ -75,6 +75,11 @@ void main() {
       'http://bigmac.local:1234/v1': 'http://bigmac.local:1234',
       '  bigmac.local  ': 'http://bigmac.local:1234',
       '[fe80::1]': 'http://[fe80::1]:1234',
+      'http://h:1234/v1?x=1': 'http://h:1234?x=1',
+      'http://h:1234/?next=/v1': 'http://h:1234?next=/v1',
+      'bigmac.local/proxy/': 'http://bigmac.local:1234/proxy',
+      'http://h/v1/v1/': 'http://h:1234',
+      'BigMac.Local:80': 'http://bigmac.local:80',
     };
 
     for (final MapEntry(key: input, value: expected) in cases.entries) {
@@ -94,7 +99,7 @@ void main() {
     });
 
     test('is idempotent', () {
-      for (final input in cases.keys) {
+      for (final input in [...cases.keys, ...cases.values]) {
         final once = normalizeServerUrl(input);
 
         expect(normalizeServerUrl(once), once);
