@@ -533,7 +533,10 @@ void main() {
           await repository.saveToken('a', token);
           fail('expected a TokenStorageException');
         } on TokenStorageException catch (error) {
-          expect(error.toString(), 'Could not save the token to the Keychain.');
+          expect(
+            error.toString(),
+            'Could not update the token in the Keychain.',
+          );
           expect(error.toString(), isNot(contains('secret')));
         }
       }

@@ -41,17 +41,36 @@ class ServersScreen extends StatelessWidget {
         readServerToken: readServerToken,
         saveServerToken: SaveServerToken(repository),
       )..add(const ServersLoadRequested()),
-      child: BlocListener<ServersBloc, ServersState>(
-        listenWhen: (previous, next) =>
-            (previous.activeId != null || !previous.isLoading) &&
-            _activeProfile(previous) != _activeProfile(next),
-        listener: (context, state) => onActiveChanged(),
+      child: MultiBlocListener(
+        listeners: [
+          BlocListener<ServersBloc, ServersState>(
+            listenWhen: (previous, next) =>
+                next.tokenError != null &&
+                previous.tokenError != next.tokenError,
+            listener: _showTokenError,
+          ),
+          BlocListener<ServersBloc, ServersState>(
+            listenWhen: (previous, next) =>
+                (previous.activeId != null || !previous.isLoading) &&
+                _activeProfile(previous) != _activeProfile(next),
+            listener: (context, state) => onActiveChanged(),
+          ),
+        ],
         child: ServersView(
           testConnection: testServerConnection.call,
           readToken: readServerToken.call,
         ),
       ),
     );
+  }
+
+  /// Uses the app-level messenger: the screen may remount in the same frame
+  /// when the change also switches the active server.
+  static void _showTokenError(BuildContext context, ServersState state) {
+    final message = state.tokenError;
+    if (message == null) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   /// The (id, url) pair of the active profile; `(activeId, null)` when the

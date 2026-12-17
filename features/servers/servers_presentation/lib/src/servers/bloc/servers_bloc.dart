@@ -136,18 +136,18 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
     return _save(emit, () async {
       final created = await addServer(name: event.name, url: event.url);
       final active = await getActiveServer();
+      final tokenError = event.token.isEmpty
+          ? null
+          : await _saveToken(created.id, event.token);
       emit(
         state.copyWith(
           servers: [...state.servers, created],
           activeId: Value(active?.id),
           statuses: _withStatus(created.id, .checking),
+          tokenError: Value(tokenError),
         ),
       );
-      final tokenError = event.token.isEmpty
-          ? null
-          : await _saveToken(created.id, event.token);
       await _runTest(created, emit);
-      if (tokenError != null) throw tokenError;
     });
   }
 
@@ -173,23 +173,24 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
             for (var i = 0; i < state.servers.length; i++)
               i == index ? updated : state.servers[i],
           ],
+          tokenError: Value(tokenError),
         ),
       );
       // A new URL may mean a new server: re-test so the status line is not
       // stale.
       await _runTest(updated, emit);
-      if (tokenError != null) throw tokenError;
     });
   }
 
-  /// Saves the token, returning the failure instead of throwing so the
-  /// profile change that already happened is still reflected and tested.
-  Future<Object?> _saveToken(String id, String token) async {
+  /// Saves the token, returning the user-facing failure message instead of
+  /// throwing so the profile change that already happened is still
+  /// reflected and tested.
+  Future<String?> _saveToken(String id, String token) async {
     try {
       await saveServerToken(id, token);
       return null;
     } catch (error) {
-      return error;
+      return describeBackendError(error);
     }
   }
 
@@ -200,7 +201,13 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
     Future<void> Function() action,
   ) async {
     if (state.isSaving) return;
-    emit(state.copyWith(isSaving: true, error: const Value(null)));
+    emit(
+      state.copyWith(
+        isSaving: true,
+        error: const Value(null),
+        tokenError: const Value(null),
+      ),
+    );
     try {
       await action();
     } catch (error) {

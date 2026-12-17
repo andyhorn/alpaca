@@ -27,6 +27,7 @@ class ServersState {
   const ServersState({
     this.isLoading = true,
     this.error,
+    this.tokenError,
     this.servers = const [],
     this.activeId,
     this.statuses = const {},
@@ -39,6 +40,10 @@ class ServersState {
 
   /// The user-facing error message, when the last operation failed.
   final String? error;
+
+  /// The message for a token the last add or edit could not store, shown
+  /// outside the screen so it survives the screen remounting.
+  final String? tokenError;
 
   /// The saved profiles, in stored order.
   final List<ServerProfile> servers;
@@ -61,6 +66,7 @@ class ServersState {
   ServersState copyWith({
     bool? isLoading,
     Patch<String?> error = const Unchanged(),
+    Patch<String?> tokenError = const Unchanged(),
     List<ServerProfile>? servers,
     Patch<String?> activeId = const Unchanged(),
     Map<String, ConnectionStatus>? statuses,
@@ -70,6 +76,7 @@ class ServersState {
     return ServersState(
       isLoading: isLoading ?? this.isLoading,
       error: error.resolve(this.error),
+      tokenError: tokenError.resolve(this.tokenError),
       servers: servers ?? this.servers,
       activeId: activeId.resolve(this.activeId),
       statuses: statuses ?? this.statuses,

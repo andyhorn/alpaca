@@ -218,7 +218,7 @@ void main() {
         ),
       );
       await bloc.stream.firstWhere(
-        (state) => !state.isSaving && state.error != null,
+        (state) => !state.isSaving && state.tokenError != null,
       );
 
       final lan = bloc.state.servers.firstWhere((server) => server.id == 'lan');
@@ -226,7 +226,10 @@ void main() {
       expect(lan.url, 'http://10.0.0.5:11434');
       expect(bloc.state.statuses['lan']?.isChecking, isFalse);
       expect(repository.testedUrls, ['http://10.0.0.5:11434']);
-      expect(bloc.state.error, 'Could not save the token to the Keychain.');
+      expect(
+        bloc.state.tokenError,
+        'Could not update the token in the Keychain.',
+      );
     });
 
     test('a failed token save on add still lists the server', () async {
@@ -241,12 +244,15 @@ void main() {
         ),
       );
       await bloc.stream.firstWhere(
-        (state) => !state.isSaving && state.error != null,
+        (state) => !state.isSaving && state.tokenError != null,
       );
 
       expect(bloc.state.servers.any((server) => server.id == 'new-3'), isTrue);
       expect(bloc.state.statuses['new-3']?.isChecking, isFalse);
-      expect(bloc.state.error, 'Could not save the token to the Keychain.');
+      expect(
+        bloc.state.tokenError,
+        'Could not update the token in the Keychain.',
+      );
       expect(repository.tokens, isEmpty);
     });
 
