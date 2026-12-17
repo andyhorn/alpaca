@@ -80,9 +80,6 @@ class FakeServerRepository implements ServerRepository {
   }
 
   @override
-  Future<List<String>> listModelNames(String serverId) async => const [];
-
-  @override
   Future<ConnectionTest> testConnection({
     required String url,
     required BackendType backendType,

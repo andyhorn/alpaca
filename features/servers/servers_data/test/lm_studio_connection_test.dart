@@ -217,69 +217,6 @@ void main() {
       expect(result.reachable, isFalse);
       expect(spy.closeCount, 1);
     });
-
-    test('listModelNames closes the client', () async {
-      final spy = _CloseSpyClient(_ok(_Calls()));
-      final repository = await _create(lmStudioHttp: spy);
-      final profile = await repository.addServer(
-        name: 'Studio',
-        url: 'http://studio:1234',
-        backendType: .lmStudio,
-      );
-
-      await repository.listModelNames(profile.id);
-
-      expect(spy.closeCount, 1);
-    });
-  });
-
-  group('listModelNames', () {
-    test('uses the LM Studio client for an LM Studio profile', () async {
-      final calls = _Calls();
-      final repository = await _create(lmStudioHttp: _ok(calls));
-      final profile = await repository.addServer(
-        name: 'Studio',
-        url: 'http://studio:1234',
-        backendType: .lmStudio,
-      );
-
-      final names = await repository.listModelNames(profile.id);
-
-      expect(names, ['qwen/qwen3.5-9b', 'llama-3']);
-      expect(calls.requests.single.url.path, '/api/v1/models');
-    });
-
-    test('uses the Ollama client for an Ollama profile', () async {
-      final calls = _Calls();
-      final repository = await _create(
-        lmStudioHttp: _ok(calls),
-        ollamaHttp: MockClient(
-          (_) async => http.Response(
-            jsonEncode({
-              'models': [
-                {
-                  'name': 'llama3',
-                  'model': 'llama3',
-                  'modified_at': '2026-01-01T00:00:00Z',
-                  'size': 1,
-                  'digest': 'abc',
-                },
-              ],
-            }),
-            200,
-          ),
-        ),
-      );
-      final profile = await repository.addServer(
-        name: 'Ollama',
-        url: 'http://ollama:11434',
-      );
-
-      final names = await repository.listModelNames(profile.id);
-
-      expect(names, ['llama3']);
-      expect(calls.requests, isEmpty);
-    });
   });
 
   group('addServer', () {

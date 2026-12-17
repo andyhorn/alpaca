@@ -74,14 +74,6 @@ class _FakeServerRepository implements ServerRepository {
     activeId = id;
   }
 
-  String? modelNamesServerId;
-
-  @override
-  Future<List<String>> listModelNames(String serverId) async {
-    modelNamesServerId = serverId;
-    return const ['llama3'];
-  }
-
   @override
   Future<ConnectionTest> testConnection({
     required String url,
@@ -205,17 +197,6 @@ void main() {
       await useCase('seed');
 
       expect(repository.activatedId, equals('seed'));
-    });
-  });
-
-  group('ListServerModelNames', () {
-    test('forwards the server id and returns the names', () async {
-      final useCase = ListServerModelNames(repository);
-
-      final names = await useCase('seed');
-
-      expect(repository.modelNamesServerId, equals('seed'));
-      expect(names, equals(['llama3']));
     });
   });
 

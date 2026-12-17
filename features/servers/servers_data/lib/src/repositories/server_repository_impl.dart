@@ -25,11 +25,11 @@ const String legacyServerUrlKey = 'ollama_server_url';
 final String defaultServerUrl = BackendType.ollama.defaultUrl;
 
 /// A factory for the transient [OllamaClient] used by
-/// [ServerRepositoryImpl.testConnection] and [ServerRepositoryImpl.listModelNames].
+/// [ServerRepositoryImpl.testConnection].
 typedef OllamaClientFactory = OllamaClient Function(Uri baseUrl);
 
 /// A factory for the transient [LmStudioClient] used by
-/// [ServerRepositoryImpl.testConnection] and [ServerRepositoryImpl.listModelNames].
+/// [ServerRepositoryImpl.testConnection].
 typedef LmStudioClientFactory = LmStudioClient Function(Uri baseUrl);
 
 /// A [ServerRepository] persisted in [SharedPreferences].
@@ -152,27 +152,6 @@ class ServerRepositoryImpl implements ServerRepository {
 
   LmStudioClient _lmStudioClient(Uri baseUrl) {
     return _lmStudioClientFactory(baseUrl);
-  }
-
-  @override
-  Future<List<String>> listModelNames(String serverId) async {
-    final profile = (await listServers()).firstWhere(
-      (server) => server.id == serverId,
-    );
-    final baseUrl = Uri.parse(profile.url);
-    switch (profile.backendType) {
-      case .ollama:
-        final models = await _clientFactory(baseUrl).listModels();
-        return [for (final model in models) model.name];
-      case .lmStudio:
-        final client = _lmStudioClient(baseUrl);
-        try {
-          final models = await client.listModels();
-          return [for (final model in models) model.key];
-        } finally {
-          client.close();
-        }
-    }
   }
 
   @override

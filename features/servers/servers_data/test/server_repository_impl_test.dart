@@ -324,56 +324,6 @@ void main() {
     });
   });
 
-  group('listModelNames', () {
-    test('returns the names the server reports for the profile', () async {
-      final repository = await _createRepository(
-        httpClient: MockClient((request) async {
-          expect(request.url.path, '/api/tags');
-          return http.Response(
-            jsonEncode({
-              'models': [
-                for (final name in ['llama3:8b', 'qwen3:4b'])
-                  {
-                    'name': name,
-                    'model': name,
-                    'modified_at': '2026-11-05T10:00:00Z',
-                    'size': 1,
-                    'digest': 'abc',
-                  },
-              ],
-            }),
-            200,
-          );
-        }),
-      );
-      final seed = (await repository.listServers()).single;
-
-      final names = await repository.listModelNames(seed.id);
-
-      expect(names, equals(['llama3:8b', 'qwen3:4b']));
-    });
-
-    test('throws when the server cannot be reached', () async {
-      final repository = await _createRepository(
-        httpClient: MockClient(
-          (_) async => throw http.ClientException('Connection refused'),
-        ),
-      );
-      final seed = (await repository.listServers()).single;
-
-      expect(
-        repository.listModelNames(seed.id),
-        throwsA(isA<OllamaException>()),
-      );
-    });
-
-    test('throws for an unknown server id', () async {
-      final repository = await _createRepository(httpClient: _versionClient());
-
-      expect(repository.listModelNames('missing'), throwsStateError);
-    });
-  });
-
   group('testConnection', () {
     test('reports the version and latency on success', () async {
       final repository = await _createRepository(httpClient: _versionClient());
