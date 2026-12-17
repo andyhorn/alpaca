@@ -44,8 +44,7 @@ class CatalogQuantization {
   });
 
   /// The quantization as named in the file, e.g. `Q4_K_M` or `UD-Q4_K_XL`.
-  /// Backends receive it as-is, except that LM Studio gets it without a
-  /// leading `UD-`.
+  /// LM Studio receives it without a leading `UD-`.
   final String label;
 
   /// Total download size across all of its files.

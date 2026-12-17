@@ -176,7 +176,7 @@ void main() {
     expect(find.text('Servers'), findsOneWidget); // app bar title
     expect(find.text('Local'), findsOneWidget);
     expect(find.text('LAN box'), findsOneWidget);
-    expect(find.text('LM Studio · 9 ms'), findsNWidgets(2));
+    expect(find.text('Connected · 9 ms'), findsNWidgets(2));
     expect(find.text('Active'), findsOneWidget);
   });
 

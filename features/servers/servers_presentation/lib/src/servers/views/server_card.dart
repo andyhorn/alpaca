@@ -233,7 +233,7 @@ class _ActiveChip extends StatelessWidget {
   }
 }
 
-/// "LM Studio · 23 ms" on success, the
+/// "Connected · 23 ms" on success, the
 /// client's own message on failure, and a spinner while checking (S9: no
 /// third copy of the error text).
 class _StatusLine extends StatelessWidget {

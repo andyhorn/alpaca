@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:models_domain/models_domain.dart';
 import 'package:models_presentation/models_presentation.dart';
 
+import '../../support/fake_catalog_repository.dart';
 import '../../support/fake_exceptions.dart';
 import '../../support/fake_model_repository.dart';
 
@@ -49,6 +50,42 @@ void main() {
 
     expect(find.text('4.0 GB'), findsOneWidget);
     expect(find.textContaining('updated'), findsNothing);
+  });
+
+  testWidgets('the empty state points to Hugging Face with a catalog', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ModelsScreen(
+          repository: FakeModelRepository(models: []),
+          catalogRepository: FakeCatalogRepository(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Pull a model by name above, or browse Hugging Face '
+        'with the button in the top bar.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the empty state points to the Servers screen without one', (
+    tester,
+  ) async {
+    await pumpModels(tester, repository: FakeModelRepository(models: []));
+
+    expect(
+      find.text(
+        'Pull a model by name above, or check the server address on '
+        'the Servers screen.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('draws the search field unfilled with the outline stroke', (

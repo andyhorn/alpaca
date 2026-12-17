@@ -39,8 +39,7 @@ class PullCancelled extends ModelsEvent {
   const PullCancelled();
 }
 
-/// Loads [modelName] with [contextLength] tokens of context. Only reachable
-/// when the backend can manage loading.
+/// Loads [modelName] with [contextLength] tokens of context.
 class ModelLoadRequested extends ModelsEvent {
   const ModelLoadRequested(this.modelName, this.contextLength);
 

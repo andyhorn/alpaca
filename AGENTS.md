@@ -48,7 +48,7 @@ alpaca/
 |-------|---------|--------|------|
 | 2 | Model Management | Done (models screen; device check deferred) | `docs/alignment/2026-11-04-feat-model-management.md` |
 | 3 | Server Management | Done (servers screen; device check deferred) | `docs/alignment/2026-11-05-feat-server-management.md` |
-| 4 | Advanced Features | Superseded (LM Studio Stages 0-3 built; server discovery was built and later removed) by the LM Studio-only iOS plan: `docs/plan/2026-12-17-feat-lm-studio-manager-foundation-plan.md`) | `docs/alignment/2026-11-06-feat-server-discovery.md`, `docs/alignment/2026-11-06-feat-lm-studio-support.md`, `docs/alignment/2026-11-06-feat-model-context.md` (draft) |
+| 4 | Advanced Features | Superseded (LM Studio Stages 0-3 built; server discovery was built and later removed) by the LM Studio-only iOS plan: `docs/plan/2026-12-17-feat-lm-studio-manager-foundation-plan.md` | `docs/alignment/2026-11-06-feat-server-discovery.md`, `docs/alignment/2026-11-06-feat-lm-studio-support.md`, `docs/alignment/2026-11-06-feat-model-context.md` (draft) |
 | 5 | Analytics | Future | Context in design doc |
 | - | Design migration | Steps P to 4 merged; Step 5 (polish, docs, G1 visual sign-off) in review | `docs/alignment/2026-11-09-feat-design-migration.md` |
 
@@ -80,7 +80,7 @@ alpaca/
 
 - **All LM Studio API calls go through `shared/lm_studio_client`.** `LmStudioClient` exposes `listModels`, `loadModel`, `unloadModel`, `downloadModel`, `downloadStatus`, all on the native `/api/v1` API.
 - **Downloads (LM Studio 0.4+):** `POST /api/v1/models/download` starts a server-side job and `GET /api/v1/models/download/status/{job_id}` reports it. `LmStudioModelRepository` polls the job and turns it into `PullProgress`. Starting a download waits up to `longTimeout`, because the server may look up a Hugging Face repo before answering. The job id from the start response is kept, since status replies may leave it out. A 404 on a download start shows the server's own error text when the body has one (an unknown quantization, for example); with no body it falls back to "update to 0.4". On a status check a 404 means the job is gone. Status checks that cannot reach the server are retried up to 5 times in a row before the pull fails; server-answered errors fail at once. `paused` and unknown statuses keep polling. There is no cancel endpoint, so the progress card offers **Stop watching**: it frees the single pull slot and leaves the server downloading. Leaving the models screen also stops watching, and nothing reattaches to a running job on return. The byte counter field names in `DownloadJobDto` are UNVERIFIED against the docs or a live server; parsing accepts several names and degrades to an indeterminate bar.
-- **Errors:** `LmStudioException` subtypes implement the same neutral types. A 200 can still be a failure: an error body on a one shot call.
+- **Errors:** `LmStudioException` subtypes implement the neutral `BackendException` types in `shared/utils`; presentation code uses `describeBackendError` and never imports a client package. A 200 can still be a failure: an error body on a one shot call.
 - **Model ids:** `listModels` drops embedding models and lists loaded models first, because the server answers an unknown model id with whichever model is loaded. A `key:2` style id is a second loaded instance.
 
 ## Hugging Face HTTP

@@ -94,8 +94,8 @@ class ModelsView extends StatelessWidget {
         icon: Icons.dns_outlined,
         title: 'No models on this server',
         message: catalogRepository == null
-            ? 'Pull a model by name above, or check the server URL in '
-                  'settings.'
+            ? 'Pull a model by name above, or check the server address on '
+                  'the Servers screen.'
             : 'Pull a model by name above, or browse Hugging Face '
                   'with the button in the top bar.',
       );

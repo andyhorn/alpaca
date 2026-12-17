@@ -7,7 +7,7 @@ import 'byte_format.dart';
 import 'number_format.dart';
 
 /// One model on the server: its details, a load action, and a row per loaded
-/// instance when the backend can manage loading.
+/// instance.
 class ModelCard extends StatelessWidget {
   const ModelCard({
     super.key,
@@ -56,9 +56,9 @@ class ModelCard extends StatelessWidget {
                     meta: _metaLine,
                   ),
                 ),
-                if (canLoad)
+                if (onLoad case final load? when canLoad)
                   _ModelCardTrailing(
-                    onLoad: canLoad ? onLoad : null,
+                    onLoad: load,
                     isLoading: busyKeys.contains(model.name),
                   ),
               ],
@@ -223,12 +223,11 @@ class _ModelCardInfo extends StatelessWidget {
   }
 }
 
-/// The load button, hidden when its callback is null, with a spinner in place
-/// of it while the load is in flight.
+/// The load button, with a spinner in place of it while the load is in flight.
 class _ModelCardTrailing extends StatelessWidget {
   const _ModelCardTrailing({required this.onLoad, required this.isLoading});
 
-  final VoidCallback? onLoad;
+  final VoidCallback onLoad;
   final bool isLoading;
 
   @override
@@ -238,8 +237,8 @@ class _ModelCardTrailing extends StatelessWidget {
       children: [
         if (isLoading)
           const _ActionSpinner()
-        else if (onLoad case final load?)
-          TextButton(onPressed: load, child: const Text('Load')),
+        else
+          TextButton(onPressed: onLoad, child: const Text('Load')),
       ],
     );
   }

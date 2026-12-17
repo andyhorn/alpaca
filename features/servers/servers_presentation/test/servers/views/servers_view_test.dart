@@ -52,7 +52,7 @@ void main() {
     expect(find.text('Active'), findsOneWidget);
     expect(find.byIcon(Icons.bolt_outlined), findsOneWidget);
     // Both rows finished their connection test.
-    expect(find.text('LM Studio · 12 ms'), findsNWidgets(2));
+    expect(find.text('Connected · 12 ms'), findsNWidgets(2));
     expect(find.text('Add server'), findsOneWidget);
   });
 
@@ -71,7 +71,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('LM Studio · 12 ms'), findsOneWidget);
+    expect(find.text('Connected · 12 ms'), findsOneWidget);
   });
 
   testWidgets('retests a single row on demand', (tester) async {
@@ -111,7 +111,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    expect(find.text('LM Studio · 12 ms'), findsNWidgets(3));
+    expect(find.text('Connected · 12 ms'), findsNWidgets(3));
 
     await tester.tap(find.byKey(const Key('server-save-button')));
     await tester.pumpAndSettle();
@@ -223,6 +223,37 @@ void main() {
     expect(style.foregroundColor?.resolve({}), scheme.onSecondaryContainer);
   });
 
+  testWidgets('adds a server, stripping a pasted /v1', (tester) async {
+    final fake = await pumpServers(tester);
+    await tester.tap(find.text('Add server'));
+    await tester.pumpAndSettle();
+    final urlField = find.byKey(const Key('server-url-field'));
+    await tester.enterText(
+      find.byKey(const Key('server-name-field')),
+      'Studio',
+    );
+    await tester.enterText(urlField, 'http://host:1234/v1');
+
+    await tester.tap(find.byKey(const Key('server-test-button')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<TextField>(urlField).controller!.text,
+      'http://host:1234',
+    );
+    expect(fake.testedUrls.last, 'http://host:1234');
+
+    await tester.enterText(urlField, 'http://host:1234/v1');
+    await tester.tap(find.byKey(const Key('server-save-button')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(fake.servers.last.url, 'http://host:1234');
+  });
+
   testWidgets('edits a server in place through the dialog', (tester) async {
     final fake = await pumpServers(tester);
 
@@ -251,7 +282,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    expect(find.text('LM Studio · 12 ms'), findsNWidgets(3));
+    expect(find.text('Connected · 12 ms'), findsNWidgets(3));
 
     await tester.enterText(
       find.byKey(const Key('server-name-field')),
@@ -340,7 +371,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('LM Studio · 40 ms'), findsOneWidget);
+    expect(find.text('Connected · 40 ms'), findsOneWidget);
     expect(find.text('Testing…'), findsNothing);
   });
 
