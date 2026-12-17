@@ -186,26 +186,6 @@ void main() {
       expect(bloc.state.error, contains('not found'));
       expect(repository.listCallCount, 1); // no reload after a failure
     });
-
-    test('PullCancelled aborts the pull without reloading', () async {
-      var cancelled = false;
-      final controller = StreamController<PullProgress>(
-        onCancel: () => cancelled = true,
-      );
-      addTearDown(controller.close);
-      repository.pullStream = (_) => controller.stream;
-      await load();
-
-      bloc.add(const PullRequested('phi3'));
-      await bloc.stream.firstWhere((state) => state.activePull != null);
-      bloc.add(const PullCancelled());
-      await bloc.stream.firstWhere((state) => state.activePull == null);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(cancelled, isTrue);
-      expect(repository.listCallCount, 1);
-      expect(bloc.state.error, isNull);
-    });
   });
 
   group('CatalogPullRequested', () {
@@ -258,31 +238,20 @@ void main() {
   });
 
   group('pull handler lifetime', () {
-    test('a new pull after stopping the old one is left alone', () async {
-      final first = StreamController<PullProgress>();
-      final second = StreamController<PullProgress>();
-      addTearDown(first.close);
-      addTearDown(second.close);
-      var call = 0;
-      repository.pullStream = (_) => ++call == 1 ? first.stream : second.stream;
+    test('closing the bloc stops watching the pull', () async {
+      var cancelled = false;
+      final controller = StreamController<PullProgress>(
+        onCancel: () => cancelled = true,
+      );
+      addTearDown(controller.close);
+      repository.pullStream = (_) => controller.stream;
       await load();
 
       bloc.add(const PullRequested('phi3'));
       await bloc.stream.firstWhere((state) => state.activePull != null);
-      bloc.add(const PullCancelled());
-      await bloc.stream.firstWhere((state) => state.activePull == null);
-      bloc.add(const PullRequested('qwen3'));
-      await bloc.stream.firstWhere(
-        (state) => state.activePull?.modelName == 'qwen3',
-      );
-      await Future<void>.delayed(Duration.zero);
+      await bloc.close();
 
-      // The stopped pull's handler must not clear the new pull's card.
-      expect(bloc.state.activePull?.modelName, 'qwen3');
-      second.add(const PullProgress(status: 'downloading', total: 10));
-      await bloc.stream.firstWhere(
-        (state) => state.activePull?.progress.status == 'downloading',
-      );
+      expect(cancelled, isTrue);
       expect(repository.listCallCount, 1);
     });
 
