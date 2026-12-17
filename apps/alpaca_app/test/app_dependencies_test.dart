@@ -22,11 +22,26 @@ void _store(List<Map<String, Object?>> profiles, String activeId) {
   });
 }
 
+class _MemoryTokenStore implements TokenStore {
+  final Map<String, String> tokens = {};
+
+  @override
+  Future<String?> read(String id) async => tokens[id];
+
+  @override
+  Future<void> write(String id, String token) async => tokens[id] = token;
+
+  @override
+  Future<void> delete(String id) async => tokens.remove(id);
+}
+
 class _Recorder {
   final List<Uri> urls = [];
+  final List<String?> authorizations = [];
 
   MockClient get client => MockClient((request) async {
     urls.add(request.url);
+    authorizations.add(request.headers['Authorization']);
     return http.Response('{"models":[]}', 200);
   });
 }
@@ -42,6 +57,38 @@ void main() {
 
       expect(deps.modelRepository, isA<LmStudioModelRepository>());
       expect(recorder.urls.map((url) => url.path), ['/api/v1/models']);
+    });
+
+    test('the active profile token is sent as a bearer', () async {
+      _store([
+        _profile('active', 'http://studio:1234'),
+        _profile('other', 'http://other:1234'),
+      ], 'active');
+      final tokens = _MemoryTokenStore()
+        ..tokens['active'] = 'secret'
+        ..tokens['other'] = 'unrelated';
+      final recorder = _Recorder();
+
+      final deps = await AppDependencies.create(
+        httpClient: recorder.client,
+        tokenStore: tokens,
+      );
+      await deps.modelRepository!.listModels();
+
+      expect(recorder.authorizations, ['Bearer secret']);
+    });
+
+    test('a profile with no stored token sends no header', () async {
+      _store([_profile('active', 'http://studio:1234')], 'active');
+      final recorder = _Recorder();
+
+      final deps = await AppDependencies.create(
+        httpClient: recorder.client,
+        tokenStore: _MemoryTokenStore(),
+      );
+      await deps.modelRepository!.listModels();
+
+      expect(recorder.authorizations, [null]);
     });
 
     test('builds the Hugging Face catalog', () async {

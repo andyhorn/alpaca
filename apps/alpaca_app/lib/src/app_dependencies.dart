@@ -31,13 +31,21 @@ class AppDependencies {
   /// repositories (S3: one shared client per active server).
   ///
   /// [httpClient] replaces the transport of the server clients, for tests.
-  static Future<AppDependencies> create({http.Client? httpClient}) async {
+  /// [tokenStore] replaces the Keychain, for tests.
+  static Future<AppDependencies> create({
+    http.Client? httpClient,
+    TokenStore tokenStore = const SecureTokenStore(),
+  }) async {
     final prefs = await SharedPreferences.getInstance();
-    final serverRepository = ServerRepositoryImpl(prefs);
+    final serverRepository = ServerRepositoryImpl(prefs, tokenStore);
     final active = await serverRepository.getActiveServer();
     final modelRepository = active == null
         ? null
-        : _lmStudioRepository(Uri.parse(active.url), httpClient);
+        : _lmStudioRepository(
+            Uri.parse(active.url),
+            httpClient,
+            () => serverRepository.readToken(active.id),
+          );
     return AppDependencies(
       serverRepository: serverRepository,
       modelRepository: modelRepository,
@@ -53,6 +61,12 @@ class AppDependencies {
 final ModelCatalogRepository _sharedCatalogRepository =
     HuggingFaceCatalogRepository(HuggingFaceClient());
 
-ModelRepository _lmStudioRepository(Uri baseUrl, http.Client? httpClient) {
-  return LmStudioModelRepository(LmStudioClient(baseUrl, client: httpClient));
+ModelRepository _lmStudioRepository(
+  Uri baseUrl,
+  http.Client? httpClient,
+  Future<String?> Function() tokenProvider,
+) {
+  return LmStudioModelRepository(
+    LmStudioClient(baseUrl, tokenProvider: tokenProvider, client: httpClient),
+  );
 }

@@ -41,7 +41,8 @@ Start the LM Studio server on a Mac or PC on the same network as the iPhone,
 then open **Servers** in the app and add its address. A bare host such as
 `bigmac.local` or `192.168.1.20` works: the app assumes `http://` and port
 1234, so it saves `http://bigmac.local:1234`. Use the host's LAN name or IP,
-because a `localhost` address points at the iPhone itself.
+because a `localhost` address points at the iPhone itself. If LM Studio's
+Require Authentication is on, add its API token on the server (Add or Edit).
 
 ## Verify
 
