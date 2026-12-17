@@ -58,10 +58,7 @@ class ModelsView extends StatelessWidget {
                 onPull: (name) => bloc.add(PullRequested(name)),
               ),
               if (state.activePull case final pull?)
-                PullProgressView(
-                  pull: pull,
-                  onCancel: () => bloc.add(const PullCancelled()),
-                ),
+                PullProgressView(pull: pull),
               if (state.models.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),

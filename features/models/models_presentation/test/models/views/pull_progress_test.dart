@@ -19,7 +19,6 @@ void main() {
                 modelName: 'llama3',
                 startedAt: DateTime(2026, 11, 9),
               ),
-              onCancel: () {},
             ),
           ),
         ),

@@ -24,7 +24,6 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
     on<ModelsSearchChanged>(_onSearchChanged);
     on<PullRequested>(_onPullRequested);
     on<CatalogPullRequested>(_onCatalogPullRequested);
-    on<PullCancelled>(_onPullCancelled);
     on<ModelLoadRequested>(_onModelLoadRequested);
     on<ModelUnloadRequested>(_onModelUnloadRequested);
     on<ModelContextChangeRequested>(_onContextChangeRequested);
@@ -144,8 +143,8 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
       },
       cancelOnError: true,
     );
-    // A cancelled pull returns at once: by now a newer pull may own the
-    // subscription and the progress card, so it must touch neither.
+    // A pull cancelled by close() returns at once: the bloc is closing, so
+    // it must not emit.
     if (await done.future) return;
     _pullSubscription = null;
     _pullDone = null;
@@ -156,18 +155,6 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
     // The pull succeeded: clear the progress card and refresh the list (D-4).
     emit(state.copyWith(activePull: const Value(null)));
     await _load(emit);
-  }
-
-  Future<void> _onPullCancelled(
-    PullCancelled event,
-    Emitter<ModelsState> emit,
-  ) async {
-    final subscription = _pullSubscription;
-    if (subscription == null) return;
-    _pullSubscription = null;
-    _finishPull(cancelled: true);
-    emit(state.copyWith(activePull: const Value(null)));
-    await subscription.cancel();
   }
 
   Future<void> _onModelLoadRequested(

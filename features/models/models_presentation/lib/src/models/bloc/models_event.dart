@@ -34,12 +34,6 @@ class CatalogPullRequested extends ModelsEvent {
   final String? quantization;
 }
 
-/// Stops watching the active pull by cancelling its stream subscription. The
-/// server keeps downloading.
-class PullCancelled extends ModelsEvent {
-  const PullCancelled();
-}
-
 /// Loads [modelName] with [contextLength] tokens of context.
 class ModelLoadRequested extends ModelsEvent {
   const ModelLoadRequested(this.modelName, this.contextLength);

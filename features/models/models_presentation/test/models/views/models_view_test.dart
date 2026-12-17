@@ -155,62 +155,72 @@ void main() {
     expect(find.textContaining('"gpt"'), findsOneWidget);
   });
 
-  testWidgets(
-    'pull shows progress with percent, then stop watching restores the bar',
-    (tester) async {
-      final controller = StreamController<PullProgress>();
-      addTearDown(controller.close);
-      final fake = FakeModelRepository(
-        models: [testModel('llama3')],
-        pullStream: (_) => controller.stream,
-      );
-      await pumpModels(tester, repository: fake);
+  testWidgets('pull shows progress with percent and no stop control', (
+    tester,
+  ) async {
+    final controller = StreamController<PullProgress>();
+    addTearDown(controller.close);
+    final fake = FakeModelRepository(
+      models: [testModel('llama3')],
+      pullStream: (_) => controller.stream,
+    );
+    await pumpModels(tester, repository: fake);
 
-      await tester.enterText(find.byKey(const Key('pull-name-field')), 'phi3');
-      await tester.tap(find.text('Pull'));
-      await tester.pump();
+    await tester.enterText(find.byKey(const Key('pull-name-field')), 'phi3');
+    await tester.tap(find.text('Pull'));
+    await tester.pump();
 
-      expect(find.text('Pulling phi3'), findsOneWidget);
-      // The pull bar is disabled while a pull is active (D-3).
-      expect(
-        tester
-            .widget<TextField>(find.byKey(const Key('pull-name-field')))
-            .enabled,
-        isFalse,
-      );
-      expect(
-        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
-        isNull,
-      );
+    expect(find.text('Pulling phi3'), findsOneWidget);
+    // The pull bar is disabled while a pull is active (D-3).
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('pull-name-field')))
+          .enabled,
+      isFalse,
+    );
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
 
-      controller.add(
-        const PullProgress(status: 'downloading', total: 1000, completed: 500),
-      );
-      await tester.pumpAndSettle();
+    controller.add(
+      const PullProgress(status: 'downloading', total: 1000, completed: 500),
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.text('50%'), findsOneWidget);
-      expect(find.textContaining('downloading'), findsOneWidget);
+    expect(find.text('50%'), findsOneWidget);
+    expect(find.textContaining('downloading'), findsOneWidget);
 
-      // A counter-less step must not blink the percent back to indeterminate.
-      controller.add(const PullProgress(status: 'verifying sha256 digest'));
-      await tester.pumpAndSettle();
+    // A counter-less step must not blink the percent back to indeterminate.
+    controller.add(const PullProgress(status: 'verifying sha256 digest'));
+    await tester.pumpAndSettle();
 
-      expect(find.text('50%'), findsOneWidget);
-      expect(find.textContaining('verifying sha256 digest'), findsOneWidget);
+    expect(find.text('50%'), findsOneWidget);
+    expect(find.textContaining('verifying sha256 digest'), findsOneWidget);
 
-      await tester.tap(find.text('Stop watching'));
-      await tester.pumpAndSettle();
+    expect(find.text('Stop watching'), findsNothing);
+    expect(fake.pulledModels, ['phi3']);
+  });
 
-      expect(find.text('Pulling phi3'), findsNothing);
-      expect(
-        tester
-            .widget<TextField>(find.byKey(const Key('pull-name-field')))
-            .enabled,
-        isTrue,
-      );
-      expect(fake.pulledModels, ['phi3']);
-    },
-  );
+  testWidgets('leaving the screen stops watching the pull', (tester) async {
+    final controller = StreamController<PullProgress>();
+    addTearDown(controller.close);
+    final fake = FakeModelRepository(
+      models: [testModel('llama3')],
+      pullStream: (_) => controller.stream,
+    );
+    await pumpModels(tester, repository: fake);
+
+    await tester.enterText(find.byKey(const Key('pull-name-field')), 'phi3');
+    await tester.tap(find.text('Pull'));
+    await tester.pump();
+    expect(controller.hasListener, isTrue);
+
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    await tester.pumpAndSettle();
+
+    expect(controller.hasListener, isFalse);
+  });
 
   testWidgets('reloads the list after a successful pull', (tester) async {
     final fake = FakeModelRepository(models: [testModel('llama3')]);
