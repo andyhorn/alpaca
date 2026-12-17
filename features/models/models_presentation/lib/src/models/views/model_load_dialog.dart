@@ -5,7 +5,7 @@ import 'package:ui_kit/ui_kit.dart';
 import 'number_format.dart';
 
 /// Checks [input] as a context length: a positive whole number, no larger
-/// than [maxContextLength] when the backend reports one. Returns the error
+/// than [maxContextLength] when the server reports one. Returns the error
 /// message, or null when valid.
 String? validateContextLength(String? input, {int? maxContextLength}) {
   final length = int.tryParse(input?.trim() ?? '');

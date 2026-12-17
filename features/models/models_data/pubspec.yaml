@@ -14,8 +14,6 @@ dependencies:
     sdk: flutter
   models_domain:
     path: ../models_domain
-  ollama_client:
-    path: ../../../shared/ollama_client
   lm_studio_client:
     path: ../../../shared/lm_studio_client
   hugging_face_client:

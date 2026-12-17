@@ -7,13 +7,11 @@ import '../mappers/lm_studio_model_mapper.dart';
 
 /// The LM Studio implementation of [ModelRepository].
 ///
-/// It lists, loads, unloads and downloads models. LM Studio has no delete
-/// endpoint, so [deleteModel] throws [UnsupportedError]; [capabilities]
-/// says so.
+/// It lists, loads, unloads and downloads models.
 ///
 /// Downloads run on the server as jobs that this repository polls. LM
 /// Studio has no cancel endpoint, so cancelling the progress stream only
-/// stops watching; [capabilities] reports `canCancelPull: false`.
+/// stops watching.
 class LmStudioModelRepository implements ModelRepository {
   LmStudioModelRepository(
     this._client, {
@@ -34,18 +32,10 @@ class LmStudioModelRepository implements ModelRepository {
   static const defaultPollInterval = Duration(seconds: 1);
   static const defaultMaxPollFailures = 5;
 
-  @override
-  ModelCapabilities get capabilities => const ModelCapabilities(
-    canPull: true,
-    canDelete: false,
-    canManageLoad: true,
-    canCancelPull: false,
-  );
-
   static const _mapper = LmStudioModelMapper();
 
   @override
-  Future<List<OllamaModel>> listModels() async {
+  Future<List<Model>> listModels() async {
     final dtos = await _client.listModels();
     return [for (final dto in dtos) _mapper.fromDto(dto)];
   }
@@ -91,11 +81,6 @@ class LmStudioModelRepository implements ModelRepository {
   /// LM Studio names Unsloth Dynamic quantizations without the `UD-` prefix
   /// and answers 404 `model_not_found` for the prefixed label.
   static final _dynamicPrefix = RegExp('^UD-', caseSensitive: false);
-
-  @override
-  Future<void> deleteModel(String name) {
-    throw UnsupportedError('LM Studio does not support deleting models.');
-  }
 
   /// Starts a download job and polls it until it completes or fails.
   ///

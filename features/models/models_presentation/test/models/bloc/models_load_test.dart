@@ -3,35 +3,24 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:models_domain/models_domain.dart';
 import 'package:models_presentation/models_presentation.dart';
-import 'package:ollama_client/ollama_client.dart';
 
+import '../../support/fake_exceptions.dart';
 import '../../support/fake_model_repository.dart';
 
 void main() {
   group('load management', () {
-    const manageLoad = ModelCapabilities(
-      canPull: false,
-      canDelete: false,
-      canManageLoad: true,
-    );
-
     late FakeModelRepository lmRepository;
     late ModelsBloc lmBloc;
 
     setUp(() {
-      lmRepository = FakeModelRepository(
-        models: [testModel('qwen')],
-        capabilities: manageLoad,
-      );
+      lmRepository = FakeModelRepository(models: [testModel('qwen')]);
       lmBloc = ModelsBloc(
         listModels: ListModels(lmRepository),
         pullModel: PullModel(lmRepository),
         pullCatalogModel: PullCatalogModel(lmRepository),
-        deleteModel: DeleteModel(lmRepository),
         loadModel: LoadModel(lmRepository),
         unloadModel: UnloadModel(lmRepository),
         changeModelContext: ChangeModelContext(lmRepository),
-        capabilities: lmRepository.capabilities,
       );
       addTearDown(lmBloc.close);
     });
@@ -129,7 +118,7 @@ void main() {
     test(
       'a failed load reports through describeBackendError and re-lists',
       () async {
-        lmRepository.loadError = const OllamaApiException(
+        lmRepository.loadError = const FakeApiException(
           'not enough memory',
           statusCode: 500,
         );
@@ -152,7 +141,7 @@ void main() {
 
     test('a failed unload shows the error', () async {
       seedLoaded();
-      lmRepository.unloadError = const OllamaNetworkException('refused');
+      lmRepository.unloadError = const FakeNetworkException('refused');
 
       final state = await settle(const ModelUnloadRequested('qwen'));
 
@@ -176,7 +165,7 @@ void main() {
 
     test('a failed unload stops the context change before loading', () async {
       seedLoaded();
-      lmRepository.unloadError = const OllamaApiException(
+      lmRepository.unloadError = const FakeApiException(
         'busy',
         statusCode: 500,
       );
@@ -196,7 +185,7 @@ void main() {
 
     test('a failed load after the unload still re-lists', () async {
       seedLoaded();
-      lmRepository.loadError = const OllamaApiException(
+      lmRepository.loadError = const FakeApiException(
         'no memory',
         statusCode: 500,
       );
@@ -214,37 +203,12 @@ void main() {
     });
 
     test('a failed re-list before the action skips the action', () async {
-      lmRepository.listError = const OllamaNetworkException('refused');
+      lmRepository.listError = const FakeNetworkException('refused');
 
       final state = await settle(const ModelLoadRequested('qwen', 8192));
 
       expect(lmRepository.calls, ['list', 'list']);
       expect(state.error, contains('Could not reach'));
-    });
-
-    test('ignores actions when the backend cannot manage loading', () async {
-      final ollamaRepository = FakeModelRepository(
-        models: [testModel('llama3')],
-      );
-      final ollamaBloc = ModelsBloc(
-        listModels: ListModels(ollamaRepository),
-        pullModel: PullModel(ollamaRepository),
-        pullCatalogModel: PullCatalogModel(ollamaRepository),
-        deleteModel: DeleteModel(ollamaRepository),
-        loadModel: LoadModel(ollamaRepository),
-        unloadModel: UnloadModel(ollamaRepository),
-        changeModelContext: ChangeModelContext(ollamaRepository),
-        capabilities: ollamaRepository.capabilities,
-      );
-      addTearDown(ollamaBloc.close);
-
-      ollamaBloc
-        ..add(const ModelLoadRequested('llama3', 8192))
-        ..add(const ModelUnloadRequested('llama3'));
-      await Future<void>.delayed(Duration.zero);
-
-      expect(ollamaRepository.calls, isEmpty);
-      expect(ollamaBloc.state.busy, isEmpty);
     });
   });
 }

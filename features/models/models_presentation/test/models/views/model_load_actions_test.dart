@@ -7,17 +7,6 @@ import 'package:models_presentation/models_presentation.dart';
 import '../../support/fake_model_repository.dart';
 
 void main() {
-  const ollama = ModelCapabilities(
-    canPull: true,
-    canDelete: true,
-    canManageLoad: false,
-  );
-  const lmStudio = ModelCapabilities(
-    canPull: false,
-    canDelete: false,
-    canManageLoad: true,
-  );
-
   final unloaded = testModel('llama3')
       .copyWith(maxContextLength: const Value(8192));
   final loaded = testModel('qwen').copyWith(
@@ -28,14 +17,8 @@ void main() {
     ],
   );
 
-  Future<FakeModelRepository> pumpModels(
-    WidgetTester tester,
-    ModelCapabilities capabilities,
-  ) async {
-    final repository = FakeModelRepository(
-      models: [unloaded, loaded],
-      capabilities: capabilities,
-    );
+  Future<FakeModelRepository> pumpModels(WidgetTester tester) async {
+    final repository = FakeModelRepository(models: [unloaded, loaded]);
     await tester.pumpWidget(
       MaterialApp(home: ModelsScreen(repository: repository)),
     );
@@ -43,21 +26,10 @@ void main() {
     return repository;
   }
 
-  testWidgets('hides every load action when the backend cannot manage load', (
-    tester,
-  ) async {
-    await pumpModels(tester, ollama);
-
-    expect(find.text('Load'), findsNothing);
-    expect(find.byTooltip('Unload'), findsNothing);
-    expect(find.byTooltip('Change context length'), findsNothing);
-    expect(find.textContaining('Loaded'), findsNothing);
-  });
-
   testWidgets('shows load for an unloaded model and instance rows', (
     tester,
   ) async {
-    await pumpModels(tester, lmStudio);
+    await pumpModels(tester);
 
     expect(find.text('Load'), findsOneWidget);
     expect(find.text('Loaded · 8,192 of 262,144'), findsOneWidget);
@@ -68,7 +40,7 @@ void main() {
   });
 
   testWidgets('load asks for a length and loads the model', (tester) async {
-    final repository = await pumpModels(tester, lmStudio);
+    final repository = await pumpModels(tester);
 
     await tester.tap(find.text('Load'));
     await tester.pumpAndSettle();
@@ -86,7 +58,7 @@ void main() {
   });
 
   testWidgets('unload dispatches for the tapped instance', (tester) async {
-    final repository = await pumpModels(tester, lmStudio);
+    final repository = await pumpModels(tester);
 
     await tester.tap(find.byTooltip('Unload').last);
     await tester.pumpAndSettle();
@@ -97,7 +69,7 @@ void main() {
   testWidgets('change context unloads then loads at the new length', (
     tester,
   ) async {
-    final repository = await pumpModels(tester, lmStudio);
+    final repository = await pumpModels(tester);
 
     await tester.tap(find.byTooltip('Change context length').first);
     await tester.pumpAndSettle();

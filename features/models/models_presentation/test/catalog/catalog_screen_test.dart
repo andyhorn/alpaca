@@ -116,23 +116,6 @@ void main() {
     expect(find.text('Pulling unsloth/Qwen3-4B-GGUF:Q4_K_M'), findsOneWidget);
   });
 
-  testWidgets('no browse button when the backend cannot pull', (tester) async {
-    await pump(
-      tester,
-      repository: FakeModelRepository(
-        models: [testModel('llama3')],
-        capabilities: const ModelCapabilities(
-          canPull: false,
-          canDelete: false,
-          canManageLoad: true,
-        ),
-      ),
-      catalog: catalogWithQwen(),
-    );
-
-    expect(find.byKey(const Key('browse-catalog-button')), findsNothing);
-  });
-
   testWidgets('no browse button without a catalog', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -194,12 +177,6 @@ void main() {
       repository: FakeModelRepository(
         models: [testModel('qwen')],
         pullStream: (_) => controller.stream,
-        capabilities: const ModelCapabilities(
-          canPull: true,
-          canDelete: false,
-          canManageLoad: true,
-          canCancelPull: false,
-        ),
       ),
       catalog: catalogWithQwen(),
     );

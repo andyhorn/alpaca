@@ -56,53 +56,10 @@ void main() {
     });
   });
 
-  group('urlAfterBackendSwitch', () {
-    test('uses the new default when the field is empty', () {
-      expect(
-        urlAfterBackendSwitch(current: '  ', from: .ollama, to: .lmStudio),
-        BackendType.lmStudio.defaultUrl,
-      );
-    });
-
-    test('replaces the other backend default', () {
-      expect(
-        urlAfterBackendSwitch(
-          current: BackendType.ollama.defaultUrl,
-          from: .ollama,
-          to: .lmStudio,
-        ),
-        BackendType.lmStudio.defaultUrl,
-      );
-      expect(
-        urlAfterBackendSwitch(
-          current: BackendType.lmStudio.defaultUrl,
-          from: .lmStudio,
-          to: .ollama,
-        ),
-        BackendType.ollama.defaultUrl,
-      );
-    });
-
-    test('keeps an address the user typed', () {
-      expect(
-        urlAfterBackendSwitch(
-          current: 'http://bigmac.local:1234',
-          from: .ollama,
-          to: .lmStudio,
-        ),
-        'http://bigmac.local:1234',
-      );
-    });
-
-    test('keeps the new backend default when it is already there', () {
-      expect(
-        urlAfterBackendSwitch(
-          current: BackendType.lmStudio.defaultUrl,
-          from: .ollama,
-          to: .lmStudio,
-        ),
-        'http://localhost:1234',
-      );
+  group('lmStudioDefaultUrl', () {
+    test('is the local LM Studio address', () {
+      expect(lmStudioDefaultUrl, 'http://localhost:1234');
+      expect(isValidServerUrl(lmStudioDefaultUrl), isTrue);
     });
   });
 }

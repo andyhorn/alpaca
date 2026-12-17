@@ -2,21 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:models_domain/models_domain.dart';
 
 class _FakeModelRepository implements ModelRepository {
-  final List<OllamaModel> modelsToReturn = [];
+  final List<Model> modelsToReturn = [];
   final List<PullProgress> progressToYield = [];
 
-  String? deletedModelName;
   String? pulledModelName;
 
   @override
-  ModelCapabilities get capabilities => const ModelCapabilities(
-    canPull: true,
-    canDelete: true,
-    canManageLoad: false,
-  );
-
-  @override
-  Future<List<OllamaModel>> listModels() async => modelsToReturn;
+  Future<List<Model>> listModels() async => modelsToReturn;
 
   @override
   Stream<PullProgress> pullModel(String name) async* {
@@ -40,11 +32,6 @@ class _FakeModelRepository implements ModelRepository {
   }
 
   @override
-  Future<void> deleteModel(String name) async {
-    deletedModelName = name;
-  }
-
-  @override
   Future<ModelInstance> loadModel(String name, int contextLength) {
     throw UnimplementedError();
   }
@@ -64,7 +51,7 @@ void main() {
 
   group('ListModels', () {
     test('returns models from repository', () async {
-      final model = OllamaModel(
+      final model = Model(
         name: 'llama3',
         model: 'llama3:latest',
         modifiedAt: DateTime.now(),
@@ -93,9 +80,10 @@ void main() {
       final repository = _FakeModelRepository()
         ..progressToYield.add(const PullProgress(status: 'success'));
 
-      final events = await PullCatalogModel(
-        repository,
-      )('unsloth/Qwen3-4B-GGUF', quantization: 'Q4_K_M').toList();
+      final events = await PullCatalogModel(repository)(
+        'unsloth/Qwen3-4B-GGUF',
+        quantization: 'Q4_K_M',
+      ).toList();
 
       expect(repository.catalogPull, (
         repoId: 'unsloth/Qwen3-4B-GGUF',
@@ -128,16 +116,6 @@ void main() {
 
       expect(progress, isEmpty);
       expect(repository.pulledModelName, equals('llama3'));
-    });
-  });
-
-  group('DeleteModel', () {
-    test('forwards model name to repository', () async {
-      final useCase = DeleteModel(repository);
-
-      await useCase('llama3');
-
-      expect(repository.deletedModelName, equals('llama3'));
     });
   });
 }

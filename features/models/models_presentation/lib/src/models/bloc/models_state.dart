@@ -7,19 +7,14 @@ class ModelsState {
   /// as soon as the bloc is created, so the first frame shows a spinner
   /// instead of an empty list.
   const ModelsState({
-    required this.capabilities,
     this.isLoading = true,
     this.error,
     this.models = const [],
     this.query = '',
     this.activePull,
-    this.deletingModel,
     this.busy = const {},
     this.requestedContext = const {},
   });
-
-  /// What the connected backend supports; the view gates actions on it.
-  final ModelCapabilities capabilities;
 
   /// Whether a list load is in flight.
   final bool isLoading;
@@ -28,16 +23,13 @@ class ModelsState {
   final String? error;
 
   /// All models on the connected server.
-  final List<OllamaModel> models;
+  final List<Model> models;
 
   /// The current search query (D6: filtered client-side).
   final String query;
 
   /// The pull in flight, when one is active (D-3: at most one).
   final ActivePull? activePull;
-
-  /// The model being deleted, while a confirmed delete is in flight.
-  final String? deletingModel;
 
   /// Model names and instance ids with a load, unload or context change in
   /// flight. A load is keyed by model name; an unload or change by instance
@@ -54,7 +46,7 @@ class ModelsState {
 
   /// Models matching [query], case-insensitively over name, family,
   /// parameter size, and quantization (D6).
-  List<OllamaModel> get filteredModels {
+  List<Model> get filteredModels {
     final needle = query.trim().toLowerCase();
     if (needle.isEmpty) return models;
     return [
@@ -63,7 +55,7 @@ class ModelsState {
     ];
   }
 
-  static bool _matches(OllamaModel model, String needle) {
+  static bool _matches(Model model, String needle) {
     final details = model.details;
     return model.name.toLowerCase().contains(needle) ||
         _contains(details?.family, needle) ||
@@ -77,21 +69,18 @@ class ModelsState {
   ModelsState copyWith({
     bool? isLoading,
     Patch<String?> error = const Unchanged(),
-    List<OllamaModel>? models,
+    List<Model>? models,
     String? query,
     Patch<ActivePull?> activePull = const Unchanged(),
-    Patch<String?> deletingModel = const Unchanged(),
     Set<String>? busy,
     Map<String, int>? requestedContext,
   }) {
     return ModelsState(
-      capabilities: capabilities,
       isLoading: isLoading ?? this.isLoading,
       error: error.resolve(this.error),
       models: models ?? this.models,
       query: query ?? this.query,
       activePull: activePull.resolve(this.activePull),
-      deletingModel: deletingModel.resolve(this.deletingModel),
       busy: busy ?? this.busy,
       requestedContext: requestedContext ?? this.requestedContext,
     );
@@ -100,7 +89,7 @@ class ModelsState {
 
 /// The pull in flight (D-2: pure state logic, no timers in the UI).
 ///
-/// Ollama multiplexes progress for every layer of a model into one stream:
+/// Progress for every layer of a model can arrive in one stream:
 /// byte-counter events per digest, interleaved with counter-less steps
 /// (layer starts, verifying, writing) and, for sharded models, overlapping
 /// digests. Per-event deltas are therefore unreliable — a layer start wipes

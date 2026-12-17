@@ -52,7 +52,7 @@ void main() {
     expect(find.text('Active'), findsOneWidget);
     expect(find.byIcon(Icons.bolt_outlined), findsOneWidget);
     // Both rows finished their connection test.
-    expect(find.text('Ollama 0.40.11 · 12 ms'), findsNWidgets(2));
+    expect(find.text('Connected · 12 ms'), findsNWidgets(2));
     expect(find.text('Add server'), findsOneWidget);
   });
 
@@ -61,15 +61,17 @@ void main() {
   ) async {
     final fake = FakeServerRepository();
     fake.testResultsByURL['http://192.168.1.10:11434'] = ConnectionTest.failure(
-      'Failed to reach Ollama server at http://192.168.1.10:11434',
+      'Failed to reach LM Studio server at http://192.168.1.10:11434',
     );
     await pumpServers(tester, repository: fake);
 
     expect(
-      find.text('Failed to reach Ollama server at http://192.168.1.10:11434'),
+      find.text(
+        'Failed to reach LM Studio server at http://192.168.1.10:11434',
+      ),
       findsOneWidget,
     );
-    expect(find.text('Ollama 0.40.11 · 12 ms'), findsOneWidget);
+    expect(find.text('Connected · 12 ms'), findsOneWidget);
   });
 
   testWidgets('retests a single row on demand', (tester) async {
@@ -109,7 +111,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    expect(find.text('Ollama 0.40.11 · 12 ms'), findsNWidgets(3));
+    expect(find.text('Connected · 12 ms'), findsNWidgets(3));
 
     await tester.tap(find.byKey(const Key('server-save-button')));
     await tester.pumpAndSettle();
@@ -135,7 +137,7 @@ void main() {
 
     expect(
       find.text(
-        'Enter an absolute http(s) address, e.g. http://localhost:11434',
+        'Enter an absolute http(s) address, e.g. http://localhost:1234',
       ),
       findsOneWidget,
     );
@@ -221,6 +223,37 @@ void main() {
     expect(style.foregroundColor?.resolve({}), scheme.onSecondaryContainer);
   });
 
+  testWidgets('adds a server, stripping a pasted /v1', (tester) async {
+    final fake = await pumpServers(tester);
+    await tester.tap(find.text('Add server'));
+    await tester.pumpAndSettle();
+    final urlField = find.byKey(const Key('server-url-field'));
+    await tester.enterText(
+      find.byKey(const Key('server-name-field')),
+      'Studio',
+    );
+    await tester.enterText(urlField, 'http://host:1234/v1');
+
+    await tester.tap(find.byKey(const Key('server-test-button')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<TextField>(urlField).controller!.text,
+      'http://host:1234',
+    );
+    expect(fake.testedUrls.last, 'http://host:1234');
+
+    await tester.enterText(urlField, 'http://host:1234/v1');
+    await tester.tap(find.byKey(const Key('server-save-button')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(fake.servers.last.url, 'http://host:1234');
+  });
+
   testWidgets('edits a server in place through the dialog', (tester) async {
     final fake = await pumpServers(tester);
 
@@ -249,7 +282,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    expect(find.text('Ollama 0.40.11 · 12 ms'), findsNWidgets(3));
+    expect(find.text('Connected · 12 ms'), findsNWidgets(3));
 
     await tester.enterText(
       find.byKey(const Key('server-name-field')),
@@ -334,14 +367,11 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     held.complete(
-      ConnectionTest.success(
-        version: '0.40.11',
-        latency: const Duration(milliseconds: 40),
-      ),
+      ConnectionTest.success(latency: const Duration(milliseconds: 40)),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Ollama 0.40.11 · 40 ms'), findsOneWidget);
+    expect(find.text('Connected · 40 ms'), findsOneWidget);
     expect(find.text('Testing…'), findsNothing);
   });
 
@@ -486,150 +516,29 @@ void main() {
     });
   });
 
-  group('discovery', () {
-    testWidgets('lays out inside the screen and lists a found server', (
-      tester,
-    ) async {
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await pumpServers(tester);
-
-      await tester.tap(find.widgetWithText(FilledButton, 'Discover Servers'));
-      await tester.pumpAndSettle();
-
-      expect(tester.takeException(), isNull);
-      expect(find.text('test.local'), findsOneWidget);
-      expect(find.text('Version: 0.40.11'), findsOneWidget);
-      expect(find.text('Latency: 50ms'), findsOneWidget);
-      expect(find.widgetWithText(ElevatedButton, 'Add'), findsOneWidget);
-      // The saved servers stay on screen beneath the section.
-      final viewport = Offset.zero & tester.view.physicalSize;
-      expect(viewport.contains(tester.getCenter(find.text('Local'))), isTrue);
-    });
-
-    testWidgets('says nothing until a scan finds nothing', (tester) async {
-      await pumpServers(
-        tester,
-        repository: _DiscoveringRepository(count: 0, isOllama: true),
-      );
-      expect(find.text('No servers discovered'), findsNothing);
-
-      await tester.tap(find.widgetWithText(FilledButton, 'Discover Servers'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('No servers discovered'), findsOneWidget);
-    });
-
-    testWidgets('shows a non-Ollama host without an Add button', (
-      tester,
-    ) async {
-      await pumpServers(
-        tester,
-        repository: _DiscoveringRepository(count: 1, isOllama: false),
-      );
-
-      await tester.tap(find.widgetWithText(FilledButton, 'Discover Servers'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Not Ollama'), findsOneWidget);
-      expect(find.widgetWithText(ElevatedButton, 'Add'), findsNothing);
-    });
-
-    testWidgets('a long result list scrolls without a layout error', (
-      tester,
-    ) async {
-      await pumpServers(
-        tester,
-        repository: _DiscoveringRepository(count: 30, isOllama: true),
-      );
-
-      await tester.tap(find.widgetWithText(FilledButton, 'Discover Servers'));
-      await tester.pumpAndSettle();
-
-      expect(tester.takeException(), isNull);
-      expect(find.text('host-0'), findsOneWidget);
-
-      await tester.drag(find.byType(ListView).first, const Offset(0, -3000));
-      await tester.pumpAndSettle();
-      expect(find.text('host-29'), findsOneWidget);
-    });
-
-    testWidgets('a phone in landscape does not overflow', (tester) async {
-      tester.view.physicalSize = const Size(844, 390);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await pumpServers(
-        tester,
-        repository: _DiscoveringRepository(count: 30, isOllama: true),
-      );
-
-      await tester.tap(find.widgetWithText(FilledButton, 'Discover Servers'));
-      await tester.pumpAndSettle();
-
-      expect(tester.takeException(), isNull);
-
-      await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
-      await tester.pumpAndSettle();
-      final viewport = Offset.zero & tester.view.physicalSize;
-      expect(viewport.contains(tester.getCenter(find.text('Local'))), isTrue);
-    });
-
-    testWidgets('a short screen with both errors and large text scrolls', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(360, 400);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final repository = _FailingDiscoveryRepository()
-        ..listError = StateError('prefs unavailable');
-      await tester.pumpWidget(
-        MaterialApp(
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(textScaler: const TextScaler.linear(2)),
-            child: child!,
-          ),
-          home: ServersScreen(repository: repository, onActiveChanged: () {}),
+  testWidgets('a short screen with an error and large text scrolls', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repository = FakeServerRepository()
+      ..listError = StateError('prefs unavailable');
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
         ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pumpAndSettle();
-
-      await tester.ensureVisible(
-        find.widgetWithText(FilledButton, 'Discover Servers'),
-      );
-      await tester.pump();
-      await tester.tap(find.widgetWithText(FilledButton, 'Discover Servers'));
-      await tester.pumpAndSettle();
-
-      expect(tester.takeException(), isNull);
-      expect(find.textContaining('prefs unavailable'), findsOneWidget);
-      expect(find.textContaining('scan failed'), findsOneWidget);
-    });
-  });
-}
-
-class _FailingDiscoveryRepository extends FakeServerRepository {
-  @override
-  Stream<DiscoveredServer> discoverServers() =>
-      Stream.error(StateError('scan failed'));
-}
-
-class _DiscoveringRepository extends FakeServerRepository {
-  _DiscoveringRepository({required this.count, required this.isOllama});
-
-  final int count;
-  final bool isOllama;
-
-  @override
-  Stream<DiscoveredServer> discoverServers() => Stream.fromIterable([
-    for (var i = 0; i < count; i++)
-      DiscoveredServer(
-        host: 'host-$i',
-        discoveredAt: DateTime(2026, 11, 11),
-        isOllama: isOllama,
-        version: isOllama ? '0.40.11' : null,
+        home: ServersScreen(repository: repository, onActiveChanged: () {}),
       ),
-  ]);
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('prefs unavailable'), findsOneWidget);
+  });
 }

@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lm_studio_client/lm_studio_client.dart';
 import 'package:models_data/models_data.dart';
 import 'package:models_domain/models_domain.dart';
-import 'package:ollama_client/ollama_client.dart';
 
 const _fixtures = '../../../shared/lm_studio_client/test/fixtures';
 
@@ -55,10 +54,6 @@ class _FakeLmStudioClient extends LmStudioClient {
     if (unloadError case final error?) throw error;
     return UnloadModelResponseDto.fromJson(_fixture('unload_response.json'));
   }
-}
-
-class _FakeOllamaClient extends OllamaClient {
-  _FakeOllamaClient() : super(Uri.parse('http://localhost:11434'));
 }
 
 void main() {
@@ -163,18 +158,6 @@ void main() {
         LmStudioModelRepository(client).unloadModel('gone'),
         throwsA(same(error)),
       );
-    });
-  });
-
-  group('ModelRepositoryImpl load management', () {
-    final repository = ModelRepositoryImpl(_FakeOllamaClient());
-
-    test('loadModel throws UnsupportedError', () {
-      expect(() => repository.loadModel('x', 1), throwsUnsupportedError);
-    });
-
-    test('unloadModel throws UnsupportedError', () {
-      expect(() => repository.unloadModel('x'), throwsUnsupportedError);
     });
   });
 }

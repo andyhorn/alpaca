@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:models_domain/models_domain.dart';
 import 'package:models_presentation/models_presentation.dart';
-import 'package:ollama_client/ollama_client.dart';
 
 import '../support/fake_catalog_repository.dart';
+import '../support/fake_exceptions.dart';
 
 void main() {
   late FakeCatalogRepository catalog;
@@ -113,7 +113,7 @@ void main() {
   });
 
   test('a retry after a failure searches again', () async {
-    catalog.searchError = OllamaNetworkException('offline');
+    catalog.searchError = FakeNetworkException('offline');
     bloc.add(const CatalogSearchSubmitted('qwen'));
     await settled();
 
@@ -128,7 +128,7 @@ void main() {
   });
 
   test('a failed search shows the error', () async {
-    catalog.searchError = OllamaNetworkException('offline');
+    catalog.searchError = FakeNetworkException('offline');
 
     bloc.add(const CatalogSearchSubmitted('qwen'));
     final state = await settled();
@@ -149,7 +149,7 @@ void main() {
   });
 
   test('a failed quantization load shows the error', () async {
-    catalog.quantizationsError = OllamaNetworkException('offline');
+    catalog.quantizationsError = FakeNetworkException('offline');
 
     bloc.add(const CatalogRepoOpened('a/b'));
     final state = await bloc.stream.firstWhere(

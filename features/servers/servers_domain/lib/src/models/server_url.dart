@@ -1,4 +1,5 @@
-import 'backend_type.dart';
+/// The address LM Studio listens on when installed locally.
+const lmStudioDefaultUrl = 'http://localhost:1234';
 
 /// True when [candidate] is an absolute http(s) address with a non-empty
 /// host — the rule every layer applies to server URLs (S7).
@@ -41,19 +42,4 @@ String _stripV1FromText(String trimmed) {
     '',
   );
   return stripped == withoutSlashes ? trimmed : stripped;
-}
-
-/// The URL to show after the user switches [to] from [from] in the add form.
-///
-/// [current] is replaced by the new backend's default only when it is empty
-/// or still the other backend's default, so an address the user typed is
-/// never overwritten.
-String urlAfterBackendSwitch({
-  required String current,
-  required BackendType from,
-  required BackendType to,
-}) {
-  final trimmed = current.trim();
-  if (trimmed.isEmpty || trimmed == from.defaultUrl) return to.defaultUrl;
-  return current;
 }

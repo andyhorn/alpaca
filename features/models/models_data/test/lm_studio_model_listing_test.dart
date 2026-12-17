@@ -1,8 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lm_studio_client/lm_studio_client.dart';
 import 'package:models_data/models_data.dart';
-import 'package:models_domain/models_domain.dart';
-import 'package:ollama_client/ollama_client.dart';
 
 class _FakeLmStudioClient extends LmStudioClient {
   _FakeLmStudioClient(this.models) : super(Uri.parse('http://localhost:1234'));
@@ -11,10 +9,6 @@ class _FakeLmStudioClient extends LmStudioClient {
 
   @override
   Future<List<LmStudioModelDto>> listModels() async => models;
-}
-
-class _FakeOllamaClient extends OllamaClient {
-  _FakeOllamaClient() : super(Uri.parse('http://localhost:11434'));
 }
 
 void main() {
@@ -53,37 +47,6 @@ void main() {
       final models = await repository.listModels();
 
       expect(models.last.size, 0);
-    });
-
-    test('capabilities allow pull and load management, not delete', () {
-      expect(
-        repository.capabilities,
-        const ModelCapabilities(
-          canPull: true,
-          canDelete: false,
-          canManageLoad: true,
-          canCancelPull: false,
-        ),
-      );
-    });
-
-    test('deleteModel throws UnsupportedError', () {
-      expect(() => repository.deleteModel('x'), throwsUnsupportedError);
-    });
-  });
-
-  group('ModelRepositoryImpl capabilities', () {
-    test('allow pull and delete but not load management', () {
-      final repository = ModelRepositoryImpl(_FakeOllamaClient());
-
-      expect(
-        repository.capabilities,
-        const ModelCapabilities(
-          canPull: true,
-          canDelete: true,
-          canManageLoad: false,
-        ),
-      );
     });
   });
 }

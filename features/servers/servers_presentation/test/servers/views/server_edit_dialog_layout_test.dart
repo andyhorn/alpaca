@@ -29,9 +29,8 @@ void main() {
             onPressed: () => ServerEditDialog.show(
               context,
               profile: null,
-              onTest: (url, backendType) async =>
-                  ConnectionTest.failure('unused'),
-              onSubmitted: (name, url, backendType) {},
+              onTest: (url) async => ConnectionTest.failure('unused'),
+              onSubmitted: (name, url) {},
             ),
             child: const Text('open'),
           ),
@@ -52,12 +51,8 @@ void main() {
     expect(dialog.width, 358);
     expect(dialog.left, 16);
 
-    final selector = tester.getRect(find.byKey(const Key('backend-selector')));
-    expect(selector.left - dialog.left, 24);
-    expect(selector.width, 310);
-    expect(selector.height, 48);
-
     final name = tester.getRect(find.byKey(const Key('server-name-field')));
+    expect(name.left - dialog.left, 24);
     expect(name.width, 310);
     expect(name.height, 56);
 

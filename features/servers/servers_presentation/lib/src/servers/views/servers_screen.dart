@@ -42,10 +42,7 @@ class ServersScreen extends StatelessWidget {
             previous.activeId != null &&
             _activeProfile(previous) != _activeProfile(next),
         listener: (context, state) => onActiveChanged(),
-        child: ServersView(
-          testConnection: testServerConnection.call,
-          repository: repository,
-        ),
+        child: ServersView(testConnection: testServerConnection.call),
       ),
     );
   }

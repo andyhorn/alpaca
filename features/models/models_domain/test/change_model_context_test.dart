@@ -9,13 +9,6 @@ class _RecordingRepository implements ModelRepository {
   final List<String> calls = [];
 
   @override
-  ModelCapabilities get capabilities => const ModelCapabilities(
-    canPull: false,
-    canDelete: false,
-    canManageLoad: true,
-  );
-
-  @override
   Future<ModelInstance> loadModel(String name, int contextLength) async {
     calls.add('load $name $contextLength');
     if (loadError case final error?) throw error;
@@ -29,7 +22,7 @@ class _RecordingRepository implements ModelRepository {
   }
 
   @override
-  Future<List<OllamaModel>> listModels() => throw UnimplementedError();
+  Future<List<Model>> listModels() => throw UnimplementedError();
 
   @override
   Stream<PullProgress> pullModel(String name) => throw UnimplementedError();
@@ -39,9 +32,6 @@ class _RecordingRepository implements ModelRepository {
     String repoId, {
     String? quantization,
   }) => throw UnimplementedError();
-
-  @override
-  Future<void> deleteModel(String name) => throw UnimplementedError();
 }
 
 void main() {

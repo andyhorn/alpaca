@@ -17,7 +17,7 @@ class HomeView extends StatelessWidget {
         children: [
           _FeatureTile(
             title: 'Models',
-            subtitle: 'Browse, pull, and delete models',
+            subtitle: 'Load, unload, and download models',
             onTap: () => go(context, const ModelsRoute()),
           ),
           _FeatureTile(

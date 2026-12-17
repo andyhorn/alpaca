@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:models_domain/models_domain.dart';
 import 'package:models_presentation/models_presentation.dart';
-import 'package:ollama_client/ollama_client.dart';
 
+import '../../support/fake_catalog_repository.dart';
+import '../../support/fake_exceptions.dart';
 import '../../support/fake_model_repository.dart';
 
 void main() {
@@ -38,7 +39,7 @@ void main() {
       tester,
       repository: FakeModelRepository(
         models: [
-          const OllamaModel(
+          const Model(
             name: 'qwen',
             model: 'qwen',
             size: 4 * 1024 * 1024 * 1024,
@@ -49,6 +50,42 @@ void main() {
 
     expect(find.text('4.0 GB'), findsOneWidget);
     expect(find.textContaining('updated'), findsNothing);
+  });
+
+  testWidgets('the empty state points to Hugging Face with a catalog', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ModelsScreen(
+          repository: FakeModelRepository(models: []),
+          catalogRepository: FakeCatalogRepository(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Pull a model by name above, or browse Hugging Face '
+        'with the button in the top bar.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the empty state points to the Servers screen without one', (
+    tester,
+  ) async {
+    await pumpModels(tester, repository: FakeModelRepository(models: []));
+
+    expect(
+      find.text(
+        'Pull a model by name above, or check the server address on '
+        'the Servers screen.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('draws the search field unfilled with the outline stroke', (
@@ -119,7 +156,7 @@ void main() {
   });
 
   testWidgets(
-    'pull shows progress with percent, then cancel restores the bar',
+    'pull shows progress with percent, then stop watching restores the bar',
     (tester) async {
       final controller = StreamController<PullProgress>();
       addTearDown(controller.close);
@@ -161,7 +198,7 @@ void main() {
       expect(find.text('50%'), findsOneWidget);
       expect(find.textContaining('verifying sha256 digest'), findsOneWidget);
 
-      await tester.tap(find.text('Cancel'));
+      await tester.tap(find.text('Stop watching'));
       await tester.pumpAndSettle();
 
       expect(find.text('Pulling phi3'), findsNothing);
@@ -187,47 +224,13 @@ void main() {
     expect(find.text('Pulling phi3'), findsNothing);
   });
 
-  testWidgets('delete asks for confirmation and removes the card', (
-    tester,
-  ) async {
-    final fake = await pumpModels(tester);
-
-    await tester.tap(find.byTooltip('Delete model').first);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Delete model?'), findsOneWidget);
-    expect(find.textContaining('"llama3"'), findsOneWidget);
-
-    await tester.tap(find.text('Delete'));
-    await tester.pumpAndSettle();
-
-    expect(fake.deletedModels, ['llama3']);
-    expect(find.text('Llama 8B'), findsNothing);
-    expect(find.text('Mistral 7B'), findsOneWidget);
-  });
-
-  testWidgets('cancelling the delete dialog deletes nothing', (tester) async {
-    final fake = await pumpModels(tester);
-
-    await tester.tap(find.byTooltip('Delete model').first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-
-    expect(fake.deletedModels, isEmpty);
-    expect(find.text('Llama 8B'), findsOneWidget);
-  });
-
   testWidgets('shows an error state with retry', (tester) async {
     final fake = FakeModelRepository()
-      ..listError = const OllamaNetworkException('refused');
+      ..listError = const FakeNetworkException('refused');
     await tester.pumpWidget(MaterialApp(home: ModelsScreen(repository: fake)));
     await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining('Could not reach the Ollama server'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Could not reach the server'), findsOneWidget);
     expect(find.text('No models on this server'), findsOneWidget);
 
     fake

@@ -42,9 +42,9 @@ void main() {
       expect(state.activeId, 'local');
       expect(state.isLoading, isFalse);
       expect(state.error, isNull);
-      expect(state.statuses.values.map((status) => status.test?.version), [
-        '0.40.11',
-        '0.40.11',
+      expect(state.statuses.values.map((status) => status.test?.reachable), [
+        true,
+        true,
       ]);
       expect(repository.testedUrls, hasLength(2));
     });
@@ -52,7 +52,7 @@ void main() {
     test('surfaces connection failures as statuses, not errors', () async {
       repository.testResultsByURL['http://192.168.1.10:11434'] =
           ConnectionTest.failure(
-            'Failed to reach Ollama server at http://192.168.1.10:11434',
+            'Failed to reach LM Studio server at http://192.168.1.10:11434',
           );
       await load();
 
@@ -118,11 +118,7 @@ void main() {
       repository.testedUrls.clear();
 
       bloc.add(
-        const ServerAddSubmitted(
-          name: 'New box',
-          url: 'http://newbox:11434',
-          backendType: .ollama,
-        ),
+        const ServerAddSubmitted(name: 'New box', url: 'http://newbox:11434'),
       );
       await bloc.stream.firstWhere(
         (state) =>
@@ -179,13 +175,7 @@ void main() {
       await load();
       repository.addError = StateError('disk full');
 
-      bloc.add(
-        const ServerAddSubmitted(
-          name: 'X',
-          url: 'http://x:11434',
-          backendType: .ollama,
-        ),
-      );
+      bloc.add(const ServerAddSubmitted(name: 'X', url: 'http://x:11434'));
       await bloc.stream.firstWhere((state) => !state.isSaving);
 
       expect(bloc.state.error, contains('disk full'));
@@ -194,75 +184,12 @@ void main() {
       // A later, valid submission still works.
       repository.addError = null;
       bloc.add(
-        const ServerAddSubmitted(
-          name: 'Retry',
-          url: 'http://retry:11434',
-          backendType: .ollama,
-        ),
+        const ServerAddSubmitted(name: 'Retry', url: 'http://retry:11434'),
       );
       await bloc.stream.firstWhere(
         (state) => state.servers.any((server) => server.id == 'new-3'),
       );
       expect(bloc.state.servers, hasLength(3));
-    });
-  });
-
-  group('backend type routing', () {
-    test('an add event creates a profile of the chosen type and tests it as '
-        'that type', () async {
-      await load();
-      repository.testedUrls.clear();
-      repository.testedBackendTypes.clear();
-
-      bloc.add(
-        const ServerAddSubmitted(
-          name: 'Studio',
-          url: 'http://studio:1234',
-          backendType: .lmStudio,
-        ),
-      );
-      await bloc.stream.firstWhere(
-        (state) =>
-            !state.isSaving &&
-            state.servers.any((server) => server.id == 'new-3'),
-      );
-
-      expect(bloc.state.servers.last.backendType, BackendType.lmStudio);
-      expect(repository.testedBackendTypes, [BackendType.lmStudio]);
-    });
-
-    test(
-      'an edit event keeps the stored type and tests as that type',
-      () async {
-        repository.servers[1] = testLmStudioLanServer();
-        await load();
-        repository.testedBackendTypes.clear();
-
-        bloc.add(
-          const ServerEditSubmitted(
-            id: 'lan',
-            name: 'Renamed',
-            url: 'http://10.0.0.5:1234',
-          ),
-        );
-        await bloc.stream.firstWhere(
-          (state) => !state.isSaving && state.servers[1].name == 'Renamed',
-        );
-
-        expect(bloc.state.servers[1].backendType, BackendType.lmStudio);
-        expect(repository.testedBackendTypes, [BackendType.lmStudio]);
-      },
-    );
-
-    test('loading tests each profile as its own type', () async {
-      repository.servers[1] = testLmStudioLanServer();
-
-      await load();
-
-      expect(
-        repository.testedBackendTypes,
-        unorderedEquals([BackendType.ollama, BackendType.lmStudio]),
-      );
     });
   });
 

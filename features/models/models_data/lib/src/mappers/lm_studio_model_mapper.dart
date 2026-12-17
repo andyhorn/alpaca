@@ -7,11 +7,11 @@ class LmStudioModelMapper {
 
   /// LM Studio reports neither a modification date nor a digest, so both stay
   /// null.
-  OllamaModel fromDto(LmStudioModelDto dto) {
+  Model fromDto(LmStudioModelDto dto) {
     final instances = [
       for (final instance in dto.loadedInstances) ?instanceFromDto(instance),
     ];
-    return OllamaModel(
+    return Model(
       name: dto.key,
       model: dto.key,
       size: dto.sizeBytes ?? 0,

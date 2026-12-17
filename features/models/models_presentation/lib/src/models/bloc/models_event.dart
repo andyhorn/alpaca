@@ -34,20 +34,13 @@ class CatalogPullRequested extends ModelsEvent {
   final String? quantization;
 }
 
-/// Aborts the active pull by cancelling its stream subscription (D3).
+/// Stops watching the active pull by cancelling its stream subscription. The
+/// server keeps downloading.
 class PullCancelled extends ModelsEvent {
   const PullCancelled();
 }
 
-/// Deletes a model after the user confirmed the dialog (D-5).
-class ModelDeleteConfirmed extends ModelsEvent {
-  const ModelDeleteConfirmed(this.modelName);
-
-  final String modelName;
-}
-
-/// Loads [modelName] with [contextLength] tokens of context. Only reachable
-/// when the backend can manage loading.
+/// Loads [modelName] with [contextLength] tokens of context.
 class ModelLoadRequested extends ModelsEvent {
   const ModelLoadRequested(this.modelName, this.contextLength);
 

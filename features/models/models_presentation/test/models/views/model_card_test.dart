@@ -13,7 +13,7 @@ void main() {
   Future<void> pumpCard(
     WidgetTester tester,
     ThemeData theme, {
-    OllamaModel? model,
+    Model? model,
     bool withInstance = false,
   }) async {
     final base = model ?? testModel('llama3.2:3b');
@@ -25,7 +25,7 @@ void main() {
             width: 358,
             child: ModelCard(
               model: withInstance
-                  ? OllamaModel(
+                  ? Model(
                       name: base.name,
                       model: base.model,
                       size: base.size,
@@ -36,7 +36,6 @@ void main() {
                       ],
                     )
                   : base,
-              onDelete: () {},
               onLoad: () {},
               onUnload: (_) {},
               onChangeContext: (_) {},
@@ -47,38 +46,37 @@ void main() {
     );
   }
 
-  Color? colorOf(WidgetTester tester, Pattern text) => tester
-      .widget<Text>(find.textContaining(text))
-      .style
-      ?.color;
+  Color? colorOf(WidgetTester tester, Pattern text) =>
+      tester.widget<Text>(find.textContaining(text)).style?.color;
 
   for (final (name, theme) in themes) {
     group('in the $name theme', () {
-      testWidgets('draws title, subtitle, details and meta in their text tokens', (
-        tester,
-      ) async {
-        await pumpCard(tester, theme);
+      testWidgets(
+        'draws title, subtitle, details and meta in their text tokens',
+        (tester) async {
+          await pumpCard(tester, theme);
 
-        // Title should be readable format (family + parameterSize) when no display name
-        expect(
-          colorOf(tester, 'Llama 8B'),
-          AppColors.getTextPrimaryColor(theme.brightness),
-        );
-        // Subtitle should be model ID + quantization
-        expect(
-          colorOf(tester, 'llama3.2:3b · UD-Q4_K_M'),
-          AppColors.getTextSecondaryColor(theme.brightness),
-        );
-        // Details line (family · parameterSize · quantization) should still be visible
-        expect(
-          colorOf(tester, 'llama · 8B · Q4_K_M'),
-          AppColors.getTextSecondaryColor(theme.brightness),
-        );
-        expect(
-          colorOf(tester, '4.0 GB · updated'),
-          AppColors.getTextTertiaryColor(theme.brightness),
-        );
-      });
+          // Title should be readable format (family + parameterSize) when no display name
+          expect(
+            colorOf(tester, 'Llama 8B'),
+            AppColors.getTextPrimaryColor(theme.brightness),
+          );
+          // Subtitle should be model ID + quantization
+          expect(
+            colorOf(tester, 'llama3.2:3b · UD-Q4_K_M'),
+            AppColors.getTextSecondaryColor(theme.brightness),
+          );
+          // Details line (family · parameterSize · quantization) should still be visible
+          expect(
+            colorOf(tester, 'llama · 8B · Q4_K_M'),
+            AppColors.getTextSecondaryColor(theme.brightness),
+          );
+          expect(
+            colorOf(tester, '4.0 GB · updated'),
+            AppColors.getTextTertiaryColor(theme.brightness),
+          );
+        },
+      );
 
       testWidgets('draws the loaded row in the primary colour', (tester) async {
         await pumpCard(tester, theme, withInstance: true);

@@ -10,25 +10,21 @@ import 'models_event.dart';
 import 'models_state.dart';
 
 /// Owns the models screen: loading the list, filtering it client-side,
-/// pulling a model with live progress and cancellation, and deleting with
-/// confirmation.
+/// pulling a model with live progress, and stopping watching it.
 class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
   ModelsBloc({
     required this.listModels,
     required this.pullModel,
     required this.pullCatalogModel,
-    required this.deleteModel,
     required this.loadModel,
     required this.unloadModel,
     required this.changeModelContext,
-    required ModelCapabilities capabilities,
-  }) : super(ModelsState(capabilities: capabilities)) {
+  }) : super(const ModelsState()) {
     on<ModelsLoadRequested>(_onLoadRequested);
     on<ModelsSearchChanged>(_onSearchChanged);
     on<PullRequested>(_onPullRequested);
     on<CatalogPullRequested>(_onCatalogPullRequested);
     on<PullCancelled>(_onPullCancelled);
-    on<ModelDeleteConfirmed>(_onDeleteConfirmed);
     on<ModelLoadRequested>(_onModelLoadRequested);
     on<ModelUnloadRequested>(_onModelUnloadRequested);
     on<ModelContextChangeRequested>(_onContextChangeRequested);
@@ -37,13 +33,12 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
   final ListModels listModels;
   final PullModel pullModel;
   final PullCatalogModel pullCatalogModel;
-  final DeleteModel deleteModel;
   final LoadModel loadModel;
   final UnloadModel unloadModel;
   final ChangeModelContext changeModelContext;
 
-  /// Subscription for the in-flight pull. Cancelling it aborts the download
-  /// and releases the HTTP connection (D3).
+  /// Subscription for the in-flight pull. Cancelling it stops watching; the
+  /// server keeps downloading.
   StreamSubscription<PullProgress>? _pullSubscription;
 
   /// Completes when the in-flight pull ends: false when its stream finished
@@ -172,35 +167,7 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
     _pullSubscription = null;
     _finishPull(cancelled: true);
     emit(state.copyWith(activePull: const Value(null)));
-    // Cancelling the subscription closes the underlying HTTP response (D3).
     await subscription.cancel();
-  }
-
-  Future<void> _onDeleteConfirmed(
-    ModelDeleteConfirmed event,
-    Emitter<ModelsState> emit,
-  ) async {
-    final name = event.modelName;
-    emit(state.copyWith(deletingModel: Value(name), error: const Value(null)));
-    try {
-      await deleteModel(name);
-      emit(
-        state.copyWith(
-          deletingModel: const Value(null),
-          models: [
-            for (final model in state.models)
-              if (model.name != name) model,
-          ],
-        ),
-      );
-    } catch (error) {
-      emit(
-        state.copyWith(
-          deletingModel: const Value(null),
-          error: Value(describeBackendError(error)),
-        ),
-      );
-    }
   }
 
   Future<void> _onModelLoadRequested(
@@ -251,7 +218,7 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
     );
   }
 
-  String? _missingInstance(List<OllamaModel> models, String instanceId) {
+  String? _missingInstance(List<Model> models, String instanceId) {
     final exists = models.any(
       (model) => model.instances.any((instance) => instance.id == instanceId),
     );
@@ -267,11 +234,11 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
   Future<void> _runLoadAction({
     required String key,
     required Emitter<ModelsState> emit,
-    required String? Function(List<OllamaModel> models) skipReason,
+    required String? Function(List<Model> models) skipReason,
     required Future<Object?> Function() action,
     (String modelName, int contextLength)? requested,
   }) async {
-    if (!state.capabilities.canManageLoad || state.isBusy(key)) return;
+    if (state.isBusy(key)) return;
 
     emit(
       state.copyWith(

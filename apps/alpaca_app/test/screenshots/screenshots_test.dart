@@ -9,7 +9,6 @@ import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:models_domain/models_domain.dart' as md;
 import 'package:models_presentation/models_presentation.dart';
@@ -88,18 +87,7 @@ Future<void> _settleFor(WidgetTester tester) async {
 // Fixed so relative timestamps render identically on every run.
 final _now = DateTime(2026, 11, 9, 12);
 
-const _ollama = md.ModelCapabilities(
-  canPull: true,
-  canDelete: true,
-  canManageLoad: false,
-);
-const _lmStudio = md.ModelCapabilities(
-  canPull: false,
-  canDelete: false,
-  canManageLoad: true,
-);
-
-List<md.OllamaModel> _modelList() {
+List<md.Model> _modelList() {
   return [
     fm
         .testModel('llama3.2:3b', parameterSize: '3.2B', size: 2019393189)
@@ -127,40 +115,28 @@ List<md.OllamaModel> _modelList() {
   ];
 }
 
-ServerProfile _server(
-  String id,
-  String name,
-  String url, {
-  BackendType backendType = .ollama,
-}) {
+ServerProfile _server(String id, String name, String url) {
   return ServerProfile(
     id: id,
     name: name,
     url: url,
     addedAt: DateTime.utc(2026, 11, 5),
-    backendType: backendType,
   );
 }
 
 FakeServerRepository _serversRepo() {
   final repo = FakeServerRepository(
     servers: [
-      _server('home', 'Home server', 'http://192.168.1.20:11434'),
-      _server(
-        'studio',
-        'Studio box',
-        'http://192.168.1.30:1234',
-        backendType: .lmStudio,
-      ),
-      _server('laptop', 'Laptop', 'http://192.168.1.40:11434'),
+      _server('home', 'Home server', 'http://192.168.1.20:1234'),
+      _server('studio', 'Studio box', 'http://192.168.1.30:1234'),
+      _server('laptop', 'Laptop', 'http://192.168.1.40:1234'),
     ],
   )..activeId = 'home';
   repo.testResultsByURL['http://192.168.1.30:1234'] = ConnectionTest.success(
-    version: '',
     latency: const Duration(milliseconds: 18),
   );
-  repo.testResultsByURL['http://192.168.1.40:11434'] = ConnectionTest.failure(
-    'Failed to reach Ollama server at http://192.168.1.40:11434',
+  repo.testResultsByURL['http://192.168.1.40:1234'] = ConnectionTest.failure(
+    'Failed to reach LM Studio server at http://192.168.1.40:1234',
   );
   return repo;
 }
@@ -170,28 +146,7 @@ class _EmptyServerRepository extends FakeServerRepository {
 
   @override
   Future<ServerProfile> getActiveServer() async =>
-      _server('none', 'None', 'http://localhost:11434');
-}
-
-class _DiscoveringServerRepository extends FakeServerRepository {
-  @override
-  Stream<DiscoveredServer> discoverServers() async* {
-    final now = DateTime(2026, 11, 9);
-    yield DiscoveredServer(
-      host: 'mac-studio.local',
-      ip: '192.168.1.30',
-      discoveredAt: now,
-      isOllama: true,
-      version: '0.40.11',
-      latency: const Duration(milliseconds: 14),
-    );
-    yield DiscoveredServer(
-      host: 'printer.local',
-      ip: '192.168.1.60',
-      discoveredAt: now,
-      isOllama: false,
-    );
-  }
+      _server('none', 'None', lmStudioDefaultUrl);
 }
 
 class _ServersScene extends StatelessWidget {
@@ -211,17 +166,14 @@ final Map<String, _Scene> _scenes = {
     await tester.pumpAndSettle();
   },
   'models': (tester, theme) async {
-    final repo = fm.FakeModelRepository(
-      models: _modelList(),
-      capabilities: _lmStudio,
-    );
+    final repo = fm.FakeModelRepository(models: _modelList());
     await tester.pumpWidget(
       _ScreenshotApp(theme, ModelsScreen(repository: repo)),
     );
     await tester.pumpAndSettle();
   },
   'models-empty': (tester, theme) async {
-    final repo = fm.FakeModelRepository(capabilities: _ollama);
+    final repo = fm.FakeModelRepository();
     await tester.pumpWidget(
       _ScreenshotApp(theme, ModelsScreen(repository: repo)),
     );
@@ -232,7 +184,6 @@ final Map<String, _Scene> _scenes = {
     addTearDown(controller.close);
     final repo = fm.FakeModelRepository(
       models: _modelList().take(2).toList(),
-      capabilities: _ollama,
       pullStream: (_) => controller.stream,
     );
     await tester.pumpWidget(
@@ -256,10 +207,7 @@ final Map<String, _Scene> _scenes = {
     await tester.pump(const Duration(milliseconds: 100));
   },
   'dialog-load-model': (tester, theme) async {
-    final repo = fm.FakeModelRepository(
-      models: _modelList(),
-      capabilities: _lmStudio,
-    );
+    final repo = fm.FakeModelRepository(models: _modelList());
     await tester.pumpWidget(
       _ScreenshotApp(theme, ModelsScreen(repository: repo)),
     );
@@ -276,33 +224,6 @@ final Map<String, _Scene> _scenes = {
   'servers-empty': (tester, theme) async {
     final repo = _EmptyServerRepository();
     await tester.pumpWidget(_ScreenshotApp(theme, _ServersScene(repo)));
-    await _settleFor(tester);
-  },
-  'servers-discovered': (tester, theme) async {
-    final repo = _DiscoveringServerRepository();
-    await tester.pumpWidget(
-      _ScreenshotApp(
-        theme,
-        Scaffold(
-          appBar: AppBar(title: const Text('Servers')),
-          body: BlocProvider(
-            create: (_) =>
-                ServerDiscoveryBloc(repo)..add(const DiscoveryStarted()),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.mdLg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Discover Servers', style: theme.textTheme.titleMedium),
-                  const SizedBox(height: AppSpacing.sm),
-                  const ServerDiscoveryView(),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
     await _settleFor(tester);
   },
   'dialog-add-server': (tester, theme) async {

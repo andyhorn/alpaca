@@ -100,10 +100,7 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
   ) async {
     final id = server.id;
     try {
-      final result = await testServerConnection(
-        url: server.url,
-        backendType: server.backendType,
-      );
+      final result = await testServerConnection(url: server.url);
       emit(
         state.copyWith(statuses: _withStatus(id, ConnectionStatus.of(result))),
       );
@@ -153,11 +150,7 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
     Emitter<ServersState> emit,
   ) {
     return _save(emit, () async {
-      final created = await addServer(
-        name: event.name,
-        url: event.url,
-        backendType: event.backendType,
-      );
+      final created = await addServer(name: event.name, url: event.url);
       emit(
         state.copyWith(
           servers: [...state.servers, created],

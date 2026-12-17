@@ -12,17 +12,6 @@ ServerProfile _testServer(String id, {String? name, String? url}) {
   );
 }
 
-/// The default `lan` profile, but pointing at an LM Studio server.
-ServerProfile testLmStudioLanServer() {
-  return ServerProfile(
-    id: 'lan',
-    name: 'LAN box',
-    url: 'http://192.168.1.10:11434',
-    addedAt: DateTime.utc(2026, 11, 5),
-    backendType: .lmStudio,
-  );
-}
-
 /// A configurable in-memory [ServerRepository] for bloc and widget tests.
 ///
 /// Mirrors the S6 invariant: when the last profile is deleted, a fresh
@@ -43,10 +32,7 @@ class FakeServerRepository implements ServerRepository {
            ],
        defaultTestResult =
            fallbackResult ??
-           ConnectionTest.success(
-             version: '0.40.11',
-             latency: const Duration(milliseconds: 12),
-           );
+           ConnectionTest.success(latency: const Duration(milliseconds: 12));
 
   List<ServerProfile> servers;
 
@@ -73,7 +59,6 @@ class FakeServerRepository implements ServerRepository {
   Completer<ConnectionTest>? heldTest;
 
   final List<String> testedUrls = [];
-  final List<BackendType> testedBackendTypes = [];
   final List<String> activatedIds = [];
   final List<String> deletedIds = [];
 
@@ -87,7 +72,6 @@ class FakeServerRepository implements ServerRepository {
   Future<ServerProfile> addServer({
     required String name,
     required String url,
-    BackendType backendType = .ollama,
   }) async {
     if (addError case final error?) throw error;
     final profile = ServerProfile(
@@ -95,7 +79,6 @@ class FakeServerRepository implements ServerRepository {
       name: name,
       url: url,
       addedAt: DateTime.utc(2026, 11, 6),
-      backendType: backendType,
     );
     servers.add(profile);
     return profile;
@@ -147,43 +130,11 @@ class FakeServerRepository implements ServerRepository {
   }
 
   @override
-  Future<ConnectionTest> testConnection({
-    required String url,
-    required BackendType backendType,
-  }) async {
+  Future<ConnectionTest> testConnection({required String url}) async {
     if (testError case final error?) throw error;
     testedUrls.add(url);
-    testedBackendTypes.add(backendType);
     if (heldTest case final held?) return held.future;
     if (testResultsByURL[url] case final result?) return result;
     return defaultTestResult;
-  }
-
-  @override
-  Stream<DiscoveredServer> discoverServers() async* {
-    // For tests, yield immediately to avoid timing issues
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-    yield DiscoveredServer(
-      host: 'test.local',
-      ip: '192.168.1.100',
-      discoveredAt: DateTime.now(),
-      isOllama: true,
-      version: '0.40.11',
-      latency: const Duration(milliseconds: 50),
-    );
-  }
-
-  @override
-  Future<ConnectionTest> testServerReachability(String host) async {
-    // Simulate testing a host
-    final isOllama = host.contains('ollama');
-    if (isOllama) {
-      return ConnectionTest.success(
-        version: '0.40.11',
-        latency: const Duration(milliseconds: 100),
-      );
-    } else {
-      return ConnectionTest.failure('Not an Ollama server');
-    }
   }
 }

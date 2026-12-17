@@ -1,7 +1,5 @@
 import 'package:json_annotation/json_annotation.dart';
 
-import 'backend_type.dart';
-
 part 'server_profile.g.dart';
 
 /// A saved server connection: a user-chosen [name] and the absolute http(s)
@@ -16,15 +14,11 @@ class ServerProfile {
   final String url;
   final DateTime addedAt;
 
-  /// The kind of server. Profiles stored before this field read as Ollama.
-  final BackendType backendType;
-
   const ServerProfile({
     required this.id,
     required this.name,
     required this.url,
     required this.addedAt,
-    this.backendType = .ollama,
   });
 
   factory ServerProfile.fromJson(Map<String, dynamic> json) =>
@@ -42,7 +36,6 @@ class ServerProfile {
       name: name ?? this.name,
       url: url ?? this.url,
       addedAt: addedAt ?? this.addedAt,
-      backendType: backendType,
     );
   }
 }
