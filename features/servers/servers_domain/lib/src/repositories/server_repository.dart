@@ -30,11 +30,6 @@ abstract interface class ServerRepository {
   /// Activates the profile with [id].
   Future<void> setActiveServer(String id);
 
-  /// Lists the names of the models installed on the server with [serverId].
-  ///
-  /// Throws if the profile is unknown or the server cannot be reached.
-  Future<List<String>> listModelNames(String serverId);
-
   /// Pings the [backendType] server at [url] and reports the outcome.
   ///
   /// Ollama is asked for its version. LM Studio has no version endpoint, so

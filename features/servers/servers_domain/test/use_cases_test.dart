@@ -74,14 +74,6 @@ class _FakeServerRepository implements ServerRepository {
     activeId = id;
   }
 
-  String? modelNamesServerId;
-
-  @override
-  Future<List<String>> listModelNames(String serverId) async {
-    modelNamesServerId = serverId;
-    return const ['llama3'];
-  }
-
   @override
   Future<ConnectionTest> testConnection({
     required String url,
@@ -205,44 +197,6 @@ void main() {
       await useCase('seed');
 
       expect(repository.activatedId, equals('seed'));
-    });
-  });
-
-  group('system prompt configuration', () {
-    test('GetSystemPromptConfiguration returns the profile prompts', () async {
-      const prompts = SystemPromptConfiguration(globalPrompt: 'Be brief.');
-      repository.profiles[0] = repository.profiles[0].copyWith(
-        prompts: prompts,
-      );
-
-      final result = await GetSystemPromptConfiguration(repository)('seed');
-
-      expect(result, equals(prompts));
-    });
-
-    test('UpdateSystemPromptConfiguration saves the new prompts', () async {
-      const prompts = SystemPromptConfiguration(
-        modelPrompts: {'llama3': 'Be formal.'},
-      );
-
-      final updated = await UpdateSystemPromptConfiguration(repository)(
-        'seed',
-        prompts,
-      );
-
-      expect(updated.prompts, equals(prompts));
-      expect(repository.updatedProfile?.prompts, equals(prompts));
-    });
-  });
-
-  group('ListServerModelNames', () {
-    test('forwards the server id and returns the names', () async {
-      final useCase = ListServerModelNames(repository);
-
-      final names = await useCase('seed');
-
-      expect(repository.modelNamesServerId, equals('seed'));
-      expect(names, equals(['llama3']));
     });
   });
 

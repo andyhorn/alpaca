@@ -5,8 +5,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:alpaca_app/src/views/home_view.dart';
-import 'package:chat_domain/chat_domain.dart';
-import 'package:chat_presentation/chat_presentation.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -20,7 +18,6 @@ import 'package:servers_domain/servers_domain.dart';
 import 'package:servers_presentation/servers_presentation.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-import '../../../../features/chat/chat_presentation/test/support/fake_chat_repository.dart';
 import '../../../../features/models/models_presentation/test/support/fake_model_repository.dart'
     as fm;
 import '../../../../features/servers/servers_presentation/test/support/fake_server_repository.dart';
@@ -88,76 +85,8 @@ Future<void> _settleFor(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-// Fixed so relative timestamps ("5m ago") render identically on every run.
+// Fixed so relative timestamps render identically on every run.
 final _now = DateTime(2026, 11, 9, 12);
-
-List<OllamaModel> _chatModels() {
-  OllamaModel model(String name, int size) => OllamaModel(
-    name: name,
-    model: name,
-    modifiedAt: DateTime(2026, 11, 1),
-    size: size,
-    digest: 'digest-$name',
-  );
-  return [
-    model('llama3.2:3b', 2019393189),
-    model('qwen2.5-coder:7b', 4683087332),
-  ];
-}
-
-ChatSession _proxySession() {
-  return ChatSession(
-    id: 'proxy',
-    model: 'llama3.2:3b',
-    title: 'Proxy chat',
-    messages: [
-      Message(role: Role.user, content: 'Can you check my proxy template?'),
-      Message(
-        role: Role.assistant,
-        content: 'Your template has {url}, so it is valid.',
-        thinking:
-            'The user wants the proxy template checked. It must contain {url}.',
-      ),
-    ],
-    createdAt: DateTime(2026, 11, 9, 9),
-  );
-}
-
-ChatSession _listSession(String id, String title, String model, Duration ago) {
-  return ChatSession(
-    id: id,
-    model: model,
-    title: title,
-    messages: [Message(role: Role.user, content: title)],
-    createdAt: _now.subtract(ago),
-    updatedAt: _now.subtract(ago),
-  );
-}
-
-FakeChatRepository _sessionsRepo() {
-  return FakeChatRepository()
-    ..storedSessions = [
-      _listSession(
-        's1',
-        'Debugging the proxy',
-        'llama3.2:3b',
-        const Duration(minutes: 5),
-      ),
-      _listSession('s2', '', 'llama3.2:3b', const Duration(hours: 2)),
-      _listSession(
-        's3',
-        'Summarise release notes',
-        'qwen2.5-coder:7b',
-        const Duration(days: 1),
-      ),
-      _listSession(
-        's4',
-        'Context length question',
-        'llama3.2:3b',
-        const Duration(days: 4),
-      ),
-    ];
-}
 
 const _ollama = md.ModelCapabilities(
   canPull: true,
@@ -272,113 +201,13 @@ class _ServersScene extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ServersScreen(
-      repository: repository,
-      onActiveChanged: () {},
-      onOpenPrompts: (serverId) => showSystemPromptSettingsDialog(
-        context,
-        repository: repository,
-        serverId: serverId,
-      ),
-    );
+    return ServersScreen(repository: repository, onActiveChanged: () {});
   }
 }
 
 final Map<String, _Scene> _scenes = {
   'home': (tester, theme) async {
     await tester.pumpWidget(_ScreenshotApp(theme, const HomeView()));
-    await tester.pumpAndSettle();
-  },
-  'chat': (tester, theme) async {
-    final gate = Completer<void>();
-    final repo =
-        FakeChatRepository(
-            models: _chatModels(),
-            storedModel: 'llama3.2:3b',
-            chunks: const ['Checking the port', ' now'],
-          )
-          ..storedSessions = [_proxySession()]
-          ..chunkGate = gate;
-    await tester.pumpWidget(
-      _ScreenshotApp(
-        theme,
-        ChatScreen(repository: repo, sessionId: 'proxy', onNewChat: () {}),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'And the port?');
-    await tester.tap(find.byTooltip('Send'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(milliseconds: 100));
-    addTearDown(() {
-      if (!gate.isCompleted) gate.complete();
-    });
-  },
-  'chat-empty': (tester, theme) async {
-    final repo = FakeChatRepository(
-      models: _chatModels(),
-      storedModel: 'llama3.2:3b',
-    );
-    await tester.pumpWidget(
-      _ScreenshotApp(theme, ChatScreen(repository: repo, onNewChat: () {})),
-    );
-    await tester.pumpAndSettle();
-  },
-  'chat-no-models': (tester, theme) async {
-    final repo = FakeChatRepository(
-      listError: Exception(
-        'Failed to reach Ollama server at http://192.168.1.20:11434',
-      ),
-    );
-    await tester.pumpWidget(
-      _ScreenshotApp(theme, ChatScreen(repository: repo, onNewChat: () {})),
-    );
-    await tester.pumpAndSettle();
-  },
-  'sessions': (tester, theme) async {
-    await tester.pumpWidget(
-      _ScreenshotApp(
-        theme,
-        ChatSessionsScreen(repository: _sessionsRepo(), onOpenSession: (_) {}),
-      ),
-    );
-    await tester.pumpAndSettle();
-  },
-  'sessions-empty': (tester, theme) async {
-    await tester.pumpWidget(
-      _ScreenshotApp(
-        theme,
-        ChatSessionsScreen(
-          repository: FakeChatRepository(),
-          onOpenSession: (_) {},
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-  },
-  'sessions-error': (tester, theme) async {
-    final repo = FakeChatRepository()
-      ..loadSessionsError = 'Could not read saved chats.';
-    await tester.pumpWidget(
-      _ScreenshotApp(
-        theme,
-        ChatSessionsScreen(repository: repo, onOpenSession: (_) {}),
-      ),
-    );
-    await tester.pumpAndSettle();
-  },
-  'dialog-delete-chat': (tester, theme) async {
-    await tester.pumpWidget(
-      _ScreenshotApp(
-        theme,
-        ChatSessionsScreen(repository: _sessionsRepo(), onOpenSession: (_) {}),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Chat options').first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
   },
   'models': (tester, theme) async {
@@ -464,10 +293,7 @@ final Map<String, _Scene> _scenes = {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Discover Servers',
-                    style: theme.textTheme.titleMedium,
-                  ),
+                  Text('Discover Servers', style: theme.textTheme.titleMedium),
                   const SizedBox(height: AppSpacing.sm),
                   const ServerDiscoveryView(),
                 ],
@@ -485,21 +311,6 @@ final Map<String, _Scene> _scenes = {
     );
     await _settleFor(tester);
     await tester.tap(find.text('Add server'));
-    await tester.pumpAndSettle();
-  },
-  'dialog-system-prompt': (tester, theme) async {
-    final repo = _serversRepo();
-    repo.servers[0] = repo.servers[0].copyWith(
-      prompts: const SystemPromptConfiguration(
-        globalPrompt: 'Answer briefly. Prefer code over prose.',
-      ),
-    );
-    repo.modelNames = const ['llama3.2:3b', 'qwen2.5-coder:7b'];
-    await tester.pumpWidget(_ScreenshotApp(theme, _ServersScene(repo)));
-    await _settleFor(tester);
-    await tester.tap(find.byTooltip('More actions').first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('System prompt'));
     await tester.pumpAndSettle();
   },
 };
@@ -527,7 +338,6 @@ void main() {
   final captures = [
     for (final scene in _scenes.keys)
       for (final mode in themes.keys) _Capture(scene, mode, _phone),
-    const _Capture('chat', 'light', _wide, suffix: '-wide'),
     const _Capture('servers', 'light', _wide, suffix: '-wide'),
   ];
 

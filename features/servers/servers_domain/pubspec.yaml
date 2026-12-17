@@ -8,11 +8,9 @@ environment:
 resolution: workspace
 
 dependencies:
-  characters: ^1.4.1
   flutter:
     sdk: flutter
   json_annotation: ^4.9.0
-  patch: ^1.0.0
 
 dev_dependencies:
   flutter_test:

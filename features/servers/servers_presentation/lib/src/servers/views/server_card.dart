@@ -17,7 +17,6 @@ class ServerCard extends StatelessWidget {
     required this.onTest,
     required this.onEdit,
     required this.onDelete,
-    this.onPrompts,
   });
 
   final ServerProfile server;
@@ -31,9 +30,6 @@ class ServerCard extends StatelessWidget {
   final VoidCallback onTest;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
-
-  /// Opens the system prompt settings; the action is hidden when null.
-  final VoidCallback? onPrompts;
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +61,6 @@ class ServerCard extends StatelessWidget {
               onTest: onTest,
               onEdit: onEdit,
               onDelete: onDelete,
-              onPrompts: onPrompts,
             ),
           ],
         ),
@@ -147,9 +142,9 @@ class _ServerCardInfo extends StatelessWidget {
   }
 }
 
-enum _MenuAction { retest, prompts, delete }
+enum _MenuAction { retest, delete }
 
-/// Edit inline, with retest, system prompt and delete in a ⋮ menu; a spinner
+/// Edit inline, with retest and delete in a ⋮ menu; a spinner
 /// replaces the menu while a delete is in flight.
 class _ServerCardActions extends StatelessWidget {
   const _ServerCardActions({
@@ -158,7 +153,6 @@ class _ServerCardActions extends StatelessWidget {
     required this.onTest,
     required this.onEdit,
     required this.onDelete,
-    required this.onPrompts,
   });
 
   final bool isChecking;
@@ -166,7 +160,6 @@ class _ServerCardActions extends StatelessWidget {
   final VoidCallback onTest;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
-  final VoidCallback? onPrompts;
 
   @override
   Widget build(BuildContext context) {
@@ -200,7 +193,6 @@ class _ServerCardActions extends StatelessWidget {
             icon: const Icon(Icons.more_vert),
             onSelected: (action) => switch (action) {
               _MenuAction.retest => onTest(),
-              _MenuAction.prompts => onPrompts?.call(),
               _MenuAction.delete => onDelete(),
             },
             itemBuilder: (context) => [
@@ -209,11 +201,6 @@ class _ServerCardActions extends StatelessWidget {
                 enabled: !isChecking,
                 child: const Text('Retest connection'),
               ),
-              if (onPrompts != null)
-                const PopupMenuItem(
-                  value: _MenuAction.prompts,
-                  child: Text('System prompt'),
-                ),
               const PopupMenuItem(
                 value: _MenuAction.delete,
                 child: Text('Delete server'),

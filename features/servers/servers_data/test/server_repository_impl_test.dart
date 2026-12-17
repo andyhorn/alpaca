@@ -133,47 +133,28 @@ void main() {
     });
   });
 
-  group('system prompts', () {
-    test('survive rebuilding the repository from the same storage', () async {
-      final repository = await _createRepository();
-      final seed = (await repository.listServers()).single;
-      const prompts = SystemPromptConfiguration(
-        globalPrompt: 'Be brief.',
-        modelPrompts: {'llama3': 'Be formal.'},
-      );
-      await repository.updateServer(seed.copyWith(prompts: prompts));
-
-      final prefs = await SharedPreferences.getInstance();
-      SharedPreferences.setMockInitialValues({
-        for (final key in prefs.getKeys()) key: prefs.get(key)!,
-      });
-      final restarted = ServerRepositoryImpl(
-        await SharedPreferences.getInstance(),
-      );
-
-      final profiles = await restarted.listServers();
-      expect(profiles.single.prompts, equals(prompts));
-    });
-
-    test('default to empty for profiles stored without prompts', () async {
-      final legacy = jsonEncode([
+  group('stored profiles with a prompts key', () {
+    test('still load, ignoring the removed field', () async {
+      final stored = jsonEncode([
         {
           'id': 'old',
           'name': 'Old',
           'url': 'http://localhost:11434',
           'addedAt': '2026-11-01T00:00:00.000Z',
+          'prompts': {
+            'globalPrompt': 'Be brief.',
+            'modelPrompts': {'llama3': 'Be formal.'},
+          },
         },
       ]);
       final repository = await _createRepository(
-        values: {serverListKey: legacy, activeServerIdKey: 'old'},
+        values: {serverListKey: stored, activeServerIdKey: 'old'},
       );
 
       final profiles = await repository.listServers();
 
-      expect(
-        profiles.single.prompts,
-        equals(const SystemPromptConfiguration()),
-      );
+      expect(profiles.single.id, equals('old'));
+      expect(profiles.single.name, equals('Old'));
     });
   });
 
@@ -340,56 +321,6 @@ void main() {
       final profiles = await repository.listServers();
       expect(profiles.single.url, defaultServerUrl);
       expect(profiles.single.name, 'localhost');
-    });
-  });
-
-  group('listModelNames', () {
-    test('returns the names the server reports for the profile', () async {
-      final repository = await _createRepository(
-        httpClient: MockClient((request) async {
-          expect(request.url.path, '/api/tags');
-          return http.Response(
-            jsonEncode({
-              'models': [
-                for (final name in ['llama3:8b', 'qwen3:4b'])
-                  {
-                    'name': name,
-                    'model': name,
-                    'modified_at': '2026-11-05T10:00:00Z',
-                    'size': 1,
-                    'digest': 'abc',
-                  },
-              ],
-            }),
-            200,
-          );
-        }),
-      );
-      final seed = (await repository.listServers()).single;
-
-      final names = await repository.listModelNames(seed.id);
-
-      expect(names, equals(['llama3:8b', 'qwen3:4b']));
-    });
-
-    test('throws when the server cannot be reached', () async {
-      final repository = await _createRepository(
-        httpClient: MockClient(
-          (_) async => throw http.ClientException('Connection refused'),
-        ),
-      );
-      final seed = (await repository.listServers()).single;
-
-      expect(
-        repository.listModelNames(seed.id),
-        throwsA(isA<OllamaException>()),
-      );
-    });
-
-    test('throws for an unknown server id', () async {
-      final repository = await _createRepository(httpClient: _versionClient());
-
-      expect(repository.listModelNames('missing'), throwsStateError);
     });
   });
 

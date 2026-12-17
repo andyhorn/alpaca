@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:patch/patch.dart';
 import 'package:servers_domain/servers_domain.dart';
 
 void main() {
@@ -103,84 +102,22 @@ void main() {
     });
   });
 
-  group('SystemPromptConfiguration.isValid', () {
-    test('counts user-perceived characters, not UTF-16 code units', () {
-      final fits = '😀' * SystemPromptConfiguration.maxPromptLength;
-      final tooLong = '😀' * (SystemPromptConfiguration.maxPromptLength + 1);
+  group('ServerProfile.fromJson', () {
+    test('ignores a stored prompts key', () {
+      final profile = ServerProfile.fromJson({
+        'id': 'old',
+        'name': 'Old',
+        'url': 'http://localhost:11434',
+        'addedAt': '2026-11-01T00:00:00.000Z',
+        'prompts': {
+          'globalPrompt': 'Be brief.',
+          'modelPrompts': {'llama3': 'Be formal.'},
+        },
+      });
 
-      expect(SystemPromptConfiguration(globalPrompt: fits).isValid, isTrue);
-      expect(SystemPromptConfiguration(globalPrompt: tooLong).isValid, isFalse);
-      expect(
-        SystemPromptConfiguration(modelPrompts: {'llama3': tooLong}).isValid,
-        isFalse,
-      );
-    });
-  });
-
-  group('SystemPromptConfiguration.copyWith', () {
-    const config = SystemPromptConfiguration(
-      globalPrompt: 'Be brief.',
-      modelPrompts: {'llama3': 'Be formal.'},
-    );
-
-    test('keeps every field when no argument is passed', () {
-      expect(config.copyWith(), equals(config));
-    });
-
-    test('clears the global prompt only when asked', () {
-      final cleared = config.copyWith(globalPrompt: const Clear());
-
-      expect(cleared.globalPrompt, isNull);
-      expect(cleared.modelPrompts, equals(config.modelPrompts));
-    });
-  });
-
-  group('SystemPromptConfiguration.getPromptForModel', () {
-    test('prefers a non-blank per-model prompt', () {
-      const config = SystemPromptConfiguration(
-        globalPrompt: 'Global',
-        modelPrompts: {'llama3': 'Model'},
-      );
-
-      expect(config.getPromptForModel('llama3'), equals('Model'));
-      expect(config.getPromptForModel('qwen3'), equals('Global'));
-    });
-
-    test('falls back to the global prompt for a blank model prompt', () {
-      const config = SystemPromptConfiguration(
-        globalPrompt: 'Global',
-        modelPrompts: {'a': '', 'b': '   \n'},
-      );
-
-      expect(config.getPromptForModel('a'), equals('Global'));
-      expect(config.getPromptForModel('b'), equals('Global'));
-    });
-
-    test('returns null when the global prompt is null or blank', () {
-      const blankModel = SystemPromptConfiguration(
-        globalPrompt: '  ',
-        modelPrompts: {'a': ' '},
-      );
-
-      expect(const SystemPromptConfiguration().getPromptForModel('a'), isNull);
-      expect(blankModel.getPromptForModel('a'), isNull);
-      expect(blankModel.getPromptForModel('b'), isNull);
-    });
-  });
-
-  group('ServerProfile.copyWith', () {
-    test('keeps prompts when only the name changes', () {
-      final profile = ServerProfile(
-        id: 'a',
-        name: 'Local',
-        url: 'http://localhost:11434',
-        addedAt: DateTime.utc(2026, 11, 5),
-        prompts: const SystemPromptConfiguration(globalPrompt: 'Be brief.'),
-      );
-
-      final updated = profile.copyWith(name: 'Renamed');
-
-      expect(updated.prompts.globalPrompt, equals('Be brief.'));
+      expect(profile.id, equals('old'));
+      expect(profile.name, equals('Old'));
+      expect(profile.toJson(), isNot(contains('prompts')));
     });
   });
 }

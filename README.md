@@ -5,7 +5,6 @@ An [Ollama](https://ollama.com) client built with Flutter, targeting iOS.
 ## Status
 
 - **Model management** — in progress (domain and data layers done; UI pending)
-- **Chat** — in progress (chat screen with streaming replies and a model picker)
 
 Plans live in [`docs/alignment/`](docs/alignment) and [`docs/plan/`](docs/plan), and architecture decisions in [`docs/adr/`](docs/adr). See [`CONTRIBUTING.md`](CONTRIBUTING.md) for PR title and release conventions.
 
@@ -17,7 +16,6 @@ Feature-First Clean Architecture (FFCA):
 alpaca/
 ├── apps/alpaca_app/      # Flutter app: entrypoint, routing, DI, iOS shell
 ├── features/
-│   ├── chat/             # chat_domain, chat_data, chat_presentation
 │   ├── models/           # models_domain, models_data
 │   └── servers/          # planned
 ├── shared/
