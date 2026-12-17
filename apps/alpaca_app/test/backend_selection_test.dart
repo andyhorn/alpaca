@@ -4,7 +4,6 @@ import 'package:alpaca_app/src/app_dependencies.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:lm_studio_client/lm_studio_client.dart';
 import 'package:models_data/models_data.dart';
 import 'package:servers_data/servers_data.dart';
 import 'package:servers_domain/servers_domain.dart';
@@ -81,48 +80,6 @@ void main() {
       expect(
         identical(first.catalogRepository, second.catalogRepository),
         isTrue,
-      );
-    });
-
-    test(
-      'the hint reaches LM Studio errors and the server repository',
-      () async {
-        await _storeActiveProfile(.lmStudio, 'http://studio:1234');
-        const hint = 'Turn on the thing.';
-        final failing = MockClient(
-          (_) async => throw http.ClientException('refused'),
-        );
-
-        final deps = await AppDependencies.create(
-          unreachableHint: hint,
-          httpClient: failing,
-        );
-
-        await expectLater(
-          deps.modelRepository.listModels(),
-          throwsA(
-            isA<LmStudioNetworkException>().having(
-              (e) => e.guidance,
-              'guidance',
-              contains(hint),
-            ),
-          ),
-        );
-        expect(
-          (deps.serverRepository as ServerRepositoryImpl).unreachableHint,
-          hint,
-        );
-      },
-    );
-
-    test('there is no hint by default off web', () async {
-      await _storeActiveProfile(.lmStudio, 'http://studio:1234');
-
-      final deps = await AppDependencies.create();
-
-      expect(
-        (deps.serverRepository as ServerRepositoryImpl).unreachableHint,
-        isNull,
       );
     });
   });

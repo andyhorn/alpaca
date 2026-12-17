@@ -41,14 +41,11 @@ class _CloseSpyClient extends http.BaseClient {
 
 class _Calls {
   final List<http.BaseRequest> requests = [];
-  final List<String?> hints = [];
 }
 
 Future<ServerRepositoryImpl> _create({
   required http.Client lmStudioHttp,
   http.Client? ollamaHttp,
-  String? unreachableHint,
-  _Calls? calls,
   Map<String, Object> values = const {},
 }) async {
   SharedPreferences.setMockInitialValues(values);
@@ -56,17 +53,12 @@ Future<ServerRepositoryImpl> _create({
   var counter = 0;
   return ServerRepositoryImpl(
     prefs,
-    unreachableHint: unreachableHint,
     clientFactory: (uri) => OllamaClient(uri, client: ollamaHttp),
-    lmStudioClientFactory: (uri, {unreachableHint}) {
-      calls?.hints.add(unreachableHint);
-      return LmStudioClient(
-        uri,
-        client: lmStudioHttp,
-        unreachableHint: unreachableHint,
-        requestTimeout: const Duration(milliseconds: 100),
-      );
-    },
+    lmStudioClientFactory: (uri) => LmStudioClient(
+      uri,
+      client: lmStudioHttp,
+      requestTimeout: const Duration(milliseconds: 100),
+    ),
     idGenerator: () => 'id-${++counter}',
   );
 }
@@ -114,12 +106,11 @@ void main() {
       },
     );
 
-    test('reports a transport failure with the unreachable hint', () async {
+    test('reports a transport failure', () async {
       final repository = await _create(
         lmStudioHttp: MockClient(
           (_) async => throw http.ClientException('refused'),
         ),
-        unreachableHint: 'Turn on Enable CORS.',
       );
 
       final result = await repository.testConnection(
@@ -128,25 +119,8 @@ void main() {
       );
 
       expect(result.reachable, isFalse);
-      expect(result.error, contains('Turn on Enable CORS.'));
+      expect(result.error, contains('Failed to reach LM Studio'));
       expect(result.latency, isNull);
-    });
-
-    test('passes the repository hint to the client factory', () async {
-      final calls = _Calls();
-      final repository = await _create(
-        lmStudioHttp: _ok(calls),
-        unreachableHint: 'hint',
-        calls: calls,
-      );
-
-      await repository.testConnection(
-        url: 'http://studio:1234',
-        backendType: .lmStudio,
-      );
-
-      expect(repository.unreachableHint, 'hint');
-      expect(calls.hints, ['hint']);
     });
 
     test('reports an API error with the server message', () async {

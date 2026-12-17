@@ -43,18 +43,10 @@ class AppDependencies {
   /// repositories for its backend type (S3: one shared client per active
   /// server).
   ///
-  /// [unreachableHint] is appended to LM Studio network errors; it defaults
-  /// to the CORS advice on web and to nothing elsewhere. [httpClient]
-  /// replaces the transport of the backend clients, for tests.
-  static Future<AppDependencies> create({
-    String? unreachableHint = kIsWeb ? lmStudioCorsHint : null,
-    http.Client? httpClient,
-  }) async {
+  /// [httpClient] replaces the transport of the backend clients, for tests.
+  static Future<AppDependencies> create({http.Client? httpClient}) async {
     final prefs = await SharedPreferences.getInstance();
-    final serverRepository = ServerRepositoryImpl(
-      prefs,
-      unreachableHint: unreachableHint,
-    );
+    final serverRepository = ServerRepositoryImpl(prefs);
     final active = await serverRepository.getActiveServer();
     final baseUrl = Uri.parse(active.url);
     final (
@@ -62,7 +54,7 @@ class AppDependencies {
       ModelRepository modelRepository,
     ) = switch (active.backendType) {
       .ollama => _ollamaBackend(baseUrl, httpClient),
-      .lmStudio => _lmStudioBackend(baseUrl, unreachableHint, httpClient),
+      .lmStudio => _lmStudioBackend(baseUrl, httpClient),
     };
     return AppDependencies(
       serverRepository: serverRepository,
@@ -116,11 +108,6 @@ const String webSearchExaKeyKey = 'web_search_exa_key';
 /// The [SharedPreferences] key for the user's Brave Search API key.
 const String webSearchBraveKeyKey = 'web_search_brave_key';
 
-/// Advice shown on web when LM Studio cannot be reached, because the browser
-/// needs the server's CORS setting on.
-const String lmStudioCorsHint =
-    'Turn on Enable CORS in LM Studio, then check the address.';
-
 // Browser CORS for the search APIs is unverified, so web builds skip the tool.
 WebSearchTool? _webSearchTool(
   SharedPreferences prefs,
@@ -150,13 +137,8 @@ WebSearchTool? _webSearchTool(
 
 (ChatBackend, ModelRepository) _lmStudioBackend(
   Uri baseUrl,
-  String? unreachableHint,
   http.Client? httpClient,
 ) {
-  final client = LmStudioClient(
-    baseUrl,
-    unreachableHint: unreachableHint,
-    client: httpClient,
-  );
+  final client = LmStudioClient(baseUrl, client: httpClient);
   return (LmStudioChatBackend(client), LmStudioModelRepository(client));
 }
