@@ -25,11 +25,13 @@ final class LmStudioApiException extends LmStudioException
 
 /// The LM Studio server rejected the API token (or the lack of one).
 ///
-/// A 401 for a missing or a wrong token was confirmed against a live server
-/// on 2026-12-17. A 403 for a token that lacks a permission is unverified;
-/// it maps here too. LM Studio echoes the first characters of a wrong token
-/// in its error message, so the message is always fixed text and the
-/// response body is never shown.
+/// A 401 for a missing or a malformed token was confirmed against a live
+/// server on 2026-12-17. A well-formed but invalid or revoked token, and a
+/// 403 for a token that lacks a permission, are unverified; both map here
+/// too, as does any error body with the `invalid_api_key` code. LM Studio
+/// echoes the first characters of a malformed token in its error message,
+/// so the message is always fixed text and the response body is never
+/// shown.
 final class LmStudioAuthException extends LmStudioException
     implements BackendApiException {
   const LmStudioAuthException({
@@ -44,11 +46,10 @@ final class LmStudioAuthException extends LmStudioException
 
   /// The user-facing text when no token was sent.
   static const String requiredMessage =
-      'This LM Studio server requires an API token. Create one under '
-      'Developers → Server Settings → Manage Tokens and add it to this '
-      'server.';
+      'This server requires an API token. Add one on the Servers screen.';
 
-  /// The HTTP status code: 401 or 403.
+  /// The HTTP status code: 401 or 403, or the status of an error body that
+  /// carries the `invalid_api_key` code.
   @override
   final int statusCode;
 

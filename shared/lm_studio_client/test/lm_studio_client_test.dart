@@ -218,9 +218,8 @@ void main() {
               .having(
                 (e) => e.message,
                 'message',
-                'This LM Studio server requires an API token. Create one '
-                    'under Developers → Server Settings → Manage Tokens and '
-                    'add it to this server.',
+                'This server requires an API token. Add one on the Servers '
+                    'screen.',
               )
               .having(
                 (e) => describeBackendError(e),
@@ -237,7 +236,8 @@ void main() {
     test('a 401 with a token never shows the response message', () async {
       const body =
           '{"error":{"type":"invalid_request","code":"invalid_api_key",'
-          '"message":"Invalid API token: abc..."}}';
+          '"message":"Malformed LM Studio API token provided: abc******. '
+          'Ensure you are using a valid token."}}';
       final client = LmStudioClient(
         baseUrl,
         tokenProvider: () async => 'abc',
@@ -259,11 +259,71 @@ void main() {
               .having(
                 (e) => describeBackendError(e),
                 'rendered',
-                isNot(contains('Invalid API token')),
+                isNot(contains('abc')),
               ),
         ),
       );
     });
+
+    test('a 403 with no token says a token is required', () async {
+      final client = LmStudioClient(
+        baseUrl,
+        client: MockClient((_) async => http.Response('{}', 403)),
+      );
+
+      await expectLater(
+        client.listModels(),
+        throwsA(
+          isA<LmStudioAuthException>()
+              .having((e) => e.statusCode, 'statusCode', 403)
+              .having((e) => e.tokenSent, 'tokenSent', isFalse),
+        ),
+      );
+    });
+
+    test('an empty token counts as no token', () async {
+      final client = LmStudioClient(
+        baseUrl,
+        tokenProvider: () async => '',
+        client: MockClient(
+          (_) async =>
+              http.Response(fixture('unauthorized_no_token.json'), 401),
+        ),
+      );
+
+      await expectLater(
+        client.listModels(),
+        throwsA(
+          isA<LmStudioAuthException>().having(
+            (e) => e.message,
+            'message',
+            LmStudioAuthException.requiredMessage,
+          ),
+        ),
+      );
+    });
+
+    for (final status in [200, 400, 500]) {
+      test('an invalid_api_key body at $status is an auth error', () async {
+        const body =
+            '{"error":{"type":"invalid_request","code":"invalid_api_key",'
+            '"message":"Malformed LM Studio API token provided: abc******."}}';
+        final client = LmStudioClient(
+          baseUrl,
+          tokenProvider: () async => 'abc',
+          client: MockClient((_) async => http.Response(body, status)),
+        );
+
+        await expectLater(
+          client.listModels(),
+          throwsA(
+            isA<LmStudioAuthException>()
+                .having((e) => e.statusCode, 'statusCode', status)
+                .having((e) => e.message, 'message', isNot(contains('abc'))),
+          ),
+        );
+      });
+    }
 
     for (final token in <String?>[null, '']) {
       test(
