@@ -181,8 +181,13 @@ class ServerRepositoryImpl implements ServerRepository {
   }
 
   @override
-  Future<void> saveToken(String id, String token) {
-    return token.isEmpty ? _tokens.delete(id) : _tokens.write(id, token);
+  Future<void> saveToken(String id, String token) async {
+    try {
+      await (token.isEmpty ? _tokens.delete(id) : _tokens.write(id, token));
+    } catch (error) {
+      debugPrint('Could not save the token (${error.runtimeType}).');
+      throw const TokenStorageException();
+    }
   }
 
   Future<void> _removeTokenQuietly(String id) async {

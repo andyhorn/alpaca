@@ -52,7 +52,10 @@ void main() {
       _store([_profile('active', 'http://studio:1234')], 'active');
       final recorder = _Recorder();
 
-      final deps = await AppDependencies.create(httpClient: recorder.client);
+      final deps = await AppDependencies.create(
+        httpClient: recorder.client,
+        tokenStore: _MemoryTokenStore(),
+      );
       await deps.modelRepository!.listModels();
 
       expect(deps.modelRepository, isA<LmStudioModelRepository>());
@@ -94,7 +97,10 @@ void main() {
     test('builds the Hugging Face catalog', () async {
       _store([_profile('active', 'http://studio:1234')], 'active');
 
-      final deps = await AppDependencies.create(httpClient: _Recorder().client);
+      final deps = await AppDependencies.create(
+        httpClient: _Recorder().client,
+        tokenStore: _MemoryTokenStore(),
+      );
 
       expect(deps.catalogRepository, isNotNull);
     });
@@ -102,8 +108,12 @@ void main() {
     test('the catalog is shared across rebuilds', () async {
       _store([_profile('active', 'http://studio:1234')], 'active');
 
-      final first = await AppDependencies.create();
-      final second = await AppDependencies.create();
+      final first = await AppDependencies.create(
+        tokenStore: _MemoryTokenStore(),
+      );
+      final second = await AppDependencies.create(
+        tokenStore: _MemoryTokenStore(),
+      );
 
       expect(second.catalogRepository, same(first.catalogRepository));
     });
@@ -115,7 +125,10 @@ void main() {
       ], 'old');
       final recorder = _Recorder();
 
-      final deps = await AppDependencies.create(httpClient: recorder.client);
+      final deps = await AppDependencies.create(
+        httpClient: recorder.client,
+        tokenStore: _MemoryTokenStore(),
+      );
       await deps.modelRepository!.listModels();
 
       expect(recorder.urls.map((url) => url.host), ['studio']);
@@ -125,7 +138,10 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final recorder = _Recorder();
 
-      final deps = await AppDependencies.create(httpClient: recorder.client);
+      final deps = await AppDependencies.create(
+        httpClient: recorder.client,
+        tokenStore: _MemoryTokenStore(),
+      );
 
       expect(deps.modelRepository, isNull);
       expect(deps.catalogRepository, isNotNull);
@@ -137,7 +153,10 @@ void main() {
         {..._profile('old', 'http://old:11434'), 'backendType': 'ollama'},
       ], 'old');
 
-      final deps = await AppDependencies.create(httpClient: _Recorder().client);
+      final deps = await AppDependencies.create(
+        httpClient: _Recorder().client,
+        tokenStore: _MemoryTokenStore(),
+      );
 
       expect(deps.modelRepository, isNull);
     });

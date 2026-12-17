@@ -51,6 +51,7 @@ class FakeServerRepository implements ServerRepository {
   Object? addError;
   Object? deleteError;
   Object? activateError;
+  Object? saveTokenError;
 
   /// When set, [testConnection] throws this error.
   Object? testError;
@@ -70,6 +71,9 @@ class FakeServerRepository implements ServerRepository {
   /// When true, [readToken] answers null, as the real repository does when
   /// the Keychain read fails.
   bool tokenReadsFail = false;
+
+  /// How many upcoming [readToken] calls answer null before reads succeed.
+  int failingTokenReads = 0;
   final List<String> activatedIds = [];
   final List<String> deletedIds = [];
 
@@ -152,11 +156,16 @@ class FakeServerRepository implements ServerRepository {
 
   @override
   Future<String?> readToken(String id) async {
+    if (failingTokenReads > 0) {
+      failingTokenReads--;
+      return null;
+    }
     return tokenReadsFail ? null : tokens[id];
   }
 
   @override
   Future<void> saveToken(String id, String token) async {
+    if (saveTokenError case final error?) throw error;
     if (token.isEmpty) {
       tokens.remove(id);
     } else {

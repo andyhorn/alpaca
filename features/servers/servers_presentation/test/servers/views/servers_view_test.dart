@@ -294,6 +294,32 @@ void main() {
     );
   });
 
+  testWidgets('a URL edit of the active server fires onActiveChanged even '
+      'when the token save fails', (tester) async {
+    var changed = 0;
+    final fake = FakeServerRepository()
+      ..saveTokenError = const TokenStorageException();
+    await pumpServers(
+      tester,
+      repository: fake,
+      onActiveChanged: () => changed++,
+    );
+    await tester.tap(find.byIcon(Icons.edit_outlined).first);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('server-url-field')),
+      'http://10.0.0.7:1234',
+    );
+    await tester.enterText(find.byKey(const Key('server-token-field')), 'new');
+    await tester.tap(find.byKey(const Key('server-save-button')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(changed, 1);
+    expect(find.text('http://10.0.0.7:1234'), findsOneWidget);
+  });
+
   testWidgets('shows the bare-host hint in the URL field', (tester) async {
     await pumpServers(tester);
     await tester.tap(find.text('Add server'));
@@ -514,6 +540,26 @@ void main() {
       await saveDialog(tester);
 
       expect(fake.tokens['local'], 'saved');
+    });
+
+    testWidgets('edit: a failed pre-fill still tests with the saved token', (
+      tester,
+    ) async {
+      final fake = FakeServerRepository()..tokens['local'] = 'saved';
+      await pumpServers(tester, repository: fake);
+      fake.failingTokenReads = 1;
+      await openEdit(tester);
+      expect(
+        tester.widget<TextField>(find.byKey(tokenField)).controller!.text,
+        isEmpty,
+      );
+
+      await tester.tap(find.byKey(const Key('server-test-button')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(fake.testedTokens.last, 'saved');
     });
 
     testWidgets('edit: clearing the field removes the token', (tester) async {

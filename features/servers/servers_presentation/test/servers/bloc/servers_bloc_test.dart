@@ -204,6 +204,52 @@ void main() {
       expect(repository.tokens, isEmpty);
     });
 
+    test('a failed token save on edit still shows the edit', () async {
+      await load();
+      repository.saveTokenError = const TokenStorageException();
+      repository.testedUrls.clear();
+
+      bloc.add(
+        const ServerEditSubmitted(
+          id: 'lan',
+          name: 'Renamed',
+          url: 'http://10.0.0.5:11434',
+          token: 'new',
+        ),
+      );
+      await bloc.stream.firstWhere(
+        (state) => !state.isSaving && state.error != null,
+      );
+
+      final lan = bloc.state.servers.firstWhere((server) => server.id == 'lan');
+      expect(lan.name, 'Renamed');
+      expect(lan.url, 'http://10.0.0.5:11434');
+      expect(bloc.state.statuses['lan']?.isChecking, isFalse);
+      expect(repository.testedUrls, ['http://10.0.0.5:11434']);
+      expect(bloc.state.error, 'Could not save the token to the Keychain.');
+    });
+
+    test('a failed token save on add still lists the server', () async {
+      await load();
+      repository.saveTokenError = const TokenStorageException();
+
+      bloc.add(
+        const ServerAddSubmitted(
+          name: 'Extra',
+          url: 'http://extra:1234',
+          token: 'secret',
+        ),
+      );
+      await bloc.stream.firstWhere(
+        (state) => !state.isSaving && state.error != null,
+      );
+
+      expect(bloc.state.servers.any((server) => server.id == 'new-3'), isTrue);
+      expect(bloc.state.statuses['new-3']?.isChecking, isFalse);
+      expect(bloc.state.error, 'Could not save the token to the Keychain.');
+      expect(repository.tokens, isEmpty);
+    });
+
     test('a null token on edit keeps the saved token', () async {
       repository.tokens['lan'] = 'keep';
       await load();

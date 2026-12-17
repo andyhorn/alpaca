@@ -81,7 +81,10 @@ class ServersView extends StatelessWidget {
     return ServerEditDialog.show(
       context,
       profile: server,
-      onTest: (url, token) => testConnection(url: url, token: token),
+      onTest: (url, token) async {
+        final resolved = token ?? await _storedToken(server);
+        return testConnection(url: url, token: resolved);
+      },
       readToken: readToken,
       onSubmitted: (name, url, token) {
         final bloc = context.read<ServersBloc>();
@@ -96,6 +99,11 @@ class ServersView extends StatelessWidget {
         }
       },
     );
+  }
+
+  Future<String?> _storedToken(ServerProfile? server) async {
+    if (server == null) return null;
+    return readToken(server.id);
   }
 
   Future<void> _confirmDelete(

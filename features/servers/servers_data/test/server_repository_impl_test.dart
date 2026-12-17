@@ -518,8 +518,25 @@ void main() {
 
       await expectLater(
         repository.saveToken('a', 'secret'),
-        throwsA(isA<StateError>()),
+        throwsA(isA<TokenStorageException>()),
       );
+    });
+
+    test('a failed write or delete is reported without the token', () async {
+      final tokens = MemoryTokenStore()
+        ..writeError = StateError('no entitlement secret')
+        ..deleteError = StateError('no entitlement');
+      final repository = await _createRepository(tokens: tokens);
+
+      for (final token in ['secret', '']) {
+        try {
+          await repository.saveToken('a', token);
+          fail('expected a TokenStorageException');
+        } on TokenStorageException catch (error) {
+          expect(error.toString(), 'Could not save the token to the Keychain.');
+          expect(error.toString(), isNot(contains('secret')));
+        }
+      }
     });
 
     test('deleteServer removes the token', () async {

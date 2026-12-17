@@ -3,6 +3,7 @@ import 'package:servers_domain/servers_domain.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import 'connection_summary.dart';
+import 'server_token_field.dart';
 
 /// Adds or edits a server profile, with an inline connection test (S7):
 /// the Test button reports latency, or the failure, without requiring the
@@ -21,7 +22,10 @@ class ServerEditDialog extends StatefulWidget {
 
   /// Pings the server at [url] for the inline test, sending [token] when it
   /// is not empty.
-  final Future<ConnectionTest> Function(String url, String token) onTest;
+  ///
+  /// The token is null when editing and the user left the token field
+  /// alone: the caller then tests with the profile's saved token.
+  final Future<ConnectionTest> Function(String url, String? token) onTest;
 
   /// The saved API token of the profile [id], to pre-fill the token field.
   final Future<String?> Function(String id) readToken;
@@ -36,7 +40,7 @@ class ServerEditDialog extends StatefulWidget {
   static Future<void> show(
     BuildContext context, {
     required ServerProfile? profile,
-    required Future<ConnectionTest> Function(String url, String token) onTest,
+    required Future<ConnectionTest> Function(String url, String? token) onTest,
     required Future<String?> Function(String id) readToken,
     required void Function(String name, String url, String? token) onSubmitted,
   }) {
@@ -60,7 +64,6 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
   final _urlController = TextEditingController();
   final _tokenController = TextEditingController();
   bool _tokenTouched = false;
-  bool _showToken = false;
   String? _nameError;
   String? _urlError;
   bool _testing = false;
@@ -118,7 +121,7 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
       _lastResult = null;
     });
     try {
-      final result = await widget.onTest(url, _tokenController.text.trim());
+      final result = await widget.onTest(url, _submittedToken());
       if (!mounted) return;
       setState(() {
         _testing = false;
@@ -145,9 +148,12 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
     });
     if (_nameError != null || _urlError != null) return;
     Navigator.of(context).pop();
+    widget.onSubmitted(name, url, _submittedToken());
+  }
+
+  String? _submittedToken() {
     final editingUntouched = widget.profile != null && !_tokenTouched;
-    final token = editingUntouched ? null : _tokenController.text.trim();
-    widget.onSubmitted(name, url, token);
+    return editingUntouched ? null : _tokenController.text.trim();
   }
 
   @override
@@ -194,31 +200,9 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
               onSubmitted: (_) => _test(),
             ),
             const SizedBox(height: 16),
-            TextField(
-              style: Theme.of(context).textTheme.bodyMedium,
-              key: const Key('server-token-field'),
+            ServerTokenField(
               controller: _tokenController,
-              decoration:
-                  AppInputDecorations.outlined(
-                    theme.colorScheme,
-                    isDense: false,
-                    labelText: 'API token (optional)',
-                    helperText: 'Only needed if Require Authentication is on',
-                  ).copyWith(
-                    suffixIcon: IconButton(
-                      key: const Key('server-token-toggle'),
-                      tooltip: _showToken ? 'Hide token' : 'Show token',
-                      icon: Icon(
-                        _showToken ? Icons.visibility_off : Icons.visibility,
-                      ),
-                      onPressed: () => setState(() => _showToken = !_showToken),
-                    ),
-                  ),
-              obscureText: !_showToken,
-              autocorrect: false,
-              enableSuggestions: false,
-              textInputAction: TextInputAction.done,
-              onChanged: (_) => _tokenTouched = true,
+              onChanged: () => _tokenTouched = true,
             ),
             if (_testing)
               const Padding(

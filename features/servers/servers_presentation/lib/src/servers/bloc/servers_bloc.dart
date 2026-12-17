@@ -143,10 +143,11 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
           statuses: _withStatus(created.id, .checking),
         ),
       );
-      if (event.token.isNotEmpty) {
-        await saveServerToken(created.id, event.token);
-      }
+      final tokenError = event.token.isEmpty
+          ? null
+          : await _saveToken(created.id, event.token);
       await _runTest(created, emit);
+      if (tokenError != null) throw tokenError;
     });
   }
 
@@ -162,9 +163,10 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
         url: event.url,
       );
       await updateServer(updated);
-      if (event.token case final token?) {
-        await saveServerToken(updated.id, token);
-      }
+      final token = event.token;
+      final tokenError = token == null
+          ? null
+          : await _saveToken(updated.id, token);
       emit(
         state.copyWith(
           servers: [
@@ -176,7 +178,19 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
       // A new URL may mean a new server: re-test so the status line is not
       // stale.
       await _runTest(updated, emit);
+      if (tokenError != null) throw tokenError;
     });
+  }
+
+  /// Saves the token, returning the failure instead of throwing so the
+  /// profile change that already happened is still reflected and tested.
+  Future<Object?> _saveToken(String id, String token) async {
+    try {
+      await saveServerToken(id, token);
+      return null;
+    } catch (error) {
+      return error;
+    }
   }
 
   /// Runs [action] with the saving flag set, reporting a failure as the
