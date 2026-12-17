@@ -17,8 +17,9 @@ class ServersView extends StatelessWidget {
     required this.readToken,
   });
 
-  /// Pings the LM Studio server at [url] with the typed [token]; powers the
-  /// edit dialog's inline test.
+  /// Pings the LM Studio server at [url] with [token]: the typed one, or the
+  /// saved one when an edit leaves the field untouched. Powers the edit
+  /// dialog's inline test.
   final Future<ConnectionTest> Function({required String url, String? token})
   testConnection;
 

@@ -64,12 +64,12 @@ class ServersScreen extends StatelessWidget {
     );
   }
 
-  /// Uses the app-level messenger: the screen may remount in the same frame
-  /// when the change also switches the active server.
   // A failed Keychain write is easy to miss on a phone, so it stays longer
   // than the default four seconds.
   static const _tokenErrorDuration = Duration(seconds: 10);
 
+  /// Uses the app-level messenger: the screen may remount in the same frame
+  /// when the change also switches the active server.
   static void _showTokenError(BuildContext context, ServersState state) {
     final message = state.tokenError;
     if (message == null) return;
