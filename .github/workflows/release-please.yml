@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # Tags and PRs created with GITHUB_TOKEN do not trigger other workflows,
-      # so an app token is required for "Deploy web" and "PR title".
+      # so an app token is required for "PR title".
       - id: op
         uses: 1password/load-secrets-action@v5.0.1
         env:
