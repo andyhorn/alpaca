@@ -17,6 +17,8 @@ class LmStudioModelRepository implements ModelRepository {
     this._client, {
     this.pollInterval = defaultPollInterval,
     this.maxPollFailures = defaultMaxPollFailures,
+    this.listedPollInterval = defaultListedPollInterval,
+    this.listedMaxWait = defaultListedMaxWait,
   });
 
   final LmStudioClient _client;
@@ -29,7 +31,17 @@ class LmStudioModelRepository implements ModelRepository {
   /// server meanwhile, so a short network drop must not end tracking.
   final int maxPollFailures;
 
+  /// How long to wait between listings while a finished download's model
+  /// is not listed yet.
+  final Duration listedPollInterval;
+
+  /// The longest to wait for a finished download's model to be listed
+  /// before reporting success anyway.
+  final Duration listedMaxWait;
+
   static const defaultPollInterval = Duration(seconds: 1);
+  static const defaultListedPollInterval = Duration(milliseconds: 500);
+  static const defaultListedMaxWait = Duration(seconds: 10);
   static const defaultMaxPollFailures = 5;
 
   static const _mapper = LmStudioModelMapper();
@@ -85,9 +97,11 @@ class LmStudioModelRepository implements ModelRepository {
   /// Starts a download job and polls it until it completes or fails.
   ///
   /// Emits one progress event per poll, then a `success` event, then
-  /// closes. A failed job is emitted as an error, and so is a status check
-  /// the server answers with an error. Checks that cannot reach the server
-  /// are retried up to [maxPollFailures] times in a row first.
+  /// closes. When the job completes, `success` waits until a model that was
+  /// not listed before the download shows up, or [listedMaxWait] passes.
+  /// A failed job is emitted as an error, and so is a status check the
+  /// server answers with an error. Checks that cannot reach the server are
+  /// retried up to [maxPollFailures] times in a row first.
   ///
   /// Any other status, `paused` included, keeps polling: the job may resume.
   /// Cancelling the stream is how the user stops watching it.
@@ -97,6 +111,7 @@ class LmStudioModelRepository implements ModelRepository {
 
     Future<void> run() async {
       try {
+        final listedBefore = await _listedKeys();
         var job = await _client.downloadModel(
           model,
           quantization: quantization,
@@ -111,6 +126,10 @@ class LmStudioModelRepository implements ModelRepository {
             );
           }
           if (job.isCompleted) {
+            if (job.status != DownloadJobDto.statusAlreadyDownloaded) {
+              await _waitUntilListed(listedBefore, () => cancelled);
+            }
+            if (cancelled) break;
             controller.add(const PullProgress(status: 'success'));
             break;
           }
@@ -161,6 +180,32 @@ class LmStudioModelRepository implements ModelRepository {
         failures++;
         if (failures >= maxPollFailures) rethrow;
       }
+    }
+  }
+
+  Future<Set<String>> _listedKeys() async {
+    final dtos = await _client.listModels();
+    return {for (final dto in dtos) dto.key};
+  }
+
+  /// LM Studio can report a download job as `completed` while
+  /// `GET /api/v1/models` still omits the new model, so a refresh right
+  /// after would miss it. A listing that cannot be read ends the wait: the
+  /// download already finished.
+  Future<void> _waitUntilListed(
+    Set<String> listedBefore,
+    bool Function() isCancelled,
+  ) async {
+    final elapsed = Stopwatch()..start();
+    while (!isCancelled()) {
+      try {
+        final listed = await _listedKeys();
+        if (listed.any((key) => !listedBefore.contains(key))) return;
+      } on LmStudioException {
+        return;
+      }
+      if (elapsed.elapsed >= listedMaxWait) return;
+      await Future<void>.delayed(listedPollInterval);
     }
   }
 }

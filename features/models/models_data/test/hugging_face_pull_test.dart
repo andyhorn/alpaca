@@ -13,17 +13,38 @@ import 'package:models_domain/models_domain.dart';
 /// Answers download requests from a queue, in order. A JSON map is a job
 /// body; an [Exception] is thrown instead.
 class _ScriptedLmStudioClient extends LmStudioClient {
-  _ScriptedLmStudioClient(List<Object> responses)
-    : _responses = Queue.of(responses),
-      super(Uri.parse('http://localhost:1234'));
+  _ScriptedLmStudioClient(
+    List<Object> responses, {
+    List<Object> listings = const [],
+  }) : _responses = Queue.of(responses),
+       _listings = Queue.of(listings),
+       super(Uri.parse('http://localhost:1234'));
 
   final Queue<Object> _responses;
+  final Queue<Object> _listings;
+  int listCount = 0;
   final List<String> calls = [];
 
   DownloadJobDto _next() {
     final next = _responses.removeFirst();
     if (next is Exception) throw next;
     return DownloadJobDto.tryParse(jsonDecode(jsonEncode(next)))!;
+  }
+
+  /// Answers from the queued listings, repeating the last one. A listing is
+  /// a list of model keys; an [Exception] is thrown instead.
+  @override
+  Future<List<LmStudioModelDto>> listModels() async {
+    listCount++;
+    if (_listings.isEmpty) return const [];
+    final next = _listings.length > 1
+        ? _listings.removeFirst()
+        : _listings.first;
+    if (next is Exception) throw next;
+    return [
+      for (final key in next as List<String>)
+        LmStudioModelDto(key: key, type: 'llm'),
+    ];
   }
 
   @override
@@ -72,6 +93,102 @@ void main() {
       expect(events[1].total, 100);
       expect(events[1].digest, 'j');
       expect(events.last.isComplete, isTrue);
+    });
+
+    group('waiting for the model to be listed', () {
+      test('holds success until a new key is listed', () async {
+        final client = _ScriptedLmStudioClient(
+          [
+            {'job_id': 'j', 'status': 'completed'},
+          ],
+          listings: [
+            ['old'],
+            ['old'],
+            ['old', 'new'],
+          ],
+        );
+        final listsAtSuccess = <int>[];
+
+        final events = await repo(client).pullModel('x').map((event) {
+          listsAtSuccess.add(client.listCount);
+          return event;
+        }).toList();
+
+        expect(events.single.isComplete, isTrue);
+        expect(listsAtSuccess.single, 3);
+      });
+
+      test('emits success when the wait times out', () async {
+        final client = _ScriptedLmStudioClient(
+          [
+            {'job_id': 'j', 'status': 'completed'},
+          ],
+          listings: [
+            ['old'],
+          ],
+        );
+
+        final events = await LmStudioModelRepository(
+          client,
+          pollInterval: Duration.zero,
+          listedPollInterval: Duration.zero,
+          listedMaxWait: const Duration(milliseconds: 20),
+        ).pullModel('x').toList();
+
+        expect(client.listCount, greaterThan(2));
+        expect(events.single.isComplete, isTrue);
+      });
+
+      test('already_downloaded does not list again', () async {
+        final client = _ScriptedLmStudioClient([
+          {'status': 'already_downloaded'},
+        ]);
+
+        final events = await repo(client).pullModel('x').toList();
+
+        expect(client.listCount, 1);
+        expect(events.single.isComplete, isTrue);
+      });
+
+      test('a listing that cannot be read still ends in success', () async {
+        final client = _ScriptedLmStudioClient(
+          [
+            {'job_id': 'j', 'status': 'completed'},
+          ],
+          listings: [
+            ['old'],
+            LmStudioNetworkException('down'),
+          ],
+        );
+
+        final events = await repo(client).pullModel('x').toList();
+
+        expect(client.listCount, 2);
+        expect(events.single.isComplete, isTrue);
+      });
+
+      test('cancelling during the wait stops listing', () async {
+        final client = _ScriptedLmStudioClient(
+          [
+            {'job_id': 'j', 'status': 'completed'},
+          ],
+          listings: [
+            ['old'],
+          ],
+        );
+
+        final subscription = LmStudioModelRepository(
+          client,
+          pollInterval: Duration.zero,
+          listedPollInterval: const Duration(milliseconds: 1),
+        ).pullModel('x').listen((_) {});
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await subscription.cancel();
+        final lists = client.listCount;
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+
+        expect(client.listCount, lists);
+      });
     });
 
     test('drops the UD- prefix LM Studio does not use', () async {
