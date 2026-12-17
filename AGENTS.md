@@ -26,7 +26,7 @@ Run every package plus the workspace root with `./scripts/verify.sh`.
 
 ```
 alpaca/
-├── apps/alpaca_app/      # Flutter app (routing, DI, entrypoint, ios shell)
+├── apps/alpaca_app/      # Flutter app (routing, DI, entrypoint, iOS shell)
 ├── features/
 │   ├── chat/             # Chat feature (domain, data, presentation)
 │   ├── models/           # Model management feature
@@ -48,9 +48,9 @@ alpaca/
 
 | Phase | Feature | Status | Docs |
 |-------|---------|--------|------|
-| 1 | Chat | Done (chat screen + multi-chat sessions; multi-platform smoke deferred) | `docs/alignment/2026-11-04-feat-ollama-client-chat.md` |
-| 2 | Model Management | Done (models screen; multi-platform smoke deferred) | `docs/alignment/2026-11-04-feat-model-management.md` |
-| 3 | Server Management | Done (servers screen; multi-platform smoke deferred) | `docs/alignment/2026-11-05-feat-server-management.md` |
+| 1 | Chat | Done (chat screen + multi-chat sessions; device check deferred) | `docs/alignment/2026-11-04-feat-ollama-client-chat.md` |
+| 2 | Model Management | Done (models screen; device check deferred) | `docs/alignment/2026-11-04-feat-model-management.md` |
+| 3 | Server Management | Done (servers screen; device check deferred) | `docs/alignment/2026-11-05-feat-server-management.md` |
 | 4 | Advanced Features | In Progress (chat sessions, server discovery, custom system prompts implemented; LM Studio Stages 0-3 built, manual chat and load passes done except the idle check, Stage 4 token remains; auth remains. Superseded by the LM Studio-only iOS plan: `docs/plan/2026-12-17-feat-lm-studio-manager-foundation-plan.md`) | `docs/alignment/2026-11-05-feat-chat-sessions.md`, `docs/alignment/2026-11-06-feat-server-discovery.md`, `docs/alignment/2026-11-07-feat-custom-prompts.md`, `docs/alignment/2026-11-06-feat-lm-studio-support.md`, `docs/alignment/2026-11-06-feat-model-context.md` (draft) |
 | 5 | Analytics | Future | Context in design doc |
 | - | Design migration | Steps P to 4 merged; Step 5 (polish, docs, G1 visual sign-off) in review | `docs/alignment/2026-11-09-feat-design-migration.md` |
