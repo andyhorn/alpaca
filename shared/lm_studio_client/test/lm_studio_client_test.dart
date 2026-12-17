@@ -571,8 +571,11 @@ void main() {
     test('guidance is neutral LM Studio copy', () {
       final error = LmStudioNetworkException('x');
 
-      expect(error.guidance, contains('LM Studio'));
-      expect(error.guidance, isNot(contains('Ollama')));
+      expect(
+        error.guidance,
+        'Could not reach the LM Studio server. Check that it is running '
+        'and that the server URL in settings is correct.',
+      );
       expect(error, isA<BackendNetworkException>());
     });
   });
