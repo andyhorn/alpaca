@@ -187,6 +187,7 @@ void main() {
           throwsA(
             isA<LmStudioAuthException>()
                 .having((e) => e.statusCode, 'statusCode', status)
+                .having((e) => e.tokenSent, 'tokenSent', isTrue)
                 .having(
                   (e) => e.message,
                   'message',
@@ -197,6 +198,179 @@ void main() {
         );
       });
     }
+
+    test('a 401 with no token says a token is required', () async {
+      final body = fixture('unauthorized_no_token.json');
+      final decoded = jsonDecode(body) as Map<String, dynamic>;
+      final error = decoded['error'] as Map<String, dynamic>;
+      final bodyMessage = error['message'] as String;
+      final client = LmStudioClient(
+        baseUrl,
+        client: MockClient((_) async => http.Response(body, 401)),
+      );
+
+      await expectLater(
+        client.listModels(),
+        throwsA(
+          isA<LmStudioAuthException>()
+              .having((e) => e.statusCode, 'statusCode', 401)
+              .having((e) => e.tokenSent, 'tokenSent', isFalse)
+              .having(
+                (e) => e.message,
+                'message',
+                'This server requires an API token. Add one on the Servers '
+                    'screen.',
+              )
+              .having(
+                (e) => describeBackendError(e),
+                'rendered',
+                allOf(
+                  isNot(contains(bodyMessage)),
+                  isNot(contains('LM_API_TOKEN')),
+                ),
+              ),
+        ),
+      );
+    });
+
+    test('a 401 with a token never shows the response message', () async {
+      const body =
+          '{"error":{"type":"invalid_request","code":"invalid_api_key",'
+          '"message":"Malformed LM Studio API token provided: abc******. '
+          'Ensure you are using a valid token."}}';
+      final client = LmStudioClient(
+        baseUrl,
+        tokenProvider: () async => 'abc',
+        client: MockClient((_) async => http.Response(body, 401)),
+      );
+
+      await expectLater(
+        client.listModels(),
+        throwsA(
+          isA<LmStudioAuthException>()
+              .having((e) => e.statusCode, 'statusCode', 401)
+              .having((e) => e.tokenSent, 'tokenSent', isTrue)
+              .having(
+                (e) => e.message,
+                'message',
+                'LM Studio rejected the token. Check it in Developers → '
+                    'Server Settings → Manage Tokens.',
+              )
+              .having(
+                (e) => describeBackendError(e),
+                'rendered',
+                isNot(contains('abc')),
+              ),
+        ),
+      );
+    });
+
+    test('a 403 with no token says a token is required', () async {
+      final client = LmStudioClient(
+        baseUrl,
+        client: MockClient((_) async => http.Response('{}', 403)),
+      );
+
+      await expectLater(
+        client.listModels(),
+        throwsA(
+          isA<LmStudioAuthException>()
+              .having((e) => e.statusCode, 'statusCode', 403)
+              .having((e) => e.tokenSent, 'tokenSent', isFalse)
+              .having(
+                (e) => e.message,
+                'message',
+                LmStudioAuthException.requiredMessage,
+              ),
+        ),
+      );
+    });
+
+    test('an empty token counts as no token', () async {
+      final client = LmStudioClient(
+        baseUrl,
+        tokenProvider: () async => '',
+        client: MockClient(
+          (_) async =>
+              http.Response(fixture('unauthorized_no_token.json'), 401),
+        ),
+      );
+
+      await expectLater(
+        client.listModels(),
+        throwsA(
+          isA<LmStudioAuthException>()
+              .having((e) => e.tokenSent, 'tokenSent', isFalse)
+              .having((e) => e.statusCode, 'statusCode', 401)
+              .having(
+                (e) => e.message,
+                'message',
+                LmStudioAuthException.requiredMessage,
+              ),
+        ),
+      );
+    });
+
+    for (final status in [200, 400, 500]) {
+      test('an invalid_api_key body at $status is an auth error', () async {
+        const body =
+            '{"error":{"type":"invalid_request","code":"invalid_api_key",'
+            '"message":"Malformed LM Studio API token provided: abc******."}}';
+        final client = LmStudioClient(
+          baseUrl,
+          tokenProvider: () async => 'abc',
+          client: MockClient((_) async => http.Response(body, status)),
+        );
+
+        await expectLater(
+          client.listModels(),
+          throwsA(
+            isA<LmStudioAuthException>()
+                .having((e) => e.statusCode, 'statusCode', status)
+                .having((e) => e.tokenSent, 'tokenSent', isTrue)
+                .having(
+                  (e) => e.message,
+                  'message',
+                  LmStudioAuthException.rejectedMessage,
+                ),
+          ),
+        );
+      });
+    }
+
+    group('a job-shaped invalid_api_key body', () {
+      const body =
+          '{"status":"failed","error":{"code":"invalid_api_key",'
+          '"message":"Malformed LM Studio API token provided: abc******."}}';
+
+      LmStudioClient clientAnswering(int status) => LmStudioClient(
+        baseUrl,
+        tokenProvider: () async => 'abc',
+        client: MockClient((_) async => http.Response(body, status)),
+      );
+
+      final isRejected = isA<LmStudioAuthException>()
+          .having((e) => e.tokenSent, 'tokenSent', isTrue)
+          .having(
+            (e) => e.message,
+            'message',
+            LmStudioAuthException.rejectedMessage,
+          );
+
+      test('is an auth error at 400 from a download endpoint', () async {
+        await expectLater(
+          clientAnswering(400).downloadStatus('job_1'),
+          throwsA(isRejected),
+        );
+      });
+
+      test('is an auth error at 200 from a non-download endpoint', () async {
+        await expectLater(
+          clientAnswering(200).listModels(),
+          throwsA(isRejected),
+        );
+      });
+    });
 
     for (final token in <String?>[null, '']) {
       test(

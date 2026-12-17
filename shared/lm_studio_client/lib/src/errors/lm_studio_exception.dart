@@ -25,20 +25,39 @@ final class LmStudioApiException extends LmStudioException
 
 /// The LM Studio server rejected the API token (or the lack of one).
 ///
-/// Both 401 and 403 map here. Which status LM Studio actually answers with
-/// is UNVERIFIED against a live server.
+/// A 401 for a missing or a malformed token was confirmed against a live
+/// server on 2026-12-17. A well-formed but invalid or revoked token, and a
+/// 403 for a token that lacks a permission, are unverified; both map here
+/// too, as does any error body with the `invalid_api_key` code, except a
+/// download job in a 200 from a download endpoint. Such a job body has
+/// never been observed; its error is assumed to be about the download
+/// rather than this server's token, which is unverified, and its text is
+/// replaced by `DownloadJobDto.keyRejectedError`. LM Studio echoes the
+/// first characters of a malformed token in its error message, so the
+/// message is always fixed text and the response body is never shown.
 final class LmStudioAuthException extends LmStudioException
     implements BackendApiException {
-  const LmStudioAuthException({required this.statusCode}) : super(authMessage);
+  const LmStudioAuthException({
+    required this.statusCode,
+    required this.tokenSent,
+  }) : super(tokenSent ? rejectedMessage : requiredMessage);
 
-  /// The user-facing text for a rejected token.
-  static const String authMessage =
+  /// The user-facing text when a token was sent and rejected.
+  static const String rejectedMessage =
       'LM Studio rejected the token. Check it in '
       'Developers → Server Settings → Manage Tokens.';
 
-  /// The HTTP status code: 401 or 403.
+  /// The user-facing text when no token was sent.
+  static const String requiredMessage =
+      'This server requires an API token. Add one on the Servers screen.';
+
+  /// The HTTP status code: 401 or 403, or the status of an error body that
+  /// carries the `invalid_api_key` code.
   @override
   final int statusCode;
+
+  /// Whether the request carried an `Authorization` header.
+  final bool tokenSent;
 }
 
 /// The LM Studio server could not be reached at all.

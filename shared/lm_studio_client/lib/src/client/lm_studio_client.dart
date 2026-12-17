@@ -138,6 +138,7 @@ class LmStudioClient {
       '/api/v1/models/download',
       body: jsonEncode(request.toJson()),
       timeout: longTimeout,
+      expectsJob: true,
     );
     return _parseJob(
       response,
@@ -160,6 +161,7 @@ class LmStudioClient {
       'GET',
       '/api/v1/models/download/status/${Uri.encodeComponent(jobId)}',
       timeout: requestTimeout,
+      expectsJob: true,
     );
     return _parseJob(
       response,
@@ -216,21 +218,28 @@ class LmStudioClient {
     String path, {
     required Duration timeout,
     String? body,
+    bool expectsJob = false,
   }) async {
     final abort = Completer<void>();
     try {
+      final headers = await _headers(json: body != null);
       final request = http.AbortableRequest(
         method,
         _uri(path),
         abortTrigger: abort.future,
-      )..headers.addAll(await _headers(json: body != null));
+      )..headers.addAll(headers);
       if (body != null) request.body = body;
       final response = await _client
           .send(request)
           .then(http.Response.fromStream)
           .timeout(timeout);
-      if (response.statusCode == 401 || response.statusCode == 403) {
-        throw LmStudioAuthException(statusCode: response.statusCode);
+      if (response.statusCode == 401 ||
+          response.statusCode == 403 ||
+          _isAuthError(response, expectsJob: expectsJob)) {
+        throw LmStudioAuthException(
+          statusCode: response.statusCode,
+          tokenSent: headers.containsKey('Authorization'),
+        );
       }
       return response;
     } on TimeoutException catch (error) {
@@ -313,6 +322,27 @@ class LmStudioClient {
     } on FormatException {
       return null;
     }
+  }
+
+  /// LM Studio's auth failures carry `"code":"invalid_api_key"`; whatever
+  /// the status, their text may echo part of the token, so it is never shown.
+  /// A download job in a 200 from a download endpoint ([expectsJob]) is
+  /// excluded, matching where [_parseJob] reads a job; the two must agree.
+  /// Its error is assumed (unverified) to be about the download, and
+  /// [DownloadJobDto.tryParse] drops the error's text.
+  static bool _isAuthError(http.Response response, {required bool expectsJob}) {
+    final body = utf8.decode(response.bodyBytes, allowMalformed: true);
+    if (!body.contains('invalid_api_key')) return false;
+    final decoded = _tryDecode(body);
+    final isJob =
+        expectsJob &&
+        response.statusCode == 200 &&
+        DownloadJobDto.tryParse(decoded) != null;
+    if (isJob) return false;
+    return switch (decoded) {
+      {'error': {'code': 'invalid_api_key'}} => true,
+      _ => false,
+    };
   }
 
   /// Reads the three error shapes: `{"error":"text"}`,
