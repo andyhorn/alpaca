@@ -8,8 +8,9 @@ import 'servers_view.dart';
 /// Entry point for the servers feature: builds its bloc from [repository].
 ///
 /// [onActiveChanged] fires whenever the active profile's (id, url) pair
-/// changes between loaded states — activation, a delete-driven switch, or a
-/// saved URL edit of the active profile — so the app can reload its
+/// changes between loaded states — activation, a delete-driven switch, a
+/// saved URL edit of the active profile, or the first server being added
+/// to an empty list — so the app can reload its
 /// dependencies in place without resetting navigation (S10).
 class ServersScreen extends StatelessWidget {
   const ServersScreen({
@@ -39,7 +40,7 @@ class ServersScreen extends StatelessWidget {
       )..add(const ServersLoadRequested()),
       child: BlocListener<ServersBloc, ServersState>(
         listenWhen: (previous, next) =>
-            previous.activeId != null &&
+            (previous.activeId != null || !previous.isLoading) &&
             _activeProfile(previous) != _activeProfile(next),
         listener: (context, state) => onActiveChanged(),
         child: ServersView(testConnection: testServerConnection.call),

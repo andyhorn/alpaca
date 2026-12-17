@@ -48,7 +48,7 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
         state.copyWith(
           isLoading: false,
           servers: servers,
-          activeId: Value(active.id),
+          activeId: Value(active?.id),
           statuses: {
             for (final server in servers) server.id: ConnectionStatus.checking,
           },
@@ -154,6 +154,9 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
       emit(
         state.copyWith(
           servers: [...state.servers, created],
+          activeId: state.activeId == null
+              ? Value(created.id)
+              : const Unchanged(),
           statuses: _withStatus(created.id, .checking),
         ),
       );
@@ -218,8 +221,8 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
     try {
       await deleteServer(event.id);
       // Deleting the active profile may activate another one, and deleting
-      // the last re-seeds the default (S6): reload both from the
-      // repository so state agrees with what was persisted.
+      // the last leaves none (S6): reload both from the repository so state
+      // agrees with what was persisted.
       final servers = await listServers();
       final active = await getActiveServer();
       final statuses = {
@@ -230,13 +233,12 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
         state.copyWith(
           deletingId: const Value(null),
           servers: servers,
-          activeId: Value(active.id),
+          activeId: Value(active?.id),
           statuses: statuses,
         ),
       );
-      // A re-seeded (or otherwise fresh) profile has no status yet: test
-      // it the same way the load path does, so no row is left stuck on
-      // the checking fallback.
+      // A profile with no status yet is tested the same way the load path
+      // does, so no row is left stuck on the checking fallback.
       await _testAllMissing(servers, emit);
     } catch (error) {
       emit(

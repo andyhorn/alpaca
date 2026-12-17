@@ -70,18 +70,18 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
     super.dispose();
   }
 
-  /// The URL validation rule shared with the repository's seeding (S7):
-  /// the predicate lives in the domain, the error copy here.
+  /// The URL validation rule (S7): the predicate lives in the domain, the
+  /// error copy here.
   String? _validateUrl(String value) {
     return isValidServerUrl(value)
         ? null
-        : 'Enter an absolute http(s) address, e.g. $lmStudioDefaultUrl';
+        : 'Enter a host name or address, e.g. bigmac.local';
   }
 
-  /// The URL field's text without a pasted `/v1`, written back so the user
-  /// sees what is tested and saved.
+  /// The URL field's text as it is tested and saved (scheme, port and any
+  /// pasted `/v1` handled), written back so the user sees it.
   String _normalizedUrl() {
-    final url = stripV1Suffix(_urlController.text);
+    final url = normalizeServerUrl(_urlController.text);
     _urlController.text = url;
     return url;
   }
@@ -162,7 +162,7 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
                 theme.colorScheme,
                 isDense: false,
                 labelText: 'Server URL',
-                hintText: lmStudioDefaultUrl,
+                hintText: 'bigmac.local or 192.168.1.20',
                 errorText: _urlError,
               ),
               keyboardType: TextInputType.url,
