@@ -138,6 +138,7 @@ class LmStudioClient {
       '/api/v1/models/download',
       body: jsonEncode(request.toJson()),
       timeout: longTimeout,
+      expectsJob: true,
     );
     return _parseJob(
       response,
@@ -160,6 +161,7 @@ class LmStudioClient {
       'GET',
       '/api/v1/models/download/status/${Uri.encodeComponent(jobId)}',
       timeout: requestTimeout,
+      expectsJob: true,
     );
     return _parseJob(
       response,
@@ -216,6 +218,7 @@ class LmStudioClient {
     String path, {
     required Duration timeout,
     String? body,
+    bool expectsJob = false,
   }) async {
     final abort = Completer<void>();
     try {
@@ -232,7 +235,7 @@ class LmStudioClient {
           .timeout(timeout);
       if (response.statusCode == 401 ||
           response.statusCode == 403 ||
-          _isAuthError(response)) {
+          _isAuthError(response, expectsJob: expectsJob)) {
         throw LmStudioAuthException(
           statusCode: response.statusCode,
           tokenSent: headers.containsKey('Authorization'),
@@ -323,13 +326,18 @@ class LmStudioClient {
 
   /// LM Studio's auth failures carry `"code":"invalid_api_key"`; whatever
   /// the status, their text may echo part of the token, so it is never shown.
-  /// A download job is excluded: its error comes from the download (a gated
-  /// Hugging Face repo, say), not from this server's API token.
-  static bool _isAuthError(http.Response response) {
+  /// A download job in a 200 from a download endpoint ([expectsJob]) is
+  /// excluded: its error comes from the download (a gated Hugging Face
+  /// repo, say), not from this server's API token.
+  static bool _isAuthError(http.Response response, {required bool expectsJob}) {
     final body = utf8.decode(response.bodyBytes, allowMalformed: true);
     if (!body.contains('invalid_api_key')) return false;
     final decoded = _tryDecode(body);
-    if (DownloadJobDto.tryParse(decoded) != null) return false;
+    final isJob =
+        expectsJob &&
+        response.statusCode == 200 &&
+        DownloadJobDto.tryParse(decoded) != null;
+    if (isJob) return false;
     return switch (decoded) {
       {'error': {'code': 'invalid_api_key'}} => true,
       _ => false,

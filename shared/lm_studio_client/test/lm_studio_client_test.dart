@@ -299,11 +299,14 @@ void main() {
       await expectLater(
         client.listModels(),
         throwsA(
-          isA<LmStudioAuthException>().having(
-            (e) => e.message,
-            'message',
-            LmStudioAuthException.requiredMessage,
-          ),
+          isA<LmStudioAuthException>()
+              .having((e) => e.tokenSent, 'tokenSent', isFalse)
+              .having((e) => e.statusCode, 'statusCode', 401)
+              .having(
+                (e) => e.message,
+                'message',
+                LmStudioAuthException.requiredMessage,
+              ),
         ),
       );
     });
@@ -324,11 +327,50 @@ void main() {
           throwsA(
             isA<LmStudioAuthException>()
                 .having((e) => e.statusCode, 'statusCode', status)
-                .having((e) => e.message, 'message', isNot(contains('abc'))),
+                .having((e) => e.tokenSent, 'tokenSent', isTrue)
+                .having(
+                  (e) => e.message,
+                  'message',
+                  LmStudioAuthException.rejectedMessage,
+                ),
           ),
         );
       });
     }
+
+    group('a job-shaped invalid_api_key body', () {
+      const body =
+          '{"status":"failed","error":{"code":"invalid_api_key",'
+          '"message":"Malformed LM Studio API token provided: abc******."}}';
+
+      LmStudioClient clientAnswering(int status) => LmStudioClient(
+        baseUrl,
+        tokenProvider: () async => 'abc',
+        client: MockClient((_) async => http.Response(body, status)),
+      );
+
+      final isRejected = isA<LmStudioAuthException>()
+          .having((e) => e.tokenSent, 'tokenSent', isTrue)
+          .having(
+            (e) => e.message,
+            'message',
+            LmStudioAuthException.rejectedMessage,
+          );
+
+      test('is an auth error at 400 from a download endpoint', () async {
+        await expectLater(
+          clientAnswering(400).downloadStatus('job_1'),
+          throwsA(isRejected),
+        );
+      });
+
+      test('is an auth error at 200 from a non-download endpoint', () async {
+        await expectLater(
+          clientAnswering(200).listModels(),
+          throwsA(isRejected),
+        );
+      });
+    });
 
     for (final token in <String?>[null, '']) {
       test(

@@ -28,10 +28,11 @@ final class LmStudioApiException extends LmStudioException
 /// A 401 for a missing or a malformed token was confirmed against a live
 /// server on 2026-12-17. A well-formed but invalid or revoked token, and a
 /// 403 for a token that lacks a permission, are unverified; both map here
-/// too, as does any error body with the `invalid_api_key` code. LM Studio
-/// echoes the first characters of a malformed token in its error message,
-/// so the message is always fixed text and the response body is never
-/// shown.
+/// too, as does any error body with the `invalid_api_key` code, except a
+/// download job in a 200 from a download endpoint (its error is about the
+/// download, not the token). LM Studio echoes the first characters of a
+/// malformed token in its error message, so the message is always fixed
+/// text and the response body is never shown.
 final class LmStudioAuthException extends LmStudioException
     implements BackendApiException {
   const LmStudioAuthException({
