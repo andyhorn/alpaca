@@ -173,8 +173,30 @@ void main() {
     final job = await client.downloadStatus('job_1');
 
     expect(job.isFailed, isTrue);
-    expect(job.error, 'Hugging Face refused');
+    expect(job.error, DownloadJobDto.keyRejectedError);
   });
+
+  test(
+    'a started job with an invalid_api_key error keeps no server text',
+    () async {
+      final client = LmStudioClient(
+        baseUrl,
+        tokenProvider: () async => 'abc',
+        client: MockClient(
+          (_) async => http.Response(
+            '{"job_id":"job_1","status":"failed","error":{"code":'
+            '"invalid_api_key","message":"Malformed token: abc******."}}',
+            200,
+          ),
+        ),
+      );
+
+      final job = await client.downloadModel('x');
+
+      expect(job.isFailed, isTrue);
+      expect(job.error, DownloadJobDto.keyRejectedError);
+    },
+  );
 
   test('a 404 on a status check reports the job, not the version', () async {
     final client = LmStudioClient(

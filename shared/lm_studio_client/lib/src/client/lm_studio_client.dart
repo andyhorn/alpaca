@@ -327,8 +327,9 @@ class LmStudioClient {
   /// LM Studio's auth failures carry `"code":"invalid_api_key"`; whatever
   /// the status, their text may echo part of the token, so it is never shown.
   /// A download job in a 200 from a download endpoint ([expectsJob]) is
-  /// excluded: its error comes from the download (a gated Hugging Face
-  /// repo, say), not from this server's API token.
+  /// excluded, matching where [_parseJob] reads a job; the two must agree.
+  /// Its error is assumed (unverified) to be about the download, and
+  /// [DownloadJobDto.tryParse] drops the error's text.
   static bool _isAuthError(http.Response response, {required bool expectsJob}) {
     final body = utf8.decode(response.bodyBytes, allowMalformed: true);
     if (!body.contains('invalid_api_key')) return false;

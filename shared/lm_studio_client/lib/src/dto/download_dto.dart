@@ -60,6 +60,9 @@ class DownloadJobDto {
         'completed_bytes',
       ]),
       error: switch (json['error']) {
+        // LM Studio's key errors can echo part of a token, so their text is
+        // never kept.
+        {'code': 'invalid_api_key'} => keyRejectedError,
         final String text when text.isNotEmpty => text,
         {'message': final String text} when text.isNotEmpty => text,
         _ => null,
@@ -74,6 +77,11 @@ class DownloadJobDto {
 
   /// Answered instead of a job when the model is already on disk.
   static const statusAlreadyDownloaded = 'already_downloaded';
+
+  /// The [error] of a job whose error has the `invalid_api_key` code, in
+  /// place of the server's text.
+  static const keyRejectedError =
+      'The download was refused because an API key was rejected.';
 
   final String status;
 

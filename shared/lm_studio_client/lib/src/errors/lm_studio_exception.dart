@@ -29,10 +29,12 @@ final class LmStudioApiException extends LmStudioException
 /// server on 2026-12-17. A well-formed but invalid or revoked token, and a
 /// 403 for a token that lacks a permission, are unverified; both map here
 /// too, as does any error body with the `invalid_api_key` code, except a
-/// download job in a 200 from a download endpoint (its error is about the
-/// download, not the token). LM Studio echoes the first characters of a
-/// malformed token in its error message, so the message is always fixed
-/// text and the response body is never shown.
+/// download job in a 200 from a download endpoint. Such a job body has
+/// never been observed; its error is assumed to be about the download
+/// rather than this server's token, which is unverified, and its text is
+/// replaced by `DownloadJobDto.keyRejectedError`. LM Studio echoes the
+/// first characters of a malformed token in its error message, so the
+/// message is always fixed text and the response body is never shown.
 final class LmStudioAuthException extends LmStudioException
     implements BackendApiException {
   const LmStudioAuthException({
