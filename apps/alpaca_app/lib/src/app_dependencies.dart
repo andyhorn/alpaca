@@ -8,8 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:servers_data/servers_data.dart';
 import 'package:servers_domain/servers_domain.dart';
 
-/// Composition root: builds the app's dependencies at startup (or after a
-/// settings change, via [create]).
+/// Composition root: builds the app's dependencies at startup (or after an
+/// active-server switch, via [create]).
 class AppDependencies {
   const AppDependencies({
     required this.serverRepository,

@@ -295,4 +295,37 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('switching the active server reloads the models list', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final deps = _testDependencies(
+      modelRepository: _FakeModelRepository(models: [_testModel('llama3')]),
+    );
+
+    await tester.pumpWidget(
+      AlpacaApp(
+        deps: deps,
+        depsFactory: () async => _testDependencies(
+          serverRepository: _FakeServerRepository(activeId: 'lan'),
+          modelRepository: _FakeModelRepository(models: [_testModel('qwen3')]),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Servers'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.bolt_outlined));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Models'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('qwen3'), findsNWidgets(2));
+    expect(find.text('llama3'), findsNothing);
+  });
 }

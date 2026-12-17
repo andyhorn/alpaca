@@ -13,7 +13,7 @@ import 'views/home_view.dart';
 ///
 /// Each feature route reads the live dependencies through a
 /// [ValueListenableBuilder] and keys its screen on the dependencies
-/// instance: when [deps] is swapped after a settings change, the current
+/// instance: when [deps] is swapped after an active-server switch, the current
 /// screen remounts with fresh repositories while the router (and the user's
 /// position in it) stays put (S10).
 GoRouter buildAppRouter(

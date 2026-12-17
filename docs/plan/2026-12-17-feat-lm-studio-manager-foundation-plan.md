@@ -148,6 +148,11 @@ P4 is settled: no earlier iOS build exists (user, 2026-12-17), so this PR adds n
 
 Ollama:
 - Delete `shared/ollama_client`. Remove it from the workspace and from the pubspecs of the app, `models_data`, `models_presentation` and `servers_data`. `flutter analyze` must show no dangling imports.
+- Remove the LM Studio chat code, which lost its only consumer in PR 2 (D2):
+  - `LmStudioClient.chat`, `_streamChat`, `_runChat` and `SseParser`
+  - the chat DTOs and their tests and fixtures
+  - the `chat` mention in AGENTS.md "LM Studio HTTP"
+- Remove the `.firebase/` line from `.gitignore`. The local cache was deleted after PR 1.
 - In `models_data`:
   - Delete the Ollama `model_repository_impl.dart` and the Ollama paths in `model_mapper.dart`.
   - Drop the Ollama branch of `pullFromHuggingFace` (`hf.co/{repo}:{quant}`).
@@ -169,7 +174,7 @@ Ollama:
     - The existing corrupt-store healing still works.
   - A keyless profile from an Ollama-era iOS build cannot exist, because no earlier iOS build exists (P4).
 - In `servers_data`:
-  - The connection test and `listModelNames` use only `LmStudioClient`. Delete the `switch` statements at `server_repository_impl.dart:181,204`.
+  - The connection test uses only `LmStudioClient`. Delete its backend `switch` in `server_repository_impl.dart`. PR 2 already removed `listModelNames`.
   - Rename `serverListKey`, `activeServerIdKey` and the client factory away from "Ollama", keeping the stored strings (P3).
 - In `app_dependencies.dart`, delete the backend `switch` and `_ollamaBackend`.
 
