@@ -7,7 +7,7 @@ An [Ollama](https://ollama.com) client built with Flutter, targeting iOS.
 - **Model management** — in progress (domain and data layers done; UI pending)
 - **Chat** — in progress (chat screen with streaming replies and a model picker)
 
-Plans and decisions live in [`docs/alignment/`](docs/alignment). See [`CONTRIBUTING.md`](CONTRIBUTING.md) for PR title and release conventions.
+Plans live in [`docs/alignment/`](docs/alignment) and [`docs/plan/`](docs/plan), and architecture decisions in [`docs/adr/`](docs/adr). See [`CONTRIBUTING.md`](CONTRIBUTING.md) for PR title and release conventions.
 
 ## Structure
 
