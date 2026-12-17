@@ -276,7 +276,12 @@ void main() {
         throwsA(
           isA<LmStudioAuthException>()
               .having((e) => e.statusCode, 'statusCode', 403)
-              .having((e) => e.tokenSent, 'tokenSent', isFalse),
+              .having((e) => e.tokenSent, 'tokenSent', isFalse)
+              .having(
+                (e) => e.message,
+                'message',
+                LmStudioAuthException.requiredMessage,
+              ),
         ),
       );
     });

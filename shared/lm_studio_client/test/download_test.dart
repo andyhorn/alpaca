@@ -157,6 +157,25 @@ void main() {
     expect(job.error, 'disk full');
   });
 
+  test('a failed job with an invalid_api_key error is still a job', () async {
+    final client = LmStudioClient(
+      baseUrl,
+      tokenProvider: () async => 'abc',
+      client: MockClient(
+        (_) async => http.Response(
+          '{"job_id":"job_1","status":"failed","error":'
+          '{"code":"invalid_api_key","message":"Hugging Face refused"}}',
+          200,
+        ),
+      ),
+    );
+
+    final job = await client.downloadStatus('job_1');
+
+    expect(job.isFailed, isTrue);
+    expect(job.error, 'Hugging Face refused');
+  });
+
   test('a 404 on a status check reports the job, not the version', () async {
     final client = LmStudioClient(
       baseUrl,
