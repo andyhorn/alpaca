@@ -2,60 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:servers_domain/servers_domain.dart';
 
 void main() {
-  group('stripV1Suffix', () {
-    test('removes a pasted /v1', () {
-      expect(stripV1Suffix('http://host:1234/v1'), 'http://host:1234');
-    });
-
-    test('removes /v1 followed by slashes', () {
-      expect(stripV1Suffix('http://host:1234/v1/'), 'http://host:1234');
-    });
-
-    test('is case-insensitive', () {
-      expect(stripV1Suffix('http://host:1234/V1'), 'http://host:1234');
-    });
-
-    test('trims surrounding whitespace', () {
-      expect(stripV1Suffix('  http://host:1234/v1  '), 'http://host:1234');
-    });
-
-    test('leaves a plain origin alone', () {
-      expect(stripV1Suffix('http://host:1234'), 'http://host:1234');
-    });
-
-    test('leaves other paths alone', () {
-      expect(stripV1Suffix('http://host/proxy'), 'http://host/proxy');
-      expect(stripV1Suffix('http://host/api/v10'), 'http://host/api/v10');
-    });
-
-    test('only removes the last segment', () {
-      expect(stripV1Suffix('http://host/v1/v1'), 'http://host/v1');
-    });
-
-    test('leaves a host named v1 intact', () {
-      expect(stripV1Suffix('http://v1'), 'http://v1');
-      expect(stripV1Suffix('http://v1/'), 'http://v1/');
-      expect(stripV1Suffix('http://v1:1234'), 'http://v1:1234');
-    });
-
-    test('strips /v1 after a host named v1', () {
-      expect(stripV1Suffix('http://v1/v1'), 'http://v1');
-    });
-
-    test('keeps the query and the scheme', () {
-      expect(
-        stripV1Suffix('https://host:1234/v1?x=1'),
-        'https://host:1234?x=1',
-      );
-    });
-
-    test('keeps the old text rule for input with no host', () {
-      expect(stripV1Suffix('host:1234/v1'), 'host:1234');
-      expect(stripV1Suffix('not a url/v1/'), 'not a url');
-      expect(stripV1Suffix('v1'), 'v1');
-    });
-  });
-
   group('normalizeServerUrl', () {
     const cases = {
       'bigmac.local': 'http://bigmac.local:1234',
@@ -79,6 +25,7 @@ void main() {
       'http://h:1234/?next=/v1': 'http://h:1234?next=/v1',
       'bigmac.local/proxy/': 'http://bigmac.local:1234/proxy',
       'http://h/v1/v1/': 'http://h:1234',
+      'http://h:': 'http://h:1234',
       'BigMac.Local:80': 'http://bigmac.local:80',
     };
 
@@ -120,6 +67,13 @@ void main() {
 
     test('a scheme with no host stays invalid', () {
       expect(isValidServerUrl(normalizeServerUrl('http://')), isFalse);
+    });
+
+    test('leaves a mistyped scheme invalid', () {
+      for (final input in ['http:/bigmac.local', 'http//bigmac.local']) {
+        expect(normalizeServerUrl(input), input);
+        expect(isValidServerUrl(normalizeServerUrl(input)), isFalse);
+      }
     });
   });
 }

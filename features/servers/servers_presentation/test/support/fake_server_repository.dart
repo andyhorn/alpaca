@@ -113,6 +113,7 @@ class FakeServerRepository implements ServerRepository {
     for (final server in servers) {
       if (server.id == activeId) return server;
     }
+    activeId = servers.firstOrNull?.id;
     return servers.firstOrNull;
   }
 

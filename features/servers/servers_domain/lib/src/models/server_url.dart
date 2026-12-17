@@ -15,40 +15,10 @@ bool isValidServerUrl(String candidate) {
   return parsed.scheme == 'http' || parsed.scheme == 'https';
 }
 
-/// Removes a trailing `/v1` path segment (and any trailing slashes) from
-/// [url].
-///
-/// LM Studio documents its OpenAI-compatible base as `http://host:1234/v1`,
-/// so users paste that. The client builds its own paths from the origin.
-/// Only the parsed path is edited, so a host named `v1` stays intact; text
-/// that has no host to parse is cut by the same rule on the raw string.
-String stripV1Suffix(String url) {
-  final trimmed = url.trim();
-  final uri = Uri.tryParse(trimmed);
-  if (uri == null || !uri.hasAuthority) return _stripV1FromText(trimmed);
-
-  final segments = uri.path.split('/');
-  while (segments.isNotEmpty && segments.last.isEmpty) {
-    segments.removeLast();
-  }
-  if (segments.isEmpty || segments.last.toLowerCase() != 'v1') return trimmed;
-  segments.removeLast();
-  return uri.replace(path: segments.join('/')).toString();
-}
-
-String _stripV1FromText(String trimmed) {
-  final withoutSlashes = trimmed.replaceFirst(RegExp(r'/+$'), '');
-  final stripped = withoutSlashes.replaceFirst(
-    RegExp(r'/v1$', caseSensitive: false),
-    '',
-  );
-  return stripped == withoutSlashes ? trimmed : stripped;
-}
-
 /// Turns what a user typed into the address that is saved.
 ///
-/// The input is trimmed. Empty input, or input containing whitespace, is
-/// returned as is. A missing scheme becomes `http://` before any parsing,
+/// The input is trimmed. Empty input, input containing whitespace, and a
+/// mistyped scheme such as `http:/host` are returned as is. A missing scheme becomes `http://` before any parsing,
 /// because [Uri.tryParse] misreads a bare `host:port`; text with no host is
 /// returned at that point, so [isValidServerUrl] rejects it.
 ///
@@ -64,6 +34,7 @@ String normalizeServerUrl(String input) {
   final trimmed = input.trim();
   if (trimmed.isEmpty) return trimmed;
   if (trimmed.contains(_whitespace)) return trimmed;
+  if (_mistypedScheme.hasMatch(trimmed)) return trimmed;
 
   final withScheme = trimmed.contains('://') ? trimmed : 'http://$trimmed';
   final parsed = Uri.tryParse(withScheme);
@@ -82,6 +53,9 @@ String normalizeServerUrl(String input) {
 }
 
 final _trailingPort = RegExp(r':\d+$');
+
+/// `http:/host` or `http//host`: a scheme typed wrong, not a host named http.
+final _mistypedScheme = RegExp(r'^https?:?/(?!/)', caseSensitive: false);
 final _trailingSlashes = RegExp(r'/+$');
 final _trailingV1 = RegExp(r'/v1$', caseSensitive: false);
 

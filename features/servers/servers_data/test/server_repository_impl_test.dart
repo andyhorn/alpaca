@@ -57,7 +57,7 @@ void main() {
       expect(await repository.getActiveServer(), isNull);
     });
 
-    test('reading never writes anything', () async {
+    test('reading an empty store creates no keys', () async {
       final repository = await _createRepository();
       await repository.listServers();
       await repository.getActiveServer();
