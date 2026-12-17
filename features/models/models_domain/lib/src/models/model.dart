@@ -67,7 +67,7 @@ class ModelInstance {
 }
 
 @JsonSerializable()
-class OllamaModel {
+class Model {
   final String name;
   final String model;
   final DateTime? modifiedAt;
@@ -75,18 +75,16 @@ class OllamaModel {
   final String? digest;
   final ModelDetails? details;
 
-  /// The human-friendly display name, when available from the backend.
-  /// Ollama servers do not provide a display name; LM Studio does.
+  /// The human-friendly display name, when the server provides one.
   final String? displayName;
 
-  /// The loaded instances of this model. Empty when it is not loaded, and
-  /// always empty on backends that do not report loading.
+  /// The loaded instances of this model. Empty when it is not loaded.
   final List<ModelInstance> instances;
 
-  /// The largest context length the model supports, when the backend says.
+  /// The largest context length the model supports, when the server says.
   final int? maxContextLength;
 
-  const OllamaModel({
+  const Model({
     required this.name,
     required this.model,
     this.modifiedAt,
@@ -98,11 +96,10 @@ class OllamaModel {
     this.maxContextLength,
   });
 
-  factory OllamaModel.fromJson(Map<String, dynamic> json) =>
-      _$OllamaModelFromJson(json);
-  Map<String, dynamic> toJson() => _$OllamaModelToJson(this);
+  factory Model.fromJson(Map<String, dynamic> json) => _$ModelFromJson(json);
+  Map<String, dynamic> toJson() => _$ModelToJson(this);
 
-  OllamaModel copyWith({
+  Model copyWith({
     String? name,
     String? model,
     Patch<DateTime?> modifiedAt = const Unchanged(),
@@ -113,7 +110,7 @@ class OllamaModel {
     List<ModelInstance>? instances,
     Patch<int?> maxContextLength = const Unchanged(),
   }) {
-    return OllamaModel(
+    return Model(
       name: name ?? this.name,
       model: model ?? this.model,
       modifiedAt: modifiedAt.resolve(this.modifiedAt),

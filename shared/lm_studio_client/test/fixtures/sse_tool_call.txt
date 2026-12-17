@@ -1,7 +1,0 @@
-data: {"id":"chatcmpl-zwtqbprncgq8yo5p7kiji7","object":"chat.completion.chunk","created":1793992197,"model":"qwen/qwen3.5-9b","system_fingerprint":"qwen/qwen3.5-9b","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"875154769","type":"function","function":{"name":"get_weather","arguments":""}}]},"logprobs":null,"finish_reason":null}]}
-
-data: {"id":"chatcmpl-zwtqbprncgq8yo5p7kiji7","object":"chat.completion.chunk","created":1793992197,"model":"qwen/qwen3.5-9b","system_fingerprint":"qwen/qwen3.5-9b","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"type":"function","function":{"arguments":"{\"city\":\"Paris\"}"}}]},"logprobs":null,"finish_reason":null}]}
-
-data: {"id":"chatcmpl-zwtqbprncgq8yo5p7kiji7","object":"chat.completion.chunk","created":1793992197,"model":"qwen/qwen3.5-9b","system_fingerprint":"qwen/qwen3.5-9b","choices":[{"index":0,"delta":{},"logprobs":null,"finish_reason":"tool_calls"}]}
-
-data: [DONE]

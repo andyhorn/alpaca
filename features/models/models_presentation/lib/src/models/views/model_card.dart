@@ -21,7 +21,7 @@ class ModelCard extends StatelessWidget {
     this.busyKeys = const {},
   });
 
-  final OllamaModel model;
+  final Model model;
 
   /// Called to delete the model; null hides the action.
   final VoidCallback? onDelete;
@@ -147,9 +147,7 @@ class ModelCard extends StatelessWidget {
 
   /// Subtitle: full model ID and quantization.
   String? get _subtitle {
-    final parts = <String>[
-      model.model,
-    ];
+    final parts = <String>[model.model];
 
     if (model.details?.quantizationLevel case final quant?) {
       parts.add('· ${_formatQuantization(quant)}');

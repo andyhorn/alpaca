@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:models_domain/models_domain.dart';
 import 'package:models_presentation/models_presentation.dart';
-import 'package:ollama_client/ollama_client.dart';
 
+import '../../support/fake_exceptions.dart';
 import '../../support/fake_model_repository.dart';
 
 void main() {
@@ -31,7 +31,6 @@ void main() {
       loadModel: LoadModel(repository),
       unloadModel: UnloadModel(repository),
       changeModelContext: ChangeModelContext(repository),
-      capabilities: repository.capabilities,
     );
     addTearDown(bloc.close);
   });
@@ -40,43 +39,6 @@ void main() {
     bloc.add(const ModelsLoadRequested());
     await bloc.stream.firstWhere((state) => !state.isLoading);
   }
-
-  group('capabilities', () {
-    ModelsBloc blocWith(ModelCapabilities capabilities) {
-      final created = ModelsBloc(
-        listModels: ListModels(repository),
-        pullModel: PullModel(repository),
-        pullCatalogModel: PullCatalogModel(repository),
-        deleteModel: DeleteModel(repository),
-        loadModel: LoadModel(repository),
-        unloadModel: UnloadModel(repository),
-        changeModelContext: ChangeModelContext(repository),
-        capabilities: capabilities,
-      );
-      addTearDown(created.close);
-      return created;
-    }
-
-    test('seeds the state with a full capability set', () {
-      const full = ModelCapabilities(
-        canPull: true,
-        canDelete: true,
-        canManageLoad: true,
-      );
-
-      expect(blocWith(full).state.capabilities, full);
-    });
-
-    test('seeds the state with an empty capability set', () {
-      const none = ModelCapabilities(
-        canPull: false,
-        canDelete: false,
-        canManageLoad: false,
-      );
-
-      expect(blocWith(none).state.capabilities, none);
-    });
-  });
 
   group('ModelsLoadRequested', () {
     test('loads the model list', () async {
@@ -88,15 +50,15 @@ void main() {
     });
 
     test('maps a network failure to friendly copy', () async {
-      repository.listError = const OllamaNetworkException('refused');
+      repository.listError = const FakeNetworkException('refused');
       await load();
 
-      expect(bloc.state.error, contains('Could not reach the Ollama server'));
+      expect(bloc.state.error, contains('Could not reach the server'));
       expect(bloc.state.models, isEmpty);
     });
 
     test('shows API error details as-is', () async {
-      repository.listError = const OllamaApiException('boom', statusCode: 500);
+      repository.listError = const FakeApiException('boom', statusCode: 500);
       await load();
 
       expect(bloc.state.error, 'boom');
@@ -217,9 +179,7 @@ void main() {
       bloc.add(const PullRequested('nope'));
       await bloc.stream.firstWhere((state) => state.activePull != null);
       controller.addError(
-        const OllamaApiException(
-          "model 'nope' not found, try pulling it first",
-        ),
+        const FakeApiException("model 'nope' not found, try pulling it first"),
       );
       await bloc.stream.firstWhere((state) => state.error != null);
 
@@ -330,7 +290,7 @@ void main() {
     test('a failed pull frees the slot for the next one', () async {
       var call = 0;
       repository.pullStream = (_) => ++call == 1
-          ? Stream.error(const OllamaApiException('boom'))
+          ? Stream.error(const FakeApiException('boom'))
           : Stream.value(const PullProgress(status: 'success'));
       await load();
 
@@ -361,7 +321,7 @@ void main() {
     });
 
     test('reports a delete failure and keeps the model', () async {
-      repository.deleteError = const OllamaApiException('cannot delete');
+      repository.deleteError = const FakeApiException('cannot delete');
       await load();
 
       bloc.add(const ModelDeleteConfirmed('mistral'));

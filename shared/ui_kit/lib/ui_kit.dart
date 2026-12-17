@@ -1,5 +1,5 @@
-// UI Kit for Alpaca Ollama Client
-// 
+// UI Kit for Alpaca
+//
 // This package provides a comprehensive design system including:
 // - Colors
 // - Typography
@@ -8,11 +8,11 @@
 // - Shadows/Elevation
 // - Animations
 // - Theme configuration
-// 
+//
 // Usage:
 // ```dart
 // import 'package:ui_kit/ui_kit.dart';
-// 
+//
 // Text(
 //   'Hello',
 //   style: AppTypography.heading1,

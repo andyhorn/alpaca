@@ -9,19 +9,6 @@ import 'package:http/testing.dart';
 import 'package:lm_studio_client/lm_studio_client.dart';
 import 'package:models_data/models_data.dart';
 import 'package:models_domain/models_domain.dart';
-import 'package:ollama_client/ollama_client.dart';
-
-class _RecordingOllamaClient extends OllamaClient {
-  _RecordingOllamaClient() : super(Uri.parse('http://localhost:11434'));
-
-  final List<String> pulled = [];
-
-  @override
-  Stream<PullProgressDto> pullModel(String model) async* {
-    pulled.add(model);
-    yield PullProgressDto(status: 'success');
-  }
-}
 
 /// Answers download requests from a queue, in order. A JSON map is a job
 /// body; an [Exception] is thrown instead.
@@ -56,28 +43,6 @@ class _ScriptedLmStudioClient extends LmStudioClient {
 }
 
 void main() {
-  group('ModelRepositoryImpl.pullFromHuggingFace', () {
-    test('pulls hf.co/{repo}:{quant}', () async {
-      final client = _RecordingOllamaClient();
-
-      await ModelRepositoryImpl(client)
-          .pullFromHuggingFace('unsloth/Qwen3-4B-GGUF', quantization: 'Q4_K_M')
-          .drain<void>();
-
-      expect(client.pulled, ['hf.co/unsloth/Qwen3-4B-GGUF:Q4_K_M']);
-    });
-
-    test('omits the tag without a quantization', () async {
-      final client = _RecordingOllamaClient();
-
-      await ModelRepositoryImpl(client)
-          .pullFromHuggingFace('a/b')
-          .drain<void>();
-
-      expect(client.pulled, ['hf.co/a/b']);
-    });
-  });
-
   group('LmStudioModelRepository downloads', () {
     LmStudioModelRepository repo(_ScriptedLmStudioClient client) =>
         LmStudioModelRepository(client, pollInterval: Duration.zero);

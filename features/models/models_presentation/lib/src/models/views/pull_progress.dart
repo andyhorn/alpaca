@@ -11,17 +11,11 @@ class PullProgressView extends StatelessWidget {
     super.key,
     required this.pull,
     required this.onCancel,
-    this.cancelStopsDownload = true,
   });
 
   final ActivePull pull;
 
   final VoidCallback onCancel;
-
-  /// False when the backend cannot stop a download once it has started.
-  /// [onCancel] then only stops watching it, so the button says so and the
-  /// card notes that the server keeps downloading.
-  final bool cancelStopsDownload;
 
   @override
   Widget build(BuildContext context) {
@@ -63,9 +57,7 @@ class PullProgressView extends StatelessWidget {
                   const SizedBox(height: AppSpacing.xs),
                   Row(
                     children: [
-                      Expanded(
-                        child: LinearProgressIndicator(value: fraction),
-                      ),
+                      Expanded(child: LinearProgressIndicator(value: fraction)),
                       const SizedBox(width: AppSpacing.md),
                       Text(
                         fraction == null
@@ -86,25 +78,18 @@ class PullProgressView extends StatelessWidget {
                       color: AppColors.getTextSecondaryColor(theme.brightness),
                     ),
                   ),
-                  if (!cancelStopsDownload) ...[
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      'Runs on the server. Leaving this screen or stopping '
-                      'here does not stop the download.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.getTextTertiaryColor(
-                          theme.brightness,
-                        ),
-                      ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Runs on the server. Leaving this screen or stopping '
+                    'here does not stop the download.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.getTextTertiaryColor(theme.brightness),
                     ),
-                  ],
+                  ),
                 ],
               ),
             ),
-            TextButton(
-              onPressed: onCancel,
-              child: Text(cancelStopsDownload ? 'Cancel' : 'Stop watching'),
-            ),
+            TextButton(onPressed: onCancel, child: const Text('Stop watching')),
           ],
         ),
       ),
@@ -113,7 +98,8 @@ class PullProgressView extends StatelessWidget {
 
   static String _formatEta(Duration eta) {
     if (eta.inHours > 0) return '${eta.inHours}h ${eta.inMinutes % 60}m left';
-    if (eta.inMinutes > 0) return '${eta.inMinutes}m ${eta.inSeconds % 60}s left';
+    if (eta.inMinutes > 0)
+      return '${eta.inMinutes}m ${eta.inSeconds % 60}s left';
     return '${eta.inSeconds}s left';
   }
 }

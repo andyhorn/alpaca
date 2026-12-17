@@ -5,12 +5,11 @@ import 'package:http/http.dart' as http;
 
 import '../dto/dtos.dart';
 import '../errors/errors.dart';
-import 'sse_parser.dart';
 
 /// A minimal HTTP client for LM Studio.
 ///
-/// Model listing, loading and unloading use the native `/api/v1` API; chat
-/// uses the OpenAI-compatible `/v1/chat/completions` endpoint.
+/// Model listing, loading, unloading and downloading use the native `/api/v1`
+/// API.
 ///
 /// [baseUrl] is the origin of the server, e.g. `http://localhost:1234`.
 ///
@@ -28,8 +27,8 @@ class LmStudioClient {
   /// How long one-shot requests wait for a response before giving up.
   static const Duration defaultRequestTimeout = Duration(seconds: 15);
 
-  /// How long a model load, or the first chunk of a chat, may take. A cold
-  /// model load can take far longer than a one-shot request.
+  /// How long a model load may take. A cold model load can take far longer
+  /// than a one-shot request.
   static const Duration defaultLongTimeout = Duration(minutes: 5);
 
   /// The origin of the LM Studio server.
@@ -43,8 +42,7 @@ class LmStudioClient {
   /// [downloadStatus].
   final Duration requestTimeout;
 
-  /// Deadline for [loadModel] and [downloadModel], and for [chat] to
-  /// produce its first event.
+  /// Deadline for [loadModel] and [downloadModel].
   final Duration longTimeout;
 
   final http.Client _client;
@@ -192,27 +190,6 @@ class LmStudioClient {
     throw _unexpectedShape();
   }
 
-  /// Sends a chat completion (`POST /v1/chat/completions`), streaming updates.
-  ///
-  /// Tool call fragments are assembled by `index` and emitted whole on the
-  /// update that carries the finish reason. A failure after the 200 status,
-  /// such as an `event: error`, surfaces as [LmStudioApiException].
-  ///
-  /// Cancelling the returned stream aborts the request.
-  Stream<LmStudioChatEvent> chat({
-    required String model,
-    required List<ChatMessageDto> messages,
-    List<ToolDto>? tools,
-  }) {
-    final request = ChatRequestDto(
-      model: model,
-      messages: messages,
-      streamOptions: const StreamOptionsDto(),
-      tools: tools,
-    );
-    return _streamChat(jsonEncode(request.toJson()));
-  }
-
   /// Releases the underlying HTTP client. Call it on a client built for one
   /// operation; the client cannot be used afterwards.
   void close() => _client.close();
@@ -287,21 +264,6 @@ class LmStudioClient {
     );
   }
 
-  LmStudioApiException _endedEarly() {
-    return const LmStudioApiException(
-      'The response from the LM Studio server ended early. The answer may be '
-      'cut off.',
-      statusCode: 200,
-    );
-  }
-
-  LmStudioApiException _malformedChunk() {
-    return const LmStudioApiException(
-      'Malformed response from LM Studio server.',
-      statusCode: 200,
-    );
-  }
-
   /// A 200 can still carry an error: LM Studio answers unknown `/api/...`
   /// routes that way.
   Object? _decodeSuccess(http.Response response) {
@@ -360,253 +322,5 @@ class LmStudioClient {
       {'message': final String text} when text.isNotEmpty => text,
       _ => null,
     };
-  }
-
-  Stream<LmStudioChatEvent> _streamChat(String body) {
-    final controller = StreamController<LmStudioChatEvent>();
-    final abortTrigger = Completer<void>();
-    final assembler = _ToolCallAssembler();
-    StreamSubscription<SseEvent>? subscription;
-    Timer? firstEventTimer;
-    var done = false;
-    var sawEvent = false;
-    var sawFinishReason = false;
-
-    void abort() {
-      if (!abortTrigger.isCompleted) abortTrigger.complete();
-      firstEventTimer?.cancel();
-      firstEventTimer = null;
-      unawaited(subscription?.cancel());
-    }
-
-    controller.onCancel = () {
-      done = true;
-      abort();
-      unawaited(controller.close());
-    };
-
-    void finish([Object? error]) {
-      if (done) return;
-      done = true;
-      abort();
-      if (error != null) controller.addError(error);
-      unawaited(controller.close());
-    }
-
-    void handle(SseEvent event) {
-      if (done) return;
-      sawEvent = true;
-      firstEventTimer?.cancel();
-      firstEventTimer = null;
-      try {
-        final updates = _chatUpdates(event, assembler);
-        if (updates == null) {
-          finish();
-          return;
-        }
-        for (final update in updates) {
-          if (update.finishReason != null) sawFinishReason = true;
-          controller.add(update);
-        }
-      } on LmStudioException catch (error) {
-        finish(error);
-      } on FormatException {
-        finish(_malformedChunk());
-      } on TypeError {
-        finish(_malformedChunk());
-      }
-    }
-
-    firstEventTimer = Timer(longTimeout, () {
-      firstEventTimer = null;
-      finish(_timeoutException(longTimeout));
-    });
-
-    unawaited(
-      _runChat(
-        body,
-        abortTrigger.future,
-        onResponse: (events) {
-          subscription = events.listen(
-            handle,
-            onError: (Object error) => finish(_asException(error)),
-            onDone: () {
-              if (!sawEvent) return finish(_unexpectedShape());
-              finish(sawFinishReason ? null : _endedEarly());
-            },
-          );
-          if (done) unawaited(subscription?.cancel());
-        },
-        onError: finish,
-        isDone: () => done,
-      ),
-    );
-
-    return controller.stream;
-  }
-
-  Future<void> _runChat(
-    String body,
-    Future<void> abortTrigger, {
-    required void Function(Stream<SseEvent> events) onResponse,
-    required void Function(Object error) onError,
-    required bool Function() isDone,
-  }) async {
-    http.StreamedResponse response;
-    try {
-      final headers = await _headers(json: true);
-      if (isDone()) return;
-      final request =
-          http.AbortableRequest(
-              'POST',
-              _uri('/v1/chat/completions'),
-              abortTrigger: abortTrigger,
-            )
-            ..headers.addAll(headers)
-            ..body = body;
-      response = await _client.send(request);
-    } catch (error) {
-      onError(_asException(error));
-      return;
-    }
-
-    if (response.statusCode != 200) {
-      final message = await _errorMessage(response);
-      onError(LmStudioApiException(message, statusCode: response.statusCode));
-      return;
-    }
-
-    onResponse(SseParser().bind(response.stream));
-  }
-
-  LmStudioException _asException(Object error) {
-    if (error is LmStudioException) return error;
-    return _unreachable(error);
-  }
-
-  Future<String> _errorMessage(http.StreamedResponse response) async {
-    String? text;
-    try {
-      text = _errorText(await response.stream.bytesToString());
-    } catch (_) {
-      // The status code is enough when the body cannot be read.
-    }
-    return text ?? 'Request failed with status ${response.statusCode}.';
-  }
-
-  /// Turns one SSE event into chat updates, or null when the stream is over.
-  List<LmStudioChatEvent>? _chatUpdates(
-    SseEvent event,
-    _ToolCallAssembler assembler,
-  ) {
-    if (event.event == 'error') {
-      throw LmStudioApiException(
-        _errorText(event.data) ?? 'The server reported an error.',
-        statusCode: 200,
-      );
-    }
-    final data = event.data.trim();
-    if (data == '[DONE]') return null;
-    if (data.isEmpty) return const [];
-
-    final json = jsonDecode(data);
-    if (json is! Map<String, dynamic>) throw const FormatException();
-    if (json.containsKey('error')) {
-      throw LmStudioApiException(
-        _errorText(data) ?? 'The server reported an error.',
-        statusCode: 200,
-      );
-    }
-
-    final model = json['model'] as String?;
-    final usage = switch (json['usage']) {
-      final Map<String, dynamic> usage => UsageDto.fromJson(usage),
-      _ => null,
-    };
-    final choices = json['choices'] as List<dynamic>? ?? const [];
-    if (choices.isEmpty) {
-      return usage == null
-          ? const []
-          : [LmStudioChatEvent(model: model, usage: usage)];
-    }
-
-    final choice = choices.first as Map<String, dynamic>;
-    final delta = choice['delta'] as Map<String, dynamic>? ?? const {};
-    final content = delta['content'] as String?;
-    final reasoning = delta['reasoning_content'] as String?;
-    assembler.add(delta['tool_calls'] as List<dynamic>?);
-
-    final updates = <LmStudioChatEvent>[];
-    final hasText =
-        (content?.isNotEmpty ?? false) || (reasoning?.isNotEmpty ?? false);
-    if (hasText) {
-      updates.add(
-        LmStudioChatEvent(
-          model: model,
-          content: content?.isEmpty ?? true ? null : content,
-          reasoning: reasoning?.isEmpty ?? true ? null : reasoning,
-        ),
-      );
-    }
-
-    if (choice['finish_reason'] case final String finishReason) {
-      updates.add(
-        LmStudioChatEvent(
-          model: model,
-          toolCalls: assembler.flush(),
-          finishReason: finishReason,
-          usage: usage,
-        ),
-      );
-    } else if (usage != null) {
-      updates.add(LmStudioChatEvent(model: model, usage: usage));
-    }
-    return updates;
-  }
-}
-
-/// Joins streamed tool call fragments, keyed by their `index`.
-class _ToolCallAssembler {
-  final Map<int, _PartialToolCall> _calls = {};
-
-  void add(List<dynamic>? fragments) {
-    if (fragments == null) return;
-    for (final fragment in fragments) {
-      final map = fragment as Map<String, dynamic>;
-      final index = map['index'] as int? ?? 0;
-      final call = _calls.putIfAbsent(index, _PartialToolCall.new);
-      if (map['id'] case final String id when id.isNotEmpty) call.id = id;
-      if (map['function'] case final Map<String, dynamic> function) {
-        if (function['name'] case final String name when name.isNotEmpty) {
-          call.name = name;
-        }
-        if (function['arguments'] case final String arguments) {
-          call.arguments.write(arguments);
-        }
-      }
-    }
-  }
-
-  List<ToolCallDto> flush() {
-    final indexes = _calls.keys.toList()..sort();
-    final calls = [for (final index in indexes) _calls[index]!.toDto()];
-    _calls.clear();
-    return calls;
-  }
-}
-
-class _PartialToolCall {
-  String? id;
-  String name = '';
-  final StringBuffer arguments = StringBuffer();
-
-  ToolCallDto toDto() {
-    return ToolCallDto(
-      id: id,
-      function: ToolCallFunctionDto(
-        name: name,
-        arguments: arguments.toString(),
-      ),
-    );
   }
 }

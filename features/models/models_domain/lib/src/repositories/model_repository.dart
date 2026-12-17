@@ -1,12 +1,8 @@
 import 'package:models_domain/models_domain.dart' as domain;
 
 abstract interface class ModelRepository {
-  /// What this backend supports. Methods it does not support throw
-  /// [UnsupportedError], so callers must check this first.
-  domain.ModelCapabilities get capabilities;
-
   /// Lists the models on the connected server.
-  Future<List<domain.OllamaModel>> listModels();
+  Future<List<domain.Model>> listModels();
 
   /// Downloads a model from the registry, emitting progress events.
   ///
@@ -22,7 +18,8 @@ abstract interface class ModelRepository {
     String? quantization,
   });
 
-  /// Deletes a model from the server.
+  /// Deletes a model from the server. Throws [UnsupportedError] when the
+  /// server has no delete endpoint.
   Future<void> deleteModel(String name);
 
   /// Loads [name] into memory with [contextLength] tokens of context and

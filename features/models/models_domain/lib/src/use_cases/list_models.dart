@@ -6,7 +6,7 @@ class ListModels {
 
   const ListModels(this.repository);
 
-  Future<List<OllamaModel>> call() {
+  Future<List<Model>> call() {
     return repository.listModels();
   }
 }

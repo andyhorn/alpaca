@@ -3,8 +3,7 @@ import 'package:models_domain/models_domain.dart';
 
 import '../mappers/catalog_mapper.dart';
 
-/// Searches Hugging Face for GGUF models, which both Ollama and LM Studio
-/// can pull.
+/// Searches Hugging Face for GGUF models, which LM Studio can pull.
 class HuggingFaceCatalogRepository implements ModelCatalogRepository {
   HuggingFaceCatalogRepository(this._client);
 

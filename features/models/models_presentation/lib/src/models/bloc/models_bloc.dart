@@ -21,8 +21,7 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
     required this.loadModel,
     required this.unloadModel,
     required this.changeModelContext,
-    required ModelCapabilities capabilities,
-  }) : super(ModelsState(capabilities: capabilities)) {
+  }) : super(const ModelsState()) {
     on<ModelsLoadRequested>(_onLoadRequested);
     on<ModelsSearchChanged>(_onSearchChanged);
     on<PullRequested>(_onPullRequested);
@@ -251,7 +250,7 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
     );
   }
 
-  String? _missingInstance(List<OllamaModel> models, String instanceId) {
+  String? _missingInstance(List<Model> models, String instanceId) {
     final exists = models.any(
       (model) => model.instances.any((instance) => instance.id == instanceId),
     );
@@ -267,11 +266,11 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
   Future<void> _runLoadAction({
     required String key,
     required Emitter<ModelsState> emit,
-    required String? Function(List<OllamaModel> models) skipReason,
+    required String? Function(List<Model> models) skipReason,
     required Future<Object?> Function() action,
     (String modelName, int contextLength)? requested,
   }) async {
-    if (!state.capabilities.canManageLoad || state.isBusy(key)) return;
+    if (state.isBusy(key)) return;
 
     emit(
       state.copyWith(

@@ -1,14 +1,14 @@
 import 'package:models_domain/models_domain.dart';
 
-/// Builds an [OllamaModel] with details for tests.
-OllamaModel testModel(
+/// Builds a [Model] with details for tests.
+Model testModel(
   String name, {
   String? family = 'llama',
   String? parameterSize = '8B',
   String? quantizationLevel = 'Q4_K_M',
   int size = 4 * 1024 * 1024 * 1024,
 }) {
-  return OllamaModel(
+  return Model(
     name: name,
     model: name,
     modifiedAt: DateTime.utc(2026, 1, 1),
@@ -32,17 +32,9 @@ class FakeModelRepository implements ModelRepository {
     this.loadError,
     this.unloadError,
     this.loadGate,
-    this.capabilities = const ModelCapabilities(
-      canPull: true,
-      canDelete: true,
-      canManageLoad: false,
-    ),
   });
 
-  @override
-  final ModelCapabilities capabilities;
-
-  List<OllamaModel> models;
+  List<Model> models;
   Object? listError;
   Object? deleteError;
   Object? loadError;
@@ -64,7 +56,7 @@ class FakeModelRepository implements ModelRepository {
   int listCallCount = 0;
 
   @override
-  Future<List<OllamaModel>> listModels() async {
+  Future<List<Model>> listModels() async {
     listCallCount++;
     calls.add('list');
     if (listError case final error?) throw error;

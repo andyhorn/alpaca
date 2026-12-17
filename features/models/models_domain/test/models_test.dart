@@ -3,10 +3,10 @@ import 'package:models_domain/models_domain.dart';
 import 'package:patch/patch.dart';
 
 void main() {
-  group('OllamaModel', () {
+  group('Model', () {
     test('serializes to and from JSON with details', () {
       final modifiedAt = DateTime.utc(2026, 3, 4);
-      final model = OllamaModel(
+      final model = Model(
         name: 'llama3',
         model: 'llama3:latest',
         modifiedAt: modifiedAt,
@@ -15,7 +15,7 @@ void main() {
         details: const ModelDetails(family: 'llama', parameterSize: '8B'),
       );
 
-      final restored = OllamaModel.fromJson(model.toJson());
+      final restored = Model.fromJson(model.toJson());
 
       expect(restored.name, equals(model.name));
       expect(restored.model, equals(model.model));
@@ -27,7 +27,7 @@ void main() {
     });
 
     test('serializes without details', () {
-      final model = OllamaModel(
+      final model = Model(
         name: 'mistral',
         model: 'mistral:latest',
         modifiedAt: DateTime.utc(2026, 3, 5),
@@ -35,14 +35,14 @@ void main() {
         digest: 'def',
       );
 
-      final restored = OllamaModel.fromJson(model.toJson());
+      final restored = Model.fromJson(model.toJson());
 
       expect(restored.details, isNull);
       expect(restored.size, equals(5678));
     });
 
     test('copyWith leaves modifiedAt and digest unchanged by default', () {
-      final model = OllamaModel(
+      final model = Model(
         name: 'llama3',
         model: 'llama3:latest',
         modifiedAt: DateTime.utc(2026, 3, 4),
@@ -57,7 +57,7 @@ void main() {
     });
 
     test('copyWith can replace and clear modifiedAt and digest', () {
-      final model = OllamaModel(
+      final model = Model(
         name: 'llama3',
         model: 'llama3:latest',
         modifiedAt: DateTime.utc(2026, 3, 4),
@@ -82,16 +82,16 @@ void main() {
     });
 
     test('round-trips a model with no date or digest', () {
-      const model = OllamaModel(name: 'qwen', model: 'qwen', size: 1234);
+      const model = Model(name: 'qwen', model: 'qwen', size: 1234);
 
-      final restored = OllamaModel.fromJson(model.toJson());
+      final restored = Model.fromJson(model.toJson());
 
       expect(restored.modifiedAt, isNull);
       expect(restored.digest, isNull);
     });
 
     test('copyWith updates non-nullable fields', () {
-      final model = OllamaModel(
+      final model = Model(
         name: 'llama3',
         model: 'llama3:latest',
         modifiedAt: DateTime.utc(2026, 3, 4),
@@ -109,7 +109,7 @@ void main() {
     });
 
     test('copyWith can set details to null', () {
-      final model = OllamaModel(
+      final model = Model(
         name: 'llama3',
         model: 'llama3:latest',
         modifiedAt: DateTime.utc(2026, 3, 4),
@@ -125,7 +125,7 @@ void main() {
     });
 
     test('copyWith can replace details', () {
-      final model = OllamaModel(
+      final model = Model(
         name: 'llama3',
         model: 'llama3:latest',
         modifiedAt: DateTime.utc(2026, 3, 4),
@@ -141,7 +141,7 @@ void main() {
     });
 
     test('reads no instances when the key is missing', () {
-      final restored = OllamaModel.fromJson({
+      final restored = Model.fromJson({
         'name': 'qwen',
         'model': 'qwen',
         'size': 1,
@@ -152,7 +152,7 @@ void main() {
     });
 
     test('round-trips instances and the maximum context', () {
-      const model = OllamaModel(
+      const model = Model(
         name: 'qwen',
         model: 'qwen',
         size: 1,
@@ -160,7 +160,7 @@ void main() {
         maxContextLength: 262144,
       );
 
-      final restored = OllamaModel.fromJson(model.toJson());
+      final restored = Model.fromJson(model.toJson());
 
       expect(restored.instances, [
         const ModelInstance(id: 'qwen:2', contextLength: 8192),
@@ -169,7 +169,7 @@ void main() {
     });
 
     test('copyWith can clear the maximum context', () {
-      const model = OllamaModel(
+      const model = Model(
         name: 'qwen',
         model: 'qwen',
         size: 1,

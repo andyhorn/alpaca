@@ -1,6 +1,6 @@
 # UI Kit - Alpaca Design System
 
-A comprehensive design system package for the Alpaca Ollama Client Flutter application.
+A comprehensive design system package for the Alpaca Flutter application.
 
 ## Overview
 
@@ -281,7 +281,7 @@ After making changes, run `flutter pub get` to update dependencies.
 
 ## License
 
-This package is part of the Alpaca Ollama Client project and is licensed under the same terms.
+This package is part of the Alpaca project and is licensed under the same terms.
 
 ## Maintainers
 

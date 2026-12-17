@@ -29,7 +29,6 @@ class ModelsScreen extends StatelessWidget {
         loadModel: LoadModel(repository),
         unloadModel: UnloadModel(repository),
         changeModelContext: ChangeModelContext(repository),
-        capabilities: repository.capabilities,
       )..add(const ModelsLoadRequested()),
       child: ModelsView(catalogRepository: catalogRepository),
     );
