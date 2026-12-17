@@ -65,8 +65,15 @@ class _ScriptedLmStudioClient extends LmStudioClient {
 
 void main() {
   group('LmStudioModelRepository downloads', () {
+    // A completed job with no scripted listings never shows a new key, so
+    // the wait for it is kept short.
     LmStudioModelRepository repo(_ScriptedLmStudioClient client) =>
-        LmStudioModelRepository(client, pollInterval: Duration.zero);
+        LmStudioModelRepository(
+          client,
+          pollInterval: Duration.zero,
+          listedPollInterval: Duration.zero,
+          listedMaxWait: const Duration(milliseconds: 50),
+        );
 
     test('polls the job until it completes, then emits success', () async {
       final client = _ScriptedLmStudioClient([
