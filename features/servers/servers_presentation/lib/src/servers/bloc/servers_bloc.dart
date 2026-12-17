@@ -72,27 +72,6 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
     ]);
   }
 
-  /// Tests the profiles in [servers] that have no recorded status yet.
-  Future<void> _testAllMissing(
-    List<ServerProfile> servers,
-    Emitter<ServersState> emit,
-  ) async {
-    final missing = [
-      for (final server in servers)
-        if (state.statuses[server.id] == null) server,
-    ];
-    if (missing.isEmpty) return;
-    emit(
-      state.copyWith(
-        statuses: {
-          ...state.statuses,
-          for (final server in missing) server.id: ConnectionStatus.checking,
-        },
-      ),
-    );
-    await Future.wait([for (final server in missing) _runTest(server, emit)]);
-  }
-
   /// Pings [server] and records the outcome under its id.
   Future<void> _runTest(
     ServerProfile server,
@@ -237,9 +216,6 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
           statuses: statuses,
         ),
       );
-      // A profile with no status yet is tested the same way the load path
-      // does, so no row is left stuck on the checking fallback.
-      await _testAllMissing(servers, emit);
     } catch (error) {
       emit(
         state.copyWith(

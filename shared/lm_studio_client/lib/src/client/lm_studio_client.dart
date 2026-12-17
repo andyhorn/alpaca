@@ -11,7 +11,7 @@ import '../errors/errors.dart';
 /// Model listing, loading, unloading and downloading use the native `/api/v1`
 /// API.
 ///
-/// [baseUrl] is the origin of the server, e.g. `http://localhost:1234`.
+/// [baseUrl] is the origin of the server, e.g. `http://bigmac.local:1234`.
 ///
 /// Supply [client] to override the underlying [http.Client] (used in tests);
 /// otherwise a default client is created.

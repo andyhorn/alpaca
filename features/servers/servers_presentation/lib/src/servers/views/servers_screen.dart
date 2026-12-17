@@ -9,9 +9,9 @@ import 'servers_view.dart';
 ///
 /// [onActiveChanged] fires whenever the active profile's (id, url) pair
 /// changes between loaded states — activation, a delete-driven switch, a
-/// saved URL edit of the active profile, or the first server being added
-/// to an empty list — so the app can reload its
-/// dependencies in place without resetting navigation (S10).
+/// saved URL edit of the active profile, or the first server being added to
+/// an empty list — so the app can reload its dependencies in place without
+/// resetting navigation (S10).
 class ServersScreen extends StatelessWidget {
   const ServersScreen({
     super.key,

@@ -60,6 +60,13 @@ void main() {
     const cases = {
       'bigmac.local': 'http://bigmac.local:1234',
       'bigmac.local:5000': 'http://bigmac.local:5000',
+      'bigmac.local:80': 'http://bigmac.local:80',
+      'http://bigmac.local:80': 'http://bigmac.local:80',
+      'https://lm.example.com:443': 'https://lm.example.com:443',
+      'http://bigmac.local:80/v1': 'http://bigmac.local:80',
+      '[fe80::1]:8080': 'http://[fe80::1]:8080',
+      'bigmac.local/': 'http://bigmac.local:1234',
+      'http://bigmac.local:1234/': 'http://bigmac.local:1234',
       '192.168.1.20': 'http://192.168.1.20:1234',
       '192.168.1.20:1234': 'http://192.168.1.20:1234',
       'http://bigmac.local': 'http://bigmac.local:1234',

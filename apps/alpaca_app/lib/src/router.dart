@@ -56,7 +56,11 @@ class _ModelsRoute extends StatelessWidget {
       valueListenable: deps,
       builder: (context, value, _) {
         final repository = value.modelRepository;
-        if (repository == null) return const NoServerView();
+        if (repository == null) {
+          return NoServerView(
+            onGoToServers: () => go(context, const ServersRoute()),
+          );
+        }
         return ModelsScreen(
           key: ValueKey(value),
           repository: repository,

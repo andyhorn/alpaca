@@ -51,7 +51,8 @@ String _stripV1FromText(String trimmed) {
 /// parsing, because [Uri.tryParse] misreads a bare `host:port`. An `http`
 /// address with no port gets LM Studio's `:1234`; an `https` address with
 /// no port is left alone, as it may sit behind a reverse proxy. An explicit
-/// port is kept, and a pasted `/v1` is removed by [stripV1Suffix].
+/// port is kept, including a scheme-default `:80` or `:443`, and a pasted
+/// `/v1` is removed. A trailing slash after a bare host is dropped.
 ///
 /// Input that has no host, or that contains whitespace, is returned with at
 /// most the scheme added, so [isValidServerUrl] rejects it.
@@ -65,9 +66,51 @@ String normalizeServerUrl(String input) {
   final parsed = Uri.tryParse(withScheme);
   if (parsed == null || parsed.host.isEmpty) return withScheme;
 
+  if (_hasExplicitPort(withScheme)) {
+    return _normalizeWithExplicitPort(withScheme);
+  }
+
   final needsPort = parsed.scheme == 'http' && !parsed.hasPort;
   final withPort = needsPort
       ? parsed.replace(port: _lmStudioDefaultPort)
       : parsed;
-  return stripV1Suffix(withPort.toString());
+  final stripped = stripV1Suffix(withPort.toString());
+  return stripped.replaceFirstMapped(_bareHostSlash, (match) => match[1]!);
+}
+
+final _bareHostSlash = RegExp(r'^([^/?#]+://[^/?#]+)/+$');
+final _trailingPort = RegExp(r':\d+$');
+
+/// The text after `://` up to the first `/`, `?` or `#`, without userinfo.
+String _hostAndPort(String urlWithScheme) {
+  final afterScheme = urlWithScheme.substring(urlWithScheme.indexOf('://') + 3);
+  final end = afterScheme.indexOf(RegExp(r'[/?#]'));
+  final authority = end < 0 ? afterScheme : afterScheme.substring(0, end);
+  return authority.substring(authority.lastIndexOf('@') + 1);
+}
+
+/// Dart's [Uri] drops a scheme-default port, so an explicit one is found in
+/// the raw text instead.
+bool _hasExplicitPort(String urlWithScheme) {
+  final hostAndPort = _hostAndPort(urlWithScheme);
+  if (hostAndPort.startsWith('[')) {
+    final close = hostAndPort.indexOf(']');
+    return close >= 0 && _trailingPort.hasMatch(hostAndPort.substring(close));
+  }
+  return _trailingPort.hasMatch(hostAndPort);
+}
+
+String _normalizeWithExplicitPort(String urlWithScheme) {
+  final schemeEnd = urlWithScheme.indexOf('://');
+  final scheme = urlWithScheme.substring(0, schemeEnd).toLowerCase();
+  final rest = urlWithScheme.substring(schemeEnd + 3);
+  final pathStart = rest.indexOf(RegExp(r'[/?#]'));
+  final authority = pathStart < 0 ? rest : rest.substring(0, pathStart);
+  final tail = pathStart < 0 ? '' : rest.substring(pathStart);
+  final path = tail.replaceFirst(RegExp(r'/+$'), '');
+  final withoutV1 = path.replaceFirst(
+    RegExp(r'/v1$', caseSensitive: false),
+    '',
+  );
+  return '$scheme://$authority$withoutV1';
 }

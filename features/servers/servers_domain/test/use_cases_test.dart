@@ -54,11 +54,9 @@ class _FakeServerRepository implements ServerRepository {
   }
 
   @override
-  Future<ServerProfile> getActiveServer() async {
-    return profiles.firstWhere(
-      (profile) => profile.id == activeId,
-      orElse: () => profiles.first,
-    );
+  Future<ServerProfile?> getActiveServer() async {
+    return profiles.where((profile) => profile.id == activeId).firstOrNull ??
+        profiles.firstOrNull;
   }
 
   @override
@@ -135,6 +133,15 @@ void main() {
       final result = await useCase();
 
       expect(result?.id, equals('seed'));
+    });
+
+    test('returns null when no profile is saved', () async {
+      repository.profiles.clear();
+      final useCase = GetActiveServer(repository);
+
+      final result = await useCase();
+
+      expect(result, isNull);
     });
   });
 

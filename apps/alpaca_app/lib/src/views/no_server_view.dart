@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-import '../../routes/route_names.dart';
-import '../router.dart';
-
 /// Shown in place of the Models screen when no server is saved.
 class NoServerView extends StatelessWidget {
-  const NoServerView({super.key});
+  const NoServerView({super.key, required this.onGoToServers});
+
+  /// Called when the user asks to add a server.
+  final VoidCallback onGoToServers;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +32,7 @@ class NoServerView extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               FilledButton(
-                onPressed: () => go(context, const ServersRoute()),
+                onPressed: onGoToServers,
                 child: const Text('Go to Servers'),
               ),
             ],
