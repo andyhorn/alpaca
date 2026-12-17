@@ -232,7 +232,7 @@ class LmStudioClient {
           .timeout(timeout);
       if (response.statusCode == 401 ||
           response.statusCode == 403 ||
-          _isAuthError(response.body)) {
+          _isAuthError(response)) {
         throw LmStudioAuthException(
           statusCode: response.statusCode,
           tokenSent: headers.containsKey('Authorization'),
@@ -323,7 +323,8 @@ class LmStudioClient {
 
   /// LM Studio's auth failures carry `"code":"invalid_api_key"`; whatever
   /// the status, their text may echo part of the token, so it is never shown.
-  static bool _isAuthError(String body) {
+  static bool _isAuthError(http.Response response) {
+    final body = utf8.decode(response.bodyBytes, allowMalformed: true);
     return switch (_tryDecode(body)) {
       {'error': {'code': 'invalid_api_key'}} => true,
       _ => false,
