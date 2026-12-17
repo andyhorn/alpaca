@@ -48,7 +48,7 @@ alpaca/
 |-------|---------|--------|------|
 | 2 | Model Management | Done (models screen; device check deferred) | `docs/alignment/2026-11-04-feat-model-management.md` |
 | 3 | Server Management | Done (servers screen; device check deferred) | `docs/alignment/2026-11-05-feat-server-management.md` |
-| 4 | Advanced Features | In Progress (server discovery implemented; LM Studio Stages 0-3 built, Stage 4 token remains; auth remains. Superseded by the LM Studio-only iOS plan: `docs/plan/2026-12-17-feat-lm-studio-manager-foundation-plan.md`) | `docs/alignment/2026-11-06-feat-server-discovery.md`, `docs/alignment/2026-11-06-feat-lm-studio-support.md`, `docs/alignment/2026-11-06-feat-model-context.md` (draft) |
+| 4 | Advanced Features | Superseded (LM Studio Stages 0-3 built; server discovery was built and later removed) by the LM Studio-only iOS plan: `docs/plan/2026-12-17-feat-lm-studio-manager-foundation-plan.md`) | `docs/alignment/2026-11-06-feat-server-discovery.md`, `docs/alignment/2026-11-06-feat-lm-studio-support.md`, `docs/alignment/2026-11-06-feat-model-context.md` (draft) |
 | 5 | Analytics | Future | Context in design doc |
 | - | Design migration | Steps P to 4 merged; Step 5 (polish, docs, G1 visual sign-off) in review | `docs/alignment/2026-11-09-feat-design-migration.md` |
 

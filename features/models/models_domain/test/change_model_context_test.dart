@@ -32,9 +32,6 @@ class _RecordingRepository implements ModelRepository {
     String repoId, {
     String? quantization,
   }) => throw UnimplementedError();
-
-  @override
-  Future<void> deleteModel(String name) => throw UnimplementedError();
 }
 
 void main() {

@@ -12,7 +12,6 @@ class ModelsState {
     this.models = const [],
     this.query = '',
     this.activePull,
-    this.deletingModel,
     this.busy = const {},
     this.requestedContext = const {},
   });
@@ -31,9 +30,6 @@ class ModelsState {
 
   /// The pull in flight, when one is active (D-3: at most one).
   final ActivePull? activePull;
-
-  /// The model being deleted, while a confirmed delete is in flight.
-  final String? deletingModel;
 
   /// Model names and instance ids with a load, unload or context change in
   /// flight. A load is keyed by model name; an unload or change by instance
@@ -76,7 +72,6 @@ class ModelsState {
     List<Model>? models,
     String? query,
     Patch<ActivePull?> activePull = const Unchanged(),
-    Patch<String?> deletingModel = const Unchanged(),
     Set<String>? busy,
     Map<String, int>? requestedContext,
   }) {
@@ -86,7 +81,6 @@ class ModelsState {
       models: models ?? this.models,
       query: query ?? this.query,
       activePull: activePull.resolve(this.activePull),
-      deletingModel: deletingModel.resolve(this.deletingModel),
       busy: busy ?? this.busy,
       requestedContext: requestedContext ?? this.requestedContext,
     );

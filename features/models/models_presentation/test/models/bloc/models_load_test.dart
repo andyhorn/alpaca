@@ -18,7 +18,6 @@ void main() {
         listModels: ListModels(lmRepository),
         pullModel: PullModel(lmRepository),
         pullCatalogModel: PullCatalogModel(lmRepository),
-        deleteModel: DeleteModel(lmRepository),
         loadModel: LoadModel(lmRepository),
         unloadModel: UnloadModel(lmRepository),
         changeModelContext: ChangeModelContext(lmRepository),

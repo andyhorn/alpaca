@@ -98,8 +98,9 @@ class PullProgressView extends StatelessWidget {
 
   static String _formatEta(Duration eta) {
     if (eta.inHours > 0) return '${eta.inHours}h ${eta.inMinutes % 60}m left';
-    if (eta.inMinutes > 0)
+    if (eta.inMinutes > 0) {
       return '${eta.inMinutes}m ${eta.inSeconds % 60}s left';
+    }
     return '${eta.inSeconds}s left';
   }
 }

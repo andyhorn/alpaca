@@ -10,14 +10,12 @@ import 'models_event.dart';
 import 'models_state.dart';
 
 /// Owns the models screen: loading the list, filtering it client-side,
-/// pulling a model with live progress and cancellation, and deleting with
-/// confirmation.
+/// pulling a model with live progress and cancellation.
 class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
   ModelsBloc({
     required this.listModels,
     required this.pullModel,
     required this.pullCatalogModel,
-    required this.deleteModel,
     required this.loadModel,
     required this.unloadModel,
     required this.changeModelContext,
@@ -27,7 +25,6 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
     on<PullRequested>(_onPullRequested);
     on<CatalogPullRequested>(_onCatalogPullRequested);
     on<PullCancelled>(_onPullCancelled);
-    on<ModelDeleteConfirmed>(_onDeleteConfirmed);
     on<ModelLoadRequested>(_onModelLoadRequested);
     on<ModelUnloadRequested>(_onModelUnloadRequested);
     on<ModelContextChangeRequested>(_onContextChangeRequested);
@@ -36,7 +33,6 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
   final ListModels listModels;
   final PullModel pullModel;
   final PullCatalogModel pullCatalogModel;
-  final DeleteModel deleteModel;
   final LoadModel loadModel;
   final UnloadModel unloadModel;
   final ChangeModelContext changeModelContext;
@@ -173,33 +169,6 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
     emit(state.copyWith(activePull: const Value(null)));
     // Cancelling the subscription closes the underlying HTTP response (D3).
     await subscription.cancel();
-  }
-
-  Future<void> _onDeleteConfirmed(
-    ModelDeleteConfirmed event,
-    Emitter<ModelsState> emit,
-  ) async {
-    final name = event.modelName;
-    emit(state.copyWith(deletingModel: Value(name), error: const Value(null)));
-    try {
-      await deleteModel(name);
-      emit(
-        state.copyWith(
-          deletingModel: const Value(null),
-          models: [
-            for (final model in state.models)
-              if (model.name != name) model,
-          ],
-        ),
-      );
-    } catch (error) {
-      emit(
-        state.copyWith(
-          deletingModel: const Value(null),
-          error: Value(describeBackendError(error)),
-        ),
-      );
-    }
   }
 
   Future<void> _onModelLoadRequested(

@@ -4,7 +4,8 @@ A manager for [LM Studio](https://lmstudio.ai) servers, built with Flutter for i
 
 ## Status
 
-- **Model management** — in progress (domain and data layers done; UI pending)
+- **Models** — list, load with a context length, unload, browse the Hugging Face catalog, and download
+- **Servers** — add, edit, delete, switch the active server, and test the connection
 
 Plans live in [`docs/alignment/`](docs/alignment) and [`docs/plan/`](docs/plan), and architecture decisions in [`docs/adr/`](docs/adr). See [`CONTRIBUTING.md`](CONTRIBUTING.md) for PR title and release conventions.
 

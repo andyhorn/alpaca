@@ -27,7 +27,6 @@ class FakeModelRepository implements ModelRepository {
   FakeModelRepository({
     this.models = const [],
     this.listError,
-    this.deleteError,
     this.pullStream,
     this.loadError,
     this.unloadError,
@@ -36,7 +35,6 @@ class FakeModelRepository implements ModelRepository {
 
   List<Model> models;
   Object? listError;
-  Object? deleteError;
   Object? loadError;
   Object? unloadError;
 
@@ -49,7 +47,6 @@ class FakeModelRepository implements ModelRepository {
   Stream<PullProgress> Function(String name)? pullStream;
 
   final List<String> pulledModels = [];
-  final List<String> deletedModels = [];
   final List<({String name, int contextLength})> loadedModels = [];
   final List<String> unloadedInstances = [];
   final List<String> calls = [];
@@ -81,12 +78,6 @@ class FakeModelRepository implements ModelRepository {
     final name = quantization == null ? repoId : '$repoId:$quantization';
     return pullStream?.call(name) ??
         Stream.value(const PullProgress(status: 'success'));
-  }
-
-  @override
-  Future<void> deleteModel(String name) async {
-    if (deleteError case final error?) throw error;
-    deletedModels.add(name);
   }
 
   @override

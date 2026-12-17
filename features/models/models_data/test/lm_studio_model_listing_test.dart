@@ -48,9 +48,5 @@ void main() {
 
       expect(models.last.size, 0);
     });
-
-    test('deleteModel throws UnsupportedError', () {
-      expect(() => repository.deleteModel('x'), throwsUnsupportedError);
-    });
   });
 }

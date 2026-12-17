@@ -25,9 +25,6 @@ class _FakeModelRepository implements md.ModelRepository {
   }) => const Stream.empty();
 
   @override
-  Future<void> deleteModel(String name) async {}
-
-  @override
   Future<md.ModelInstance> loadModel(String name, int contextLength) async {
     return md.ModelInstance(id: name, contextLength: contextLength);
   }

@@ -6,15 +6,12 @@ import 'package:utils/utils.dart';
 import 'byte_format.dart';
 import 'number_format.dart';
 
-/// One model on the server: its details, a delete action when the backend
-/// supports one, and load actions plus a row per loaded instance when it can
-/// manage loading.
+/// One model on the server: its details, a load action, and a row per loaded
+/// instance when the backend can manage loading.
 class ModelCard extends StatelessWidget {
   const ModelCard({
     super.key,
     required this.model,
-    this.onDelete,
-    this.isDeleting = false,
     this.onLoad,
     this.onUnload,
     this.onChangeContext,
@@ -22,12 +19,6 @@ class ModelCard extends StatelessWidget {
   });
 
   final Model model;
-
-  /// Called to delete the model; null hides the action.
-  final VoidCallback? onDelete;
-
-  /// Whether a confirmed delete for this model is in flight.
-  final bool isDeleting;
 
   /// Called to load the model; null hides the action.
   final VoidCallback? onLoad;
@@ -65,10 +56,8 @@ class ModelCard extends StatelessWidget {
                     meta: _metaLine,
                   ),
                 ),
-                if (isDeleting || onDelete != null || canLoad)
+                if (canLoad)
                   _ModelCardTrailing(
-                    isDeleting: isDeleting,
-                    onDelete: onDelete,
                     onLoad: canLoad ? onLoad : null,
                     isLoading: busyKeys.contains(model.name),
                   ),
@@ -234,18 +223,11 @@ class _ModelCardInfo extends StatelessWidget {
   }
 }
 
-/// The load button and the delete button, each hidden when its callback is
-/// null, with a spinner in place of whichever action is in flight.
+/// The load button, hidden when its callback is null, with a spinner in place
+/// of it while the load is in flight.
 class _ModelCardTrailing extends StatelessWidget {
-  const _ModelCardTrailing({
-    required this.isDeleting,
-    required this.onDelete,
-    required this.onLoad,
-    required this.isLoading,
-  });
+  const _ModelCardTrailing({required this.onLoad, required this.isLoading});
 
-  final bool isDeleting;
-  final VoidCallback? onDelete;
   final VoidCallback? onLoad;
   final bool isLoading;
 
@@ -258,18 +240,6 @@ class _ModelCardTrailing extends StatelessWidget {
           const _ActionSpinner()
         else if (onLoad case final load?)
           TextButton(onPressed: load, child: const Text('Load')),
-        if (isDeleting)
-          const _ActionSpinner()
-        else if (onDelete != null)
-          IconButton(
-            tooltip: 'Delete model',
-            iconSize: 20,
-            color: AppColors.getTextSecondaryColor(
-              Theme.of(context).brightness,
-            ),
-            icon: const Icon(Icons.delete_outline),
-            onPressed: onDelete,
-          ),
       ],
     );
   }

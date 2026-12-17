@@ -36,7 +36,6 @@ void main() {
                       ],
                     )
                   : base,
-              onDelete: () {},
               onLoad: () {},
               onUnload: (_) {},
               onChangeContext: (_) {},

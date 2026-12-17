@@ -27,7 +27,6 @@ void main() {
       listModels: ListModels(repository),
       pullModel: PullModel(repository),
       pullCatalogModel: PullCatalogModel(repository),
-      deleteModel: DeleteModel(repository),
       loadModel: LoadModel(repository),
       unloadModel: UnloadModel(repository),
       changeModelContext: ChangeModelContext(repository),
@@ -305,31 +304,6 @@ void main() {
 
       expect(repository.pulledModels, ['phi3', 'qwen3']);
       expect(repository.listCallCount, 2);
-    });
-  });
-
-  group('ModelDeleteConfirmed', () {
-    test('deletes the model and removes it from state', () async {
-      await load();
-
-      bloc.add(const ModelDeleteConfirmed('mistral'));
-      await bloc.stream.firstWhere((state) => state.models.length == 1);
-
-      expect(repository.deletedModels, ['mistral']);
-      expect(bloc.state.models.single.name, 'llama3');
-      expect(bloc.state.deletingModel, isNull);
-    });
-
-    test('reports a delete failure and keeps the model', () async {
-      repository.deleteError = const FakeApiException('cannot delete');
-      await load();
-
-      bloc.add(const ModelDeleteConfirmed('mistral'));
-      await bloc.stream.firstWhere((state) => state.error != null);
-
-      expect(bloc.state.error, 'cannot delete');
-      expect(bloc.state.models, hasLength(2));
-      expect(bloc.state.deletingModel, isNull);
     });
   });
 

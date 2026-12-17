@@ -18,10 +18,6 @@ abstract interface class ModelRepository {
     String? quantization,
   });
 
-  /// Deletes a model from the server. Throws [UnsupportedError] when the
-  /// server has no delete endpoint.
-  Future<void> deleteModel(String name);
-
   /// Loads [name] into memory with [contextLength] tokens of context and
   /// returns the new instance, with the context length the server reports.
   /// The repository re-lists to read it, because the load response does not
