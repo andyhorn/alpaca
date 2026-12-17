@@ -108,7 +108,8 @@ class LmStudioModelRepository implements ModelRepository {
   /// retried up to [maxPollFailures] times in a row first.
   ///
   /// Any other status, `paused` included, keeps polling: the job may resume.
-  /// Cancelling the stream is how the user stops watching it.
+  /// The stream is cancelled when the models screen closes; the server keeps
+  /// downloading.
   Stream<PullProgress> _download(String model, {String? quantization}) {
     late final StreamController<PullProgress> controller;
     var cancelled = false;
