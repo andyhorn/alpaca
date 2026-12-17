@@ -5,9 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lm_studio_client/lm_studio_client.dart';
-import 'package:ollama_client/ollama_client.dart';
 import 'package:servers_data/servers_data.dart';
-import 'package:servers_domain/servers_domain.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _modelsBody = {
@@ -45,7 +43,6 @@ class _Calls {
 
 Future<ServerRepositoryImpl> _create({
   required http.Client lmStudioHttp,
-  http.Client? ollamaHttp,
   Map<String, Object> values = const {},
 }) async {
   SharedPreferences.setMockInitialValues(values);
@@ -53,7 +50,6 @@ Future<ServerRepositoryImpl> _create({
   var counter = 0;
   return ServerRepositoryImpl(
     prefs,
-    clientFactory: (uri) => OllamaClient(uri, client: ollamaHttp),
     lmStudioClientFactory: (uri) => LmStudioClient(
       uri,
       client: lmStudioHttp,
@@ -69,7 +65,7 @@ MockClient _ok(_Calls calls) => MockClient((request) async {
 });
 
 void main() {
-  group('testConnection for LM Studio', () {
+  group('testConnection', () {
     test(
       'calls GET /api/v1/models and reports latency without a version',
       () async {
@@ -78,7 +74,6 @@ void main() {
 
         final result = await repository.testConnection(
           url: 'http://studio:1234',
-          backendType: .lmStudio,
         );
 
         expect(result.reachable, isTrue);
@@ -97,10 +92,7 @@ void main() {
         final calls = _Calls();
         final repository = await _create(lmStudioHttp: _ok(calls));
 
-        await repository.testConnection(
-          url: 'http://studio:1234',
-          backendType: .lmStudio,
-        );
+        await repository.testConnection(url: 'http://studio:1234');
 
         expect(calls.requests.single.headers['Authorization'], isNull);
       },
@@ -113,10 +105,7 @@ void main() {
         ),
       );
 
-      final result = await repository.testConnection(
-        url: 'http://studio:1234',
-        backendType: .lmStudio,
-      );
+      final result = await repository.testConnection(url: 'http://studio:1234');
 
       expect(result.reachable, isFalse);
       expect(result.error, contains('Failed to reach LM Studio'));
@@ -130,10 +119,7 @@ void main() {
         ),
       );
 
-      final result = await repository.testConnection(
-        url: 'http://studio:1234',
-        backendType: .lmStudio,
-      );
+      final result = await repository.testConnection(url: 'http://studio:1234');
 
       expect(result.reachable, isFalse);
       expect(result.error, contains('nope'));
@@ -146,10 +132,7 @@ void main() {
         ),
       );
 
-      final result = await repository.testConnection(
-        url: 'http://studio:1234',
-        backendType: .lmStudio,
-      );
+      final result = await repository.testConnection(url: 'http://studio:1234');
 
       expect(result.reachable, isFalse);
       expect(result.error, isNotEmpty);
@@ -160,33 +143,9 @@ void main() {
         lmStudioHttp: MockClient((_) => Completer<http.Response>().future),
       );
 
-      final result = await repository.testConnection(
-        url: 'http://studio:1234',
-        backendType: .lmStudio,
-      );
+      final result = await repository.testConnection(url: 'http://studio:1234');
 
       expect(result.reachable, isFalse);
-    });
-  });
-
-  group('testConnection for Ollama', () {
-    test('still asks the Ollama client for its version', () async {
-      final calls = _Calls();
-      final repository = await _create(
-        lmStudioHttp: _ok(calls),
-        ollamaHttp: MockClient((request) async {
-          expect(request.url.path, '/api/version');
-          return http.Response('{"version":"0.40.11"}', 200);
-        }),
-      );
-
-      final result = await repository.testConnection(
-        url: 'http://ollama:11434',
-        backendType: .ollama,
-      );
-
-      expect(result.version, '0.40.11');
-      expect(calls.requests, isEmpty);
     });
   });
 
@@ -195,10 +154,7 @@ void main() {
       final spy = _CloseSpyClient(_ok(_Calls()));
       final repository = await _create(lmStudioHttp: spy);
 
-      await repository.testConnection(
-        url: 'http://studio:1234',
-        backendType: .lmStudio,
-      );
+      await repository.testConnection(url: 'http://studio:1234');
 
       expect(spy.closeCount, 1);
     });
@@ -209,34 +165,10 @@ void main() {
       );
       final repository = await _create(lmStudioHttp: spy);
 
-      final result = await repository.testConnection(
-        url: 'http://studio:1234',
-        backendType: .lmStudio,
-      );
+      final result = await repository.testConnection(url: 'http://studio:1234');
 
       expect(result.reachable, isFalse);
       expect(spy.closeCount, 1);
-    });
-  });
-
-  group('addServer', () {
-    test('stores the backend type and defaults to Ollama', () async {
-      final repository = await _create(lmStudioHttp: _ok(_Calls()));
-
-      final studio = await repository.addServer(
-        name: 'Studio',
-        url: 'http://studio:1234',
-        backendType: .lmStudio,
-      );
-      final ollama = await repository.addServer(
-        name: 'Ollama',
-        url: 'http://ollama:11434',
-      );
-
-      expect(studio.backendType, BackendType.lmStudio);
-      expect(ollama.backendType, BackendType.ollama);
-      final stored = await repository.listServers();
-      expect(stored.last.backendType, BackendType.ollama);
     });
   });
 }

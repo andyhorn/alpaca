@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:servers_domain/servers_domain.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-import 'backend_selector.dart';
 import 'connection_summary.dart';
 
 /// Adds or edits a server profile, with an inline connection test (S7):
-/// the Test button reports latency (and version, when the backend has one),
-/// or the failure, without requiring the save. The backend type is chosen
-/// on add and read-only on edit.
+/// the Test button reports latency, or the failure, without requiring the
+/// save.
 class ServerEditDialog extends StatefulWidget {
   const ServerEditDialog({
     super.key,
@@ -20,26 +18,18 @@ class ServerEditDialog extends StatefulWidget {
   /// The profile being edited; null when adding a new one.
   final ServerProfile? profile;
 
-  /// Pings the [backendType] server at [url] for the inline test.
-  final Future<ConnectionTest> Function(String url, BackendType backendType)
-  onTest;
+  /// Pings the server at [url] for the inline test.
+  final Future<ConnectionTest> Function(String url) onTest;
 
-  /// Called with the validated name, URL and backend type when the user
-  /// saves.
-  final void Function(String name, String url, BackendType backendType)
-  onSubmitted;
+  /// Called with the validated name and URL when the user saves.
+  final void Function(String name, String url) onSubmitted;
 
   /// Shows the dialog for [profile] (add when null).
   static Future<void> show(
     BuildContext context, {
     required ServerProfile? profile,
-    required Future<ConnectionTest> Function(
-      String url,
-      BackendType backendType,
-    )
-    onTest,
-    required void Function(String name, String url, BackendType backendType)
-    onSubmitted,
+    required Future<ConnectionTest> Function(String url) onTest,
+    required void Function(String name, String url) onSubmitted,
   }) {
     return showDialog<void>(
       context: context,
@@ -62,7 +52,6 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
   String? _urlError;
   bool _testing = false;
   ConnectionTest? _lastResult;
-  BackendType _backendType = .ollama;
 
   @override
   void initState() {
@@ -71,7 +60,6 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
     if (profile case final profile?) {
       _nameController.text = profile.name;
       _urlController.text = profile.url;
-      _backendType = profile.backendType;
     }
   }
 
@@ -87,7 +75,7 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
   String? _validateUrl(String value) {
     return isValidServerUrl(value)
         ? null
-        : 'Enter an absolute http(s) address, e.g. ${_backendType.defaultUrl}';
+        : 'Enter an absolute http(s) address, e.g. $lmStudioDefaultUrl';
   }
 
   /// The URL field's text without a pasted `/v1`, written back so the user
@@ -96,20 +84,6 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
     final url = stripV1Suffix(_urlController.text);
     _urlController.text = url;
     return url;
-  }
-
-  void _selectBackend(BackendType next) {
-    if (next == _backendType) return;
-    setState(() {
-      _urlController.text = urlAfterBackendSwitch(
-        current: _urlController.text,
-        from: _backendType,
-        to: next,
-      );
-      _backendType = next;
-      _urlError = null;
-      _lastResult = null;
-    });
   }
 
   Future<void> _test() async {
@@ -123,7 +97,7 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
       _lastResult = null;
     });
     try {
-      final result = await widget.onTest(url, _backendType);
+      final result = await widget.onTest(url);
       if (!mounted) return;
       setState(() {
         _testing = false;
@@ -150,14 +124,13 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
     });
     if (_nameError != null || _urlError != null) return;
     Navigator.of(context).pop();
-    widget.onSubmitted(name, url, _backendType);
+    widget.onSubmitted(name, url);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final result = _lastResult;
-    final backendType = _backendType;
     return AlertDialog(
       contentPadding: AppSpacing.dialogContent,
       title: Text(widget.profile == null ? 'Add server' : 'Edit server'),
@@ -166,12 +139,6 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            BackendSelector(
-              value: backendType,
-              onChanged: widget.profile == null ? _selectBackend : null,
-              enabled: !_testing,
-            ),
-            const SizedBox(height: 16),
             TextField(
               style: Theme.of(context).textTheme.bodyMedium,
               key: const Key('server-name-field'),
@@ -195,7 +162,7 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
                 theme.colorScheme,
                 isDense: false,
                 labelText: 'Server URL',
-                hintText: backendType.defaultUrl,
+                hintText: lmStudioDefaultUrl,
                 errorText: _urlError,
               ),
               keyboardType: TextInputType.url,
@@ -230,7 +197,7 @@ class _ServerEditDialogState extends State<ServerEditDialog> {
                       color: theme.colorScheme.primary,
                     ),
                     const SizedBox(width: 6),
-                    Text(connectionSummary(test, backendType)),
+                    Text(connectionSummary(test)),
                   ],
                 ),
               )

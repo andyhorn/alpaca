@@ -92,7 +92,7 @@ void main() {
 
     test('failure factory sets a readable error', () {
       final test = ConnectionTest.failure(
-        'Failed to reach Ollama server at http://nope:11434',
+        'Failed to reach LM Studio server at http://nope:1234',
       );
 
       expect(test.reachable, isFalse);
@@ -118,6 +118,18 @@ void main() {
       expect(profile.id, equals('old'));
       expect(profile.name, equals('Old'));
       expect(profile.toJson(), isNot(contains('prompts')));
+    });
+
+    test('ignores a stored backendType and does not write one', () {
+      final profile = ServerProfile.fromJson({
+        'id': 'old',
+        'name': 'Old',
+        'url': 'http://localhost:1234',
+        'addedAt': '2026-11-01T00:00:00.000Z',
+        'backendType': 'lmStudio',
+      });
+
+      expect(profile.toJson(), isNot(contains('backendType')));
     });
   });
 }

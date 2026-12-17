@@ -136,7 +136,7 @@ class _ServerCardInfo extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
         const SizedBox(height: AppSpacing.xs),
-        _StatusLine(status: status, backendType: server.backendType),
+        _StatusLine(status: status),
       ],
     );
   }
@@ -233,14 +233,13 @@ class _ActiveChip extends StatelessWidget {
   }
 }
 
-/// "Ollama 0.40.11 · 23 ms" (or "LM Studio · 23 ms") on success, the
+/// "LM Studio · 23 ms" on success, the
 /// client's own message on failure, and a spinner while checking (S9: no
 /// third copy of the error text).
 class _StatusLine extends StatelessWidget {
-  const _StatusLine({required this.status, required this.backendType});
+  const _StatusLine({required this.status});
 
   final ConnectionStatus status;
-  final BackendType backendType;
 
   @override
   Widget build(BuildContext context) {
@@ -274,9 +273,7 @@ class _StatusLine extends StatelessWidget {
             color: theme.colorScheme.primary,
           ),
           const SizedBox(width: 4),
-          Expanded(
-            child: Text(connectionSummary(test, backendType), style: style),
-          ),
+          Expanded(child: Text(connectionSummary(test), style: style)),
         ],
       );
     }

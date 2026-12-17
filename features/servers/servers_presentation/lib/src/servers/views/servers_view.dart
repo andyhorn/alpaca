@@ -7,27 +7,15 @@ import '../bloc/servers.dart';
 import 'server_card.dart';
 import 'server_delete_confirmation.dart';
 import 'server_edit_dialog.dart';
-import '../widgets/server_discovery_screen.dart';
 
 /// The servers screen: the profile list with per-row status and actions,
 /// plus the add/edit dialogs.
 class ServersView extends StatelessWidget {
-  const ServersView({
-    super.key,
-    required this.testConnection,
-    required this.repository,
-  });
+  const ServersView({super.key, required this.testConnection});
 
-  /// Pings the [backendType] server at [url]; powers the edit dialog's
-  /// inline test.
-  final Future<ConnectionTest> Function({
-    required String url,
-    required BackendType backendType,
-  })
-  testConnection;
-
-  /// Repository for server operations
-  final ServerRepository repository;
+  /// Pings the LM Studio server at [url]; powers the edit dialog's inline
+  /// test.
+  final Future<ConnectionTest> Function({required String url}) testConnection;
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +52,6 @@ class ServersView extends StatelessWidget {
                         message: error,
                         onRetry: () => bloc.add(const ServersLoadRequested()),
                       ),
-                    _DiscoverySection(repository: repository),
                   ],
                 ),
               ),
@@ -86,16 +73,13 @@ class ServersView extends StatelessWidget {
     return ServerEditDialog.show(
       context,
       profile: server,
-      onTest: (url, backendType) =>
-          testConnection(url: url, backendType: backendType),
-      onSubmitted: (name, url, backendType) {
+      onTest: (url) => testConnection(url: url),
+      onSubmitted: (name, url) {
         final bloc = context.read<ServersBloc>();
         if (server?.id case final id?) {
           bloc.add(ServerEditSubmitted(id: id, name: name, url: url));
         } else {
-          bloc.add(
-            ServerAddSubmitted(name: name, url: url, backendType: backendType),
-          );
+          bloc.add(ServerAddSubmitted(name: name, url: url));
         }
       },
     );
@@ -179,31 +163,6 @@ class _EmptyState extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Section for discovering servers on the local network
-class _DiscoverySection extends StatelessWidget {
-  final ServerRepository repository;
-
-  const _DiscoverySection({required this.repository});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Discover Servers',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          ServerDiscoveryScreen(repository: repository),
-        ],
       ),
     );
   }

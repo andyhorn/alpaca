@@ -4,16 +4,16 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:ollama_client/ollama_client.dart';
+import 'package:lm_studio_client/lm_studio_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:servers_data/servers_data.dart';
 import 'package:servers_domain/servers_domain.dart';
 
-/// The default test server answers `GET /api/version` successfully.
-MockClient _versionClient([
-  Map<String, dynamic> body = const {'version': '0.40.11'},
-]) {
-  return MockClient((_) async => http.Response(jsonEncode(body), 200));
+/// The default test server answers `GET /api/v1/models` successfully.
+MockClient _modelsClient() {
+  return MockClient(
+    (_) async => http.Response(jsonEncode({'models': <Object>[]}), 200),
+  );
 }
 
 Future<ServerRepositoryImpl> _createRepository({
@@ -26,7 +26,7 @@ Future<ServerRepositoryImpl> _createRepository({
   var counter = 0;
   return ServerRepositoryImpl(
     prefs,
-    clientFactory: (uri) => OllamaClient(
+    lmStudioClientFactory: (uri) => LmStudioClient(
       uri,
       client: httpClient,
       requestTimeout: testTimeout ?? ServerRepositoryImpl.connectionTestTimeout,
@@ -71,7 +71,7 @@ void main() {
       final profiles = await repository.listServers();
 
       expect(profiles, hasLength(1));
-      expect(profiles.single.url, defaultServerUrl);
+      expect(profiles.single.url, lmStudioDefaultUrl);
       expect(profiles.single.name, 'localhost');
     });
 
@@ -85,7 +85,7 @@ void main() {
 
         expect(
           profiles.single.url,
-          defaultServerUrl,
+          lmStudioDefaultUrl,
           reason: 'legacy value "$invalid"',
         );
       }
@@ -99,7 +99,7 @@ void main() {
       final profiles = await repository.listServers();
 
       expect(profiles, hasLength(1));
-      expect(profiles.single.url, defaultServerUrl);
+      expect(profiles.single.url, lmStudioDefaultUrl);
     });
 
     test(
@@ -114,7 +114,7 @@ void main() {
 
           final active = await repository.getActiveServer();
 
-          expect(active.url, defaultServerUrl, reason: 'stored value "$bad"');
+          expect(active.url, lmStudioDefaultUrl, reason: 'stored value "$bad"');
         }
       },
     );
@@ -123,13 +123,101 @@ void main() {
       const legacy = 'http://10.0.0.9:11434';
       final repository = await _createRepository(
         values: {legacyServerUrlKey: legacy},
-        httpClient: _versionClient(),
+        httpClient: _modelsClient(),
       );
       await repository.getActiveServer();
       await repository.addServer(name: 'Other', url: 'http://other:11434');
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString(legacyServerUrlKey), legacy);
+    });
+  });
+
+  group('stored Ollama profiles', () {
+    Map<String, Object?> stored(String id, {String? backendType}) => {
+      'id': id,
+      'name': id,
+      'url': 'http://$id:1234',
+      'addedAt': '2026-11-01T00:00:00.000Z',
+      'backendType': ?backendType,
+    };
+
+    Future<ServerRepositoryImpl> repositoryWith(
+      List<Map<String, Object?>> items,
+    ) {
+      return _createRepository(
+        values: {serverListKey: jsonEncode(items)},
+        httpClient: _modelsClient(),
+      );
+    }
+
+    test('an explicit ollama profile is dropped', () async {
+      final repository = await repositoryWith([
+        stored('studio', backendType: 'lmStudio'),
+        stored('ollama-box', backendType: 'ollama'),
+      ]);
+
+      final profiles = await repository.listServers();
+
+      expect(profiles.map((profile) => profile.id), ['studio']);
+    });
+
+    test('an lmStudio profile is kept', () async {
+      final repository = await repositoryWith([
+        stored('studio', backendType: 'lmStudio'),
+      ]);
+
+      final profiles = await repository.listServers();
+
+      expect(profiles.map((profile) => profile.id), ['studio']);
+    });
+
+    test('a profile with no backendType is kept', () async {
+      final repository = await repositoryWith([stored('keyless')]);
+
+      final profiles = await repository.listServers();
+
+      expect(profiles.map((profile) => profile.id), ['keyless']);
+    });
+
+    test('profiles written without the key survive every later load', () async {
+      final repository = await repositoryWith([stored('keyless')]);
+      await repository.addServer(name: 'Second', url: 'http://second:1234');
+
+      final profiles = await repository.listServers();
+
+      expect(profiles.map((profile) => profile.id), ['keyless', 'id-1']);
+    });
+
+    test('round trip keeps exactly the lmStudio profiles', () async {
+      final repository = await repositoryWith([
+        stored('studio', backendType: 'lmStudio'),
+        stored('ollama-box', backendType: 'ollama'),
+      ]);
+
+      await repository.addServer(name: 'Second', url: 'http://second:1234');
+
+      final profiles = await repository.listServers();
+      expect(profiles.map((profile) => profile.id), ['studio', 'id-1']);
+      final prefs = await SharedPreferences.getInstance();
+      final raw = jsonDecode(prefs.getString(serverListKey)!) as List<dynamic>;
+      expect(raw, hasLength(2));
+      expect(
+        raw.every(
+          (item) => !(item as Map<String, dynamic>).containsKey('backendType'),
+        ),
+        isTrue,
+      );
+    });
+
+    test('a store of only ollama profiles re-seeds the default', () async {
+      final repository = await repositoryWith([
+        stored('ollama-box', backendType: 'ollama'),
+      ]);
+
+      final profiles = await repository.listServers();
+
+      expect(profiles.single.url, lmStudioDefaultUrl);
     });
   });
 
@@ -304,7 +392,7 @@ void main() {
 
       final profiles = await repository.listServers();
       expect(profiles, hasLength(1));
-      expect(profiles.single.url, defaultServerUrl);
+      expect(profiles.single.url, lmStudioDefaultUrl);
       expect(profiles.single.name, 'localhost');
       expect((await repository.getActiveServer()).id, profiles.single.id);
     });
@@ -319,22 +407,21 @@ void main() {
       await repository.deleteServer(seed.id);
 
       final profiles = await repository.listServers();
-      expect(profiles.single.url, defaultServerUrl);
+      expect(profiles.single.url, lmStudioDefaultUrl);
       expect(profiles.single.name, 'localhost');
     });
   });
 
   group('testConnection', () {
-    test('reports the version and latency on success', () async {
-      final repository = await _createRepository(httpClient: _versionClient());
+    test('reports latency and no version on success', () async {
+      final repository = await _createRepository(httpClient: _modelsClient());
 
       final result = await repository.testConnection(
-        url: 'http://localhost:11434',
-        backendType: .ollama,
+        url: 'http://localhost:1234',
       );
 
       expect(result.reachable, isTrue);
-      expect(result.version, '0.40.11');
+      expect(result.version, isNull);
       expect(result.latency, isNotNull);
       expect(result.latency!.isNegative, isFalse);
       expect(result.error, isNull);
@@ -348,17 +435,16 @@ void main() {
       );
 
       final result = await repository.testConnection(
-        url: 'http://localhost:11434',
-        backendType: .ollama,
+        url: 'http://localhost:1234',
       );
 
       expect(result.reachable, isFalse);
-      expect(result.error, contains('Failed to reach Ollama server'));
+      expect(result.error, contains('Failed to reach LM Studio server'));
       expect(result.version, isNull);
       expect(result.latency, isNull);
     });
 
-    test('reports a 200 without a version as a readable failure', () async {
+    test('reports a 200 error body as a readable failure', () async {
       final repository = await _createRepository(
         httpClient: MockClient(
           (_) async => http.Response('{"error":"Unexpected endpoint"}', 200),
@@ -367,11 +453,10 @@ void main() {
 
       final result = await repository.testConnection(
         url: 'http://localhost:1234',
-        backendType: .ollama,
       );
 
       expect(result.reachable, isFalse);
-      expect(result.error, contains('did not answer like Ollama'));
+      expect(result.error, 'Unexpected endpoint');
     });
 
     test('reports API errors with the server message', () async {
@@ -383,8 +468,7 @@ void main() {
       );
 
       final result = await repository.testConnection(
-        url: 'http://localhost:11434',
-        backendType: .ollama,
+        url: 'http://localhost:1234',
       );
 
       expect(result.reachable, isFalse);
@@ -398,8 +482,7 @@ void main() {
       );
 
       final result = await repository.testConnection(
-        url: 'http://localhost:11434',
-        backendType: .ollama,
+        url: 'http://localhost:1234',
       );
 
       expect(result.reachable, isFalse);

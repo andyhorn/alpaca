@@ -9,12 +9,11 @@ abstract interface class ServerRepository {
   /// Lists the saved profiles, in the order they were added.
   Future<List<domain.ServerProfile>> listServers();
 
-  /// Adds a profile of kind [backendType] and persists it; returns the
-  /// stored profile (with its minted id and timestamp).
+  /// Adds a profile and persists it; returns the stored profile (with its
+  /// minted id and timestamp).
   Future<domain.ServerProfile> addServer({
     required String name,
     required String url,
-    domain.BackendType backendType = .ollama,
   });
 
   /// Replaces the stored profile that has the same [domain.ServerProfile.id].
@@ -30,20 +29,9 @@ abstract interface class ServerRepository {
   /// Activates the profile with [id].
   Future<void> setActiveServer(String id);
 
-  /// Pings the [backendType] server at [url] and reports the outcome.
+  /// Pings the LM Studio server at [url] and reports the outcome.
   ///
-  /// Ollama is asked for its version. LM Studio has no version endpoint, so
-  /// its model list is requested and only latency is reported. A pass never
-  /// claims an API token is valid.
-  Future<domain.ConnectionTest> testConnection({
-    required String url,
-    required domain.BackendType backendType,
-  });
-
-  /// Discovers Ollama servers on the local network
-  /// Emits discovered servers as they are found and verified
-  Stream<domain.DiscoveredServer> discoverServers();
-
-  /// Tests if a host responds to Ollama's version endpoint
-  Future<domain.ConnectionTest> testServerReachability(String host);
+  /// LM Studio has no version endpoint, so its model list is requested and
+  /// only latency is reported. A pass never claims an API token is valid.
+  Future<domain.ConnectionTest> testConnection({required String url});
 }

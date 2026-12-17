@@ -2,14 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:lm_studio_client/lm_studio_client.dart';
-import 'package:ollama_client/ollama_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:servers_domain/servers_domain.dart';
 import 'package:utils/utils.dart';
 import 'package:uuid/uuid.dart';
-import 'package:servers_data/servers_data.dart';
 
 /// The [SharedPreferences] key for the saved server profiles (JSON array).
+///
+/// The string keeps its old name: renaming it would orphan saved servers.
 const String serverListKey = 'ollama_servers';
 
 /// The [SharedPreferences] key for the active profile's id.
@@ -21,13 +21,6 @@ const String activeServerIdKey = 'ollama_active_server_id';
 /// writes it back, so it stays as evidence of the legacy value.
 const String legacyServerUrlKey = 'ollama_server_url';
 
-/// The default Ollama server URL, used when no legacy value is available.
-final String defaultServerUrl = BackendType.ollama.defaultUrl;
-
-/// A factory for the transient [OllamaClient] used by
-/// [ServerRepositoryImpl.testConnection].
-typedef OllamaClientFactory = OllamaClient Function(Uri baseUrl);
-
 /// A factory for the transient [LmStudioClient] used by
 /// [ServerRepositoryImpl.testConnection].
 typedef LmStudioClientFactory = LmStudioClient Function(Uri baseUrl);
@@ -37,40 +30,29 @@ typedef LmStudioClientFactory = LmStudioClient Function(Uri baseUrl);
 /// Profiles live under [serverListKey] as a JSON array and the active
 /// profile's id under [activeServerIdKey]. At least one profile always
 /// exists: an empty store is seeded once from the legacy
-/// [legacyServerUrlKey] (falling back to [defaultServerUrl]), and deleting
+/// [legacyServerUrlKey] (falling back to [lmStudioDefaultUrl]), and deleting
 /// the last profile re-seeds the default (S2, S6).
 class ServerRepositoryImpl implements ServerRepository {
   ServerRepositoryImpl(
     this._prefs, {
-    OllamaClientFactory? clientFactory,
     LmStudioClientFactory? lmStudioClientFactory,
     String Function()? idGenerator,
-    NetworkDiscoveryService? discoveryService,
-  }) : _clientFactory = clientFactory ?? _defaultClientFactory,
-       _lmStudioClientFactory =
+  }) : _lmStudioClientFactory =
            lmStudioClientFactory ?? _defaultLmStudioClientFactory,
-       _idGenerator = idGenerator ?? const Uuid().v4,
-       _discoveryService = discoveryService ?? NetworkDiscoveryService();
+       _idGenerator = idGenerator ?? const Uuid().v4;
 
   /// How long a connection test waits for the server to answer.
   static const Duration connectionTestTimeout = Duration(seconds: 5);
 
   /// The default transient client: short timeout so an unreachable host
   /// fails fast (S4).
-  static OllamaClient _defaultClientFactory(Uri baseUrl) {
-    return OllamaClient(baseUrl, requestTimeout: connectionTestTimeout);
-  }
-
-  /// The default transient LM Studio client, with the same short timeout.
   static LmStudioClient _defaultLmStudioClientFactory(Uri baseUrl) {
     return LmStudioClient(baseUrl, requestTimeout: connectionTestTimeout);
   }
 
   final SharedPreferences _prefs;
-  final OllamaClientFactory _clientFactory;
   final LmStudioClientFactory _lmStudioClientFactory;
   final String Function() _idGenerator;
-  final NetworkDiscoveryService _discoveryService;
 
   @override
   Future<List<ServerProfile>> listServers() async {
@@ -81,7 +63,6 @@ class ServerRepositoryImpl implements ServerRepository {
   Future<ServerProfile> addServer({
     required String name,
     required String url,
-    BackendType backendType = .ollama,
   }) async {
     final profiles = await _profiles();
     final profile = ServerProfile(
@@ -89,7 +70,6 @@ class ServerRepositoryImpl implements ServerRepository {
       name: name,
       url: url,
       addedAt: DateTime.now(),
-      backendType: backendType,
     );
     _persist([...profiles, profile]);
     return profile;
@@ -150,72 +130,21 @@ class ServerRepositoryImpl implements ServerRepository {
     }
   }
 
-  LmStudioClient _lmStudioClient(Uri baseUrl) {
-    return _lmStudioClientFactory(baseUrl);
-  }
-
   @override
-  Future<ConnectionTest> testConnection({
-    required String url,
-    required BackendType backendType,
-  }) async {
+  Future<ConnectionTest> testConnection({required String url}) async {
     final baseUrl = Uri.parse(url);
     final stopwatch = Stopwatch()..start();
+    final client = _lmStudioClientFactory(baseUrl);
     try {
-      switch (backendType) {
-        case .ollama:
-          final version = await _clientFactory(baseUrl).getVersion();
-          stopwatch.stop();
-          return ConnectionTest.success(
-            version: version.version,
-            latency: stopwatch.elapsed,
-          );
-        case .lmStudio:
-          final client = _lmStudioClient(baseUrl);
-          try {
-            await client.listModels();
-          } finally {
-            client.close();
-          }
-          stopwatch.stop();
-          return ConnectionTest.success(latency: stopwatch.elapsed);
-      }
+      await client.listModels();
+      stopwatch.stop();
+      return ConnectionTest.success(latency: stopwatch.elapsed);
     } on BackendException catch (error) {
       // The clients already phrase transport, timeout, and API failures in
       // user-readable terms (S9).
       return ConnectionTest.failure(error.message);
-    }
-  }
-
-  @override
-  Stream<DiscoveredServer> discoverServers() async* {
-    try {
-      final subnet = await _discoveryService.getCurrentSubnet();
-      await for (final discovered in _discoveryService.scanNetwork(subnet)) {
-        yield discovered;
-      }
-    } catch (error) {
-      yield DiscoveredServer(
-        host: 'error',
-        discoveredAt: DateTime.now(),
-        error: error.toString(),
-      );
-    }
-  }
-
-  @override
-  Future<ConnectionTest> testServerReachability(String host) async {
-    final stopwatch = Stopwatch()..start();
-    try {
-      final client = _clientFactory(Uri.parse('http://$host:11434'));
-      final version = await client.getVersion();
-      stopwatch.stop();
-      return ConnectionTest.success(
-        version: version.version,
-        latency: stopwatch.elapsed,
-      );
-    } on OllamaException catch (error) {
-      return ConnectionTest.failure(error.message);
+    } finally {
+      client.close();
     }
   }
 
@@ -234,7 +163,7 @@ class ServerRepositoryImpl implements ServerRepository {
     final url =
         isValidServerUrl(_prefs.getString(legacyServerUrlKey)?.trim() ?? '')
         ? _prefs.getString(legacyServerUrlKey)!.trim()
-        : defaultServerUrl;
+        : lmStudioDefaultUrl;
     return _persistAsActive(
       ServerProfile(
         id: _idGenerator(),
@@ -251,8 +180,8 @@ class ServerRepositoryImpl implements ServerRepository {
     _persistAsActive(
       ServerProfile(
         id: _idGenerator(),
-        name: Uri.parse(defaultServerUrl).host,
-        url: defaultServerUrl,
+        name: Uri.parse(lmStudioDefaultUrl).host,
+        url: lmStudioDefaultUrl,
         addedAt: DateTime.now(),
       ),
     );
@@ -271,7 +200,7 @@ class ServerRepositoryImpl implements ServerRepository {
       final decoded = jsonDecode(raw) as List<dynamic>;
       return [
         for (final item in decoded)
-          ServerProfile.fromJson(item as Map<String, dynamic>),
+          ?_profileFromStored(item as Map<String, dynamic>),
       ];
     } catch (_) {
       // Corrupt or wrong-shaped store (not JSON, not a list, malformed
@@ -279,6 +208,13 @@ class ServerRepositoryImpl implements ServerRepository {
       // letting a cast/parse error escape to the app's startup.
       return const [];
     }
+  }
+
+  /// Drops a profile saved as an Ollama server. A profile with no
+  /// `backendType` was written after the key was removed, so it is kept.
+  ServerProfile? _profileFromStored(Map<String, dynamic> json) {
+    if (json['backendType'] == 'ollama') return null;
+    return ServerProfile.fromJson(json);
   }
 
   void _persist(List<ServerProfile> profiles) {
