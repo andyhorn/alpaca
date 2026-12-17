@@ -5,7 +5,7 @@
 ```bash
 cd ~/development/alpaca/apps/alpaca_app
 flutter pub get           # Install dependencies
-flutter run -d chrome     # Run the app (web, simulator, or device)
+flutter run               # Run the app on a connected iPhone
 flutter analyze           # Run lints and static analysis
 flutter test              # Run app tests
 ```
@@ -26,7 +26,7 @@ Run every package plus the workspace root with `./scripts/verify.sh`.
 
 ```
 alpaca/
-├── apps/alpaca_app/      # Flutter app (routing, DI, entrypoint, android/ios/web shells)
+├── apps/alpaca_app/      # Flutter app (routing, DI, entrypoint, ios shell)
 ├── features/
 │   ├── chat/             # Chat feature (domain, data, presentation)
 │   ├── models/           # Model management feature
@@ -42,7 +42,7 @@ alpaca/
 
 **Dependency flow:** `apps → features → shared` (unidirectional)
 
-**Platform shells:** `android/`, `ios/`, and `web/` live in `apps/alpaca_app`. Run, build, and test the app from that directory.
+**Platform shell:** `ios/` lives in `apps/alpaca_app`. Run, build, and test the app from that directory.
 
 ## Features
 
@@ -93,11 +93,10 @@ alpaca/
 - **Backend choice:** `ServerProfile.backendType` is set when a profile is created and locked after that. Stored profiles with no value read as `ollama`. `AppDependencies.create` holds the only `switch` that builds repositories. Widgets read `BackendType` data and `ModelCapabilities`, and contain no backend `switch`.
 - **Errors:** `LmStudioException` subtypes implement the same neutral types. A 200 can still be a failure: an error body on a one shot call, `event: error` mid stream, or a stream that closes with no `finish_reason` and no `[DONE]`.
 - **Model ids:** `listModels` drops embedding models and lists loaded models first, because the server answers an unknown model id with whichever model is loaded. A `key:2` style id is a second loaded instance.
-- **Web:** LM Studio needs Enable CORS turned on. The client adds that hint to failures through `unreachableHint`.
 
 ## Hugging Face HTTP
 
-- **All Hugging Face calls go through `shared/hugging_face_client`.** `HuggingFaceClient` exposes `searchModels` (`GET /api/models?filter=gguf`) and `listFiles` (`GET /api/models/{id}/tree/main?recursive=true`). Both are public and need no token. The Hub sends `Access-Control-Allow-Origin`, so web builds call it directly.
+- **All Hugging Face calls go through `shared/hugging_face_client`.** `HuggingFaceClient` exposes `searchModels` (`GET /api/models?filter=gguf`) and `listFiles` (`GET /api/models/{id}/tree/main?recursive=true`). Both are public and need no token.
 - **Catalog:** `HuggingFaceCatalogRepository` implements the domain `ModelCatalogRepository`. `CatalogMapper.quantizationsFromFiles` groups GGUF files by the quantization in their names (falling back to the parent folder name), upper-cases labels, sums shards, and skips `mmproj-*`, `mtp-*` and imatrix files as entries. A draft (`mtp-*`) file that shares a quantization's label sets `hasDraftFile` on it and the picker warns, because LM Studio may pick the file from the label alone and download the draft (UNVERIFIED: its selection rule is undocumented; one `Q8_0` pick left an `mtp-*-q8_0.gguf` on disk). `listFiles` follows the Hub's `Link: rel="next"` pagination.
 - **Pulling a catalog model:** `ModelRepository.pullFromHuggingFace(repoId, quantization:)`. Ollama pulls `hf.co/{repo}:{quant}`; LM Studio downloads `https://huggingface.co/{repo}` with `quantization`, with any leading `UD-` stripped because LM Studio's labels have none.
 
@@ -170,7 +169,7 @@ The `shared/utils` package contains reusable utility functions and extensions:
 
 - **Dart SDK:** ^3.13.0
 - **Flutter:** >=3.47.0
-- **Target platforms:** Web, iOS, Android
+- **Target platforms:** iOS
 - **No Flutter in domain/data layers** - Pure Dart for business logic
 
 ## Ollama API Endpoints Used
