@@ -34,7 +34,8 @@ class CatalogPullRequested extends ModelsEvent {
   final String? quantization;
 }
 
-/// Aborts the active pull by cancelling its stream subscription (D3).
+/// Stops watching the active pull by cancelling its stream subscription. The
+/// server keeps downloading.
 class PullCancelled extends ModelsEvent {
   const PullCancelled();
 }

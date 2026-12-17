@@ -10,7 +10,7 @@ import 'models_event.dart';
 import 'models_state.dart';
 
 /// Owns the models screen: loading the list, filtering it client-side,
-/// pulling a model with live progress and cancellation.
+/// pulling a model with live progress, and stopping watching it.
 class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
   ModelsBloc({
     required this.listModels,
@@ -37,8 +37,8 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
   final UnloadModel unloadModel;
   final ChangeModelContext changeModelContext;
 
-  /// Subscription for the in-flight pull. Cancelling it aborts the download
-  /// and releases the HTTP connection (D3).
+  /// Subscription for the in-flight pull. Cancelling it stops watching; the
+  /// server keeps downloading.
   StreamSubscription<PullProgress>? _pullSubscription;
 
   /// Completes when the in-flight pull ends: false when its stream finished
@@ -167,7 +167,6 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
     _pullSubscription = null;
     _finishPull(cancelled: true);
     emit(state.copyWith(activePull: const Value(null)));
-    // Cancelling the subscription closes the underlying HTTP response (D3).
     await subscription.cancel();
   }
 

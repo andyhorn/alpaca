@@ -5,7 +5,7 @@ import '../bloc/models.dart';
 import 'byte_format.dart';
 
 /// Progress card for the in-flight pull: overall percent, speed, ETA, and
-/// cancel (D2: byte-based, computed in state by D-2).
+/// stop watching (D2: byte-based, computed in state by D-2).
 class PullProgressView extends StatelessWidget {
   const PullProgressView({
     super.key,

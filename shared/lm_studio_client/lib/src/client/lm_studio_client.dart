@@ -311,7 +311,7 @@ class LmStudioClient {
   }
 
   /// Reads the three error shapes: `{"error":"text"}`,
-  /// `{"error":{"message":...}}`, and the SSE form that adds a top-level
+  /// `{"error":{"message":...}}`, and the form that adds a top-level
   /// `message`.
   static String? _errorText(String body) {
     final decoded = _tryDecode(body);

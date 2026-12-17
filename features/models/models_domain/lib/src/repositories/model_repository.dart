@@ -4,10 +4,10 @@ abstract interface class ModelRepository {
   /// Lists the models on the connected server.
   Future<List<domain.Model>> listModels();
 
-  /// Downloads a model from the registry, emitting progress events.
+  /// Starts a download on the server, emitting progress events.
   ///
-  /// The stream completes when the pull succeeds. Cancelling the
-  /// subscription aborts the download and releases the connection.
+  /// The stream completes when the download succeeds. Cancelling the
+  /// subscription stops watching; the server keeps downloading.
   Stream<domain.PullProgress> pullModel(String name);
 
   /// Downloads a GGUF model from the Hugging Face repo [repoId], emitting
