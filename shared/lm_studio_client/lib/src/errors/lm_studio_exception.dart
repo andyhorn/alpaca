@@ -25,20 +25,35 @@ final class LmStudioApiException extends LmStudioException
 
 /// The LM Studio server rejected the API token (or the lack of one).
 ///
-/// Both 401 and 403 map here. Which status LM Studio actually answers with
-/// is UNVERIFIED against a live server.
+/// A 401 for a missing or a wrong token was confirmed against a live server
+/// on 2026-12-17. A 403 for a token that lacks a permission is unverified;
+/// it maps here too. LM Studio echoes the first characters of a wrong token
+/// in its error message, so the message is always fixed text and the
+/// response body is never shown.
 final class LmStudioAuthException extends LmStudioException
     implements BackendApiException {
-  const LmStudioAuthException({required this.statusCode}) : super(authMessage);
+  const LmStudioAuthException({
+    required this.statusCode,
+    required this.tokenSent,
+  }) : super(tokenSent ? rejectedMessage : requiredMessage);
 
-  /// The user-facing text for a rejected token.
-  static const String authMessage =
+  /// The user-facing text when a token was sent and rejected.
+  static const String rejectedMessage =
       'LM Studio rejected the token. Check it in '
       'Developers → Server Settings → Manage Tokens.';
+
+  /// The user-facing text when no token was sent.
+  static const String requiredMessage =
+      'This LM Studio server requires an API token. Create one under '
+      'Developers → Server Settings → Manage Tokens and add it to this '
+      'server.';
 
   /// The HTTP status code: 401 or 403.
   @override
   final int statusCode;
+
+  /// Whether the request carried an `Authorization` header.
+  final bool tokenSent;
 }
 
 /// The LM Studio server could not be reached at all.

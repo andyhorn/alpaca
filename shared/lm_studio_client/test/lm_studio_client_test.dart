@@ -187,6 +187,7 @@ void main() {
           throwsA(
             isA<LmStudioAuthException>()
                 .having((e) => e.statusCode, 'statusCode', status)
+                .having((e) => e.tokenSent, 'tokenSent', isTrue)
                 .having(
                   (e) => e.message,
                   'message',
@@ -197,6 +198,72 @@ void main() {
         );
       });
     }
+
+    test('a 401 with no token says a token is required', () async {
+      final body = fixture('unauthorized_no_token.json');
+      final decoded = jsonDecode(body) as Map<String, dynamic>;
+      final error = decoded['error'] as Map<String, dynamic>;
+      final bodyMessage = error['message'] as String;
+      final client = LmStudioClient(
+        baseUrl,
+        client: MockClient((_) async => http.Response(body, 401)),
+      );
+
+      await expectLater(
+        client.listModels(),
+        throwsA(
+          isA<LmStudioAuthException>()
+              .having((e) => e.statusCode, 'statusCode', 401)
+              .having((e) => e.tokenSent, 'tokenSent', isFalse)
+              .having(
+                (e) => e.message,
+                'message',
+                'This LM Studio server requires an API token. Create one '
+                    'under Developers → Server Settings → Manage Tokens and '
+                    'add it to this server.',
+              )
+              .having(
+                (e) => describeBackendError(e),
+                'rendered',
+                allOf(
+                  isNot(contains(bodyMessage)),
+                  isNot(contains('LM_API_TOKEN')),
+                ),
+              ),
+        ),
+      );
+    });
+
+    test('a 401 with a token never shows the response message', () async {
+      const body =
+          '{"error":{"type":"invalid_request","code":"invalid_api_key",'
+          '"message":"Invalid API token: abc..."}}';
+      final client = LmStudioClient(
+        baseUrl,
+        tokenProvider: () async => 'abc',
+        client: MockClient((_) async => http.Response(body, 401)),
+      );
+
+      await expectLater(
+        client.listModels(),
+        throwsA(
+          isA<LmStudioAuthException>()
+              .having((e) => e.statusCode, 'statusCode', 401)
+              .having((e) => e.tokenSent, 'tokenSent', isTrue)
+              .having(
+                (e) => e.message,
+                'message',
+                'LM Studio rejected the token. Check it in Developers → '
+                    'Server Settings → Manage Tokens.',
+              )
+              .having(
+                (e) => describeBackendError(e),
+                'rendered',
+                isNot(contains('Invalid API token')),
+              ),
+        ),
+      );
+    });
 
     for (final token in <String?>[null, '']) {
       test(

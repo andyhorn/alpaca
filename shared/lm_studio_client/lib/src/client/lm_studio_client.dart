@@ -219,18 +219,22 @@ class LmStudioClient {
   }) async {
     final abort = Completer<void>();
     try {
+      final headers = await _headers(json: body != null);
       final request = http.AbortableRequest(
         method,
         _uri(path),
         abortTrigger: abort.future,
-      )..headers.addAll(await _headers(json: body != null));
+      )..headers.addAll(headers);
       if (body != null) request.body = body;
       final response = await _client
           .send(request)
           .then(http.Response.fromStream)
           .timeout(timeout);
       if (response.statusCode == 401 || response.statusCode == 403) {
-        throw LmStudioAuthException(statusCode: response.statusCode);
+        throw LmStudioAuthException(
+          statusCode: response.statusCode,
+          tokenSent: headers.containsKey('Authorization'),
+        );
       }
       return response;
     } on TimeoutException catch (error) {
