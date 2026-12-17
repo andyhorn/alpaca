@@ -19,7 +19,6 @@ class _FakeServerRepository implements ServerRepository {
   String? activatedId;
   String? testedUrl;
   ConnectionTest nextTestResult = ConnectionTest.success(
-    version: '0.40.11',
     latency: const Duration(milliseconds: 5),
   );
 
@@ -135,7 +134,7 @@ void main() {
 
       final result = await useCase();
 
-      expect(result.id, equals('seed'));
+      expect(result?.id, equals('seed'));
     });
   });
 
@@ -157,7 +156,7 @@ void main() {
 
       expect(repository.testedUrl, equals('http://localhost:1234'));
       expect(result.reachable, isTrue);
-      expect(result.version, equals('0.40.11'));
+      expect(result.latency, equals(const Duration(milliseconds: 5)));
     });
 
     test('returns failure results unchanged', () async {

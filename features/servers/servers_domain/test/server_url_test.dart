@@ -56,10 +56,58 @@ void main() {
     });
   });
 
-  group('lmStudioDefaultUrl', () {
-    test('is the local LM Studio address', () {
-      expect(lmStudioDefaultUrl, 'http://localhost:1234');
-      expect(isValidServerUrl(lmStudioDefaultUrl), isTrue);
+  group('normalizeServerUrl', () {
+    const cases = {
+      'bigmac.local': 'http://bigmac.local:1234',
+      'bigmac.local:5000': 'http://bigmac.local:5000',
+      '192.168.1.20': 'http://192.168.1.20:1234',
+      '192.168.1.20:1234': 'http://192.168.1.20:1234',
+      'http://bigmac.local': 'http://bigmac.local:1234',
+      'HTTP://bigmac.local': 'http://bigmac.local:1234',
+      'https://lm.example.com': 'https://lm.example.com',
+      'http://bigmac.local:1234/v1': 'http://bigmac.local:1234',
+      '  bigmac.local  ': 'http://bigmac.local:1234',
+      '[fe80::1]': 'http://[fe80::1]:1234',
+    };
+
+    for (final MapEntry(key: input, value: expected) in cases.entries) {
+      test('"$input" becomes $expected', () {
+        final result = normalizeServerUrl(input);
+
+        expect(result, expected);
+        expect(isValidServerUrl(result), isTrue);
+      });
+    }
+
+    test('keeps an explicit port on https', () {
+      expect(
+        normalizeServerUrl('https://lm.example.com:8443'),
+        'https://lm.example.com:8443',
+      );
+    });
+
+    test('is idempotent', () {
+      for (final input in cases.keys) {
+        final once = normalizeServerUrl(input);
+
+        expect(normalizeServerUrl(once), once);
+      }
+    });
+
+    test('empty input stays invalid', () {
+      expect(isValidServerUrl(normalizeServerUrl('')), isFalse);
+      expect(isValidServerUrl(normalizeServerUrl('   ')), isFalse);
+    });
+
+    test('input with whitespace inside stays invalid', () {
+      expect(normalizeServerUrl('not a url'), 'not a url');
+      expect(isValidServerUrl(normalizeServerUrl('not a url')), isFalse);
+      expect(isValidServerUrl(normalizeServerUrl('big mac.local')), isFalse);
+      expect(isValidServerUrl('http://big mac.local'), isFalse);
+    });
+
+    test('a scheme with no host stays invalid', () {
+      expect(isValidServerUrl(normalizeServerUrl('http://')), isFalse);
     });
   });
 }

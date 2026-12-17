@@ -2,9 +2,9 @@ import 'package:servers_domain/servers_domain.dart' as domain;
 
 /// Persists server profiles and records which one is active.
 ///
-/// At least one profile always exists: deleting the active profile activates
-/// the first remaining one, and deleting the last re-seeds the localhost
-/// default.
+/// The list may be empty. Deleting the active profile activates the first
+/// remaining one; deleting the last leaves no active profile, and adding a
+/// profile when none is active activates it.
 abstract interface class ServerRepository {
   /// Lists the saved profiles, in the order they were added.
   Future<List<domain.ServerProfile>> listServers();
@@ -23,8 +23,8 @@ abstract interface class ServerRepository {
   /// delete-active/delete-last rules.
   Future<void> deleteServer(String id);
 
-  /// The currently active profile. Never null (see class docs).
-  Future<domain.ServerProfile> getActiveServer();
+  /// The currently active profile, or null when no profile is saved.
+  Future<domain.ServerProfile?> getActiveServer();
 
   /// Activates the profile with [id].
   Future<void> setActiveServer(String id);

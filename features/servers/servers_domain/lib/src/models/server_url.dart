@@ -1,16 +1,17 @@
-/// The address LM Studio listens on when installed locally.
-const lmStudioDefaultUrl = 'http://localhost:1234';
+const _lmStudioDefaultPort = 1234;
 
-/// True when [candidate] is an absolute http(s) address with a non-empty
-/// host — the rule every layer applies to server URLs (S7).
+final _whitespace = RegExp(r'\s');
+
+/// True when [candidate] is an absolute http(s) address with no whitespace and
+/// a non-empty host — the rule every layer applies to server URLs (S7).
 ///
 /// The user-facing error copy stays in the presentation layer; this is
-/// only the predicate, shared by the edit dialog (what may be saved) and
-/// the repository's first-run seeding (what the legacy value may be).
+/// only the predicate, used by the edit dialog to decide what may be saved.
 bool isValidServerUrl(String candidate) {
   final trimmed = candidate.trim();
   final parsed = Uri.tryParse(trimmed);
   if (parsed == null || trimmed.isEmpty || parsed.host.isEmpty) return false;
+  if (trimmed.contains(_whitespace)) return false;
   return parsed.scheme == 'http' || parsed.scheme == 'https';
 }
 
@@ -42,4 +43,31 @@ String _stripV1FromText(String trimmed) {
     '',
   );
   return stripped == withoutSlashes ? trimmed : stripped;
+}
+
+/// Turns what a user typed into the address that is saved.
+///
+/// The input is trimmed. A missing scheme becomes `http://`, before any
+/// parsing, because [Uri.tryParse] misreads a bare `host:port`. An `http`
+/// address with no port gets LM Studio's `:1234`; an `https` address with
+/// no port is left alone, as it may sit behind a reverse proxy. An explicit
+/// port is kept, and a pasted `/v1` is removed by [stripV1Suffix].
+///
+/// Input that has no host, or that contains whitespace, is returned with at
+/// most the scheme added, so [isValidServerUrl] rejects it.
+String normalizeServerUrl(String input) {
+  final trimmed = input.trim();
+  if (trimmed.isEmpty) return trimmed;
+
+  if (trimmed.contains(_whitespace)) return trimmed;
+
+  final withScheme = trimmed.contains('://') ? trimmed : 'http://$trimmed';
+  final parsed = Uri.tryParse(withScheme);
+  if (parsed == null || parsed.host.isEmpty) return withScheme;
+
+  final needsPort = parsed.scheme == 'http' && !parsed.hasPort;
+  final withPort = needsPort
+      ? parsed.replace(port: _lmStudioDefaultPort)
+      : parsed;
+  return stripV1Suffix(withPort.toString());
 }

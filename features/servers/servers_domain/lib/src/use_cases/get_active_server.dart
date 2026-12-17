@@ -6,8 +6,8 @@ class GetActiveServer {
 
   const GetActiveServer(this.repository);
 
-  /// The active profile; never null (at least one profile always exists).
-  Future<ServerProfile> call() {
+  /// The active profile, or null when no profile is saved.
+  Future<ServerProfile?> call() {
     return repository.getActiveServer();
   }
 }
