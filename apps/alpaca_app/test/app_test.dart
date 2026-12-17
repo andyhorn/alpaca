@@ -10,17 +10,10 @@ import 'package:servers_domain/servers_domain.dart';
 class _FakeModelRepository implements md.ModelRepository {
   _FakeModelRepository({this.models = const []});
 
-  final List<md.OllamaModel> models;
+  final List<md.Model> models;
 
   @override
-  md.ModelCapabilities get capabilities => const md.ModelCapabilities(
-    canPull: true,
-    canDelete: true,
-    canManageLoad: false,
-  );
-
-  @override
-  Future<List<md.OllamaModel>> listModels() async => models;
+  Future<List<md.Model>> listModels() async => models;
 
   @override
   Stream<md.PullProgress> pullModel(String name) => const Stream.empty();
@@ -43,8 +36,8 @@ class _FakeModelRepository implements md.ModelRepository {
   Future<void> unloadModel(String instanceId) async {}
 }
 
-md.OllamaModel _testModel(String name) {
-  return md.OllamaModel(
+md.Model _testModel(String name) {
+  return md.Model(
     name: name,
     model: name,
     modifiedAt: DateTime.utc(2026, 1, 1),
@@ -89,14 +82,12 @@ class _FakeServerRepository implements ServerRepository {
   Future<ServerProfile> addServer({
     required String name,
     required String url,
-    BackendType backendType = .ollama,
   }) async {
     return ServerProfile(
       id: 'new',
       name: name,
       url: url,
       addedAt: DateTime.now(),
-      backendType: backendType,
     );
   }
 
@@ -118,40 +109,8 @@ class _FakeServerRepository implements ServerRepository {
   Future<void> setActiveServer(String id) async {}
 
   @override
-  Future<ConnectionTest> testConnection({
-    required String url,
-    required BackendType backendType,
-  }) async {
-    return ConnectionTest.success(
-      version: '0.40.11',
-      latency: const Duration(milliseconds: 9),
-    );
-  }
-
-  @override
-  Stream<DiscoveredServer> discoverServers() {
-    return Stream.fromIterable([
-      DiscoveredServer(
-        host: '192.168.1.100',
-        discoveredAt: DateTime.now(),
-        version: '0.40.11',
-        latency: const Duration(milliseconds: 50),
-      ),
-    ]);
-  }
-
-  @override
-  Future<ConnectionTest> testServerReachability(String host) async {
-    // Simulate testing a host
-    final isOllama = host.contains('ollama');
-    if (isOllama) {
-      return ConnectionTest.success(
-        version: '0.40.11',
-        latency: const Duration(milliseconds: 100),
-      );
-    } else {
-      return ConnectionTest.failure('Not an Ollama server');
-    }
+  Future<ConnectionTest> testConnection({required String url}) async {
+    return ConnectionTest.success(latency: const Duration(milliseconds: 9));
   }
 }
 
@@ -220,7 +179,7 @@ void main() {
     expect(find.text('Servers'), findsOneWidget); // app bar title
     expect(find.text('Local'), findsOneWidget);
     expect(find.text('LAN box'), findsOneWidget);
-    expect(find.text('Ollama 0.40.11 · 9 ms'), findsNWidgets(2));
+    expect(find.text('LM Studio · 9 ms'), findsNWidgets(2));
     expect(find.text('Active'), findsOneWidget);
   });
 

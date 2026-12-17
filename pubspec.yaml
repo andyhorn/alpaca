@@ -1,5 +1,5 @@
 name: alpaca_workspace
-description: Ollama Client - Multiplatform Flutter App
+description: LM Studio manager for iPhone
 publish_to: 'none'
 
 environment:
@@ -35,7 +35,6 @@ workspace:
   - features/servers/servers_presentation
   - shared/hugging_face_client
   - shared/lm_studio_client
-  - shared/ollama_client
   - shared/ui_kit
   - shared/utils
 
