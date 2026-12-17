@@ -27,7 +27,7 @@ Decided by the user on 2026-12-16 and 2026-12-17 (see the brainstorm):
 
 Proposed here; the user can veto any of these at plan review:
 
-- **P1: No seeded server.** Today the repository seeds a `localhost` profile when the list is empty, and re-seeds it after the last delete (`servers_data/lib/src/repositories/server_repository_impl.dart:262-298`). On an iPhone, `localhost` is the phone itself. This plan removes seeding, which means:
+- **P1: No seeded server.** Today the repository seeds a `localhost` profile when the list is empty, and re-seeds it after the last delete (`_seed` and `_reseedDefault` in `servers_data/lib/src/repositories/server_repository_impl.dart`). On an iPhone, `localhost` is the phone itself. This plan removes seeding, which means:
   - An empty server list is a valid state.
   - `getActiveServer()` returns `ServerProfile?`.
   - The Models screen shows an empty state that links to Servers.
@@ -163,7 +163,7 @@ Ollama:
   - `servers_domain/test/backend_type_test.dart`
   - `apps/alpaca_app/test/backend_selection_test.dart`
   - the backend cases in the other tests
-- Interim defaults until PR 4. Seeding (`server_repository_impl.dart:25`, used at 276 and 293-294) and the edit dialog's error text and hint (`server_edit_dialog.dart:90,198`, plus the `_backendType = .ollama` field at :65) read `BackendType.*.defaultUrl` today. Replace those reads with one constant, `lmStudioDefaultUrl = 'http://localhost:1234'`, in `server_url.dart`. PR 4 then removes the seeding and the hint's use of the constant.
+- Interim defaults until PR 4. Seeding (`defaultServerUrl` in `server_repository_impl.dart`, used by `_seed` and `_reseedDefault`) and the edit dialog's error text and hint (`server_edit_dialog.dart:90,198`, plus the `_backendType = .ollama` field at :65) read `BackendType.*.defaultUrl` today. Replace those reads with one constant, `lmStudioDefaultUrl = 'http://localhost:1234'`, in `server_url.dart`. PR 4 then removes the seeding and the hint's use of the constant.
 - **Stored Ollama profiles (D4).** `_load()` reads each raw JSON map *before* `ServerProfile.fromJson`, and skips an item only when `backendType` is explicitly `"ollama"`. An item with no `backendType` is kept: it was written by the new code, which no longer writes the key.
   - Do not skip on a missing key. After this PR, every `_persist` writes profiles without it, so skipping on a missing key would delete every saved server on the next launch.
   - Tests:
@@ -176,7 +176,7 @@ Ollama:
 - In `servers_data`:
   - The connection test uses only `LmStudioClient`. Delete its backend `switch` in `server_repository_impl.dart`. PR 2 already removed `listModelNames`.
   - Rename `serverListKey`, `activeServerIdKey` and the client factory away from "Ollama", keeping the stored strings (P3).
-- In `app_dependencies.dart`, delete the backend `switch` and `_ollamaBackend`.
+- In `app_dependencies.dart`, delete the backend `switch` and `_ollamaRepository`.
 
 Discovery (D6):
 - Delete, along with their exports and tests:
@@ -274,7 +274,7 @@ UI and wiring:
 - How the token travels:
   - The add and edit events (`ServerAddSubmitted` and the edit event) carry the typed token.
   - On add, the token is stored after `addServer` returns the new profile's ID.
-  - `testConnection` takes an optional `token`. Today it takes only `{url, backendType}` (`server_repository_impl.dart:197-200`). The add dialog's test passes the typed token, since no ID exists yet.
+  - `testConnection` takes an optional `token`. Today it takes only `{url, backendType}` (`ServerRepositoryImpl.testConnection`). The add dialog's test passes the typed token, since no ID exists yet.
   - The Servers screen's status checks (`_runTest`, `servers_bloc.dart:103-106`) look up the stored token by profile ID.
 - Never log the `Authorization` header or the token.
 

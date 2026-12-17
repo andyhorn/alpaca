@@ -6,8 +6,8 @@ import 'app_dependencies.dart';
 import 'router.dart';
 
 /// The app root. Holds the composition root's dependencies in a
-/// [ValueNotifier] so an active-server switch can rebuild them without recreating the [GoRouter] — the current route
-/// survives the reload (S10).
+/// [ValueNotifier] so an active-server switch can rebuild them without
+/// recreating the [GoRouter] — the current route survives the reload (S10).
 class AlpacaApp extends StatefulWidget {
   const AlpacaApp({super.key, required this.deps, this.depsFactory});
 

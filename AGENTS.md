@@ -140,7 +140,7 @@ The `shared/utils` package contains reusable utility functions and extensions:
   ```
 
 ### Shared Package Dependencies
-- The `shared/utils` package is imported by the feature data and presentation packages and by the shared HTTP clients
+- The `shared/utils` package is imported by `servers_data`, `servers_presentation`, `models_presentation` and the shared HTTP clients
 - When adding extensions, ensure the path is correct in pubspec.yaml (use `../../../shared/utils`)
 - Extensions should be in `shared/utils/lib/src/extensions.dart` and exported via `utils.dart`
 
