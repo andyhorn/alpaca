@@ -143,10 +143,6 @@ FakeServerRepository _serversRepo() {
 
 class _EmptyServerRepository extends FakeServerRepository {
   _EmptyServerRepository() : super(servers: []);
-
-  @override
-  Future<ServerProfile> getActiveServer() async =>
-      _server('none', 'None', lmStudioDefaultUrl);
 }
 
 class _ServersScene extends StatelessWidget {

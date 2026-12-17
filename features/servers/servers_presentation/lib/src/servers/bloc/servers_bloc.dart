@@ -48,7 +48,7 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
         state.copyWith(
           isLoading: false,
           servers: servers,
-          activeId: Value(active.id),
+          activeId: Value(active?.id),
           statuses: {
             for (final server in servers) server.id: ConnectionStatus.checking,
           },
@@ -70,27 +70,6 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
     await Future.wait([
       for (final server in state.servers) _runTest(server, emit),
     ]);
-  }
-
-  /// Tests the profiles in [servers] that have no recorded status yet.
-  Future<void> _testAllMissing(
-    List<ServerProfile> servers,
-    Emitter<ServersState> emit,
-  ) async {
-    final missing = [
-      for (final server in servers)
-        if (state.statuses[server.id] == null) server,
-    ];
-    if (missing.isEmpty) return;
-    emit(
-      state.copyWith(
-        statuses: {
-          ...state.statuses,
-          for (final server in missing) server.id: ConnectionStatus.checking,
-        },
-      ),
-    );
-    await Future.wait([for (final server in missing) _runTest(server, emit)]);
   }
 
   /// Pings [server] and records the outcome under its id.
@@ -151,9 +130,11 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
   ) {
     return _save(emit, () async {
       final created = await addServer(name: event.name, url: event.url);
+      final active = await getActiveServer();
       emit(
         state.copyWith(
           servers: [...state.servers, created],
+          activeId: Value(active?.id),
           statuses: _withStatus(created.id, .checking),
         ),
       );
@@ -218,8 +199,8 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
     try {
       await deleteServer(event.id);
       // Deleting the active profile may activate another one, and deleting
-      // the last re-seeds the default (S6): reload both from the
-      // repository so state agrees with what was persisted.
+      // the last leaves none (S6): reload both from the repository so state
+      // agrees with what was persisted.
       final servers = await listServers();
       final active = await getActiveServer();
       final statuses = {
@@ -230,14 +211,10 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
         state.copyWith(
           deletingId: const Value(null),
           servers: servers,
-          activeId: Value(active.id),
+          activeId: Value(active?.id),
           statuses: statuses,
         ),
       );
-      // A re-seeded (or otherwise fresh) profile has no status yet: test
-      // it the same way the load path does, so no row is left stuck on
-      // the checking fallback.
-      await _testAllMissing(servers, emit);
     } catch (error) {
       emit(
         state.copyWith(

@@ -38,7 +38,7 @@ void main() {
       final recorder = _Recorder();
 
       final deps = await AppDependencies.create(httpClient: recorder.client);
-      await deps.modelRepository.listModels();
+      await deps.modelRepository!.listModels();
 
       expect(deps.modelRepository, isA<LmStudioModelRepository>());
       expect(recorder.urls.map((url) => url.path), ['/api/v1/models']);
@@ -69,9 +69,30 @@ void main() {
       final recorder = _Recorder();
 
       final deps = await AppDependencies.create(httpClient: recorder.client);
-      await deps.modelRepository.listModels();
+      await deps.modelRepository!.listModels();
 
       expect(recorder.urls.map((url) => url.host), ['studio']);
+    });
+
+    test('an empty store builds no model repository and no client', () async {
+      SharedPreferences.setMockInitialValues({});
+      final recorder = _Recorder();
+
+      final deps = await AppDependencies.create(httpClient: recorder.client);
+
+      expect(deps.modelRepository, isNull);
+      expect(deps.catalogRepository, isNotNull);
+      expect(recorder.urls, isEmpty);
+    });
+
+    test('a store of only Ollama profiles builds no repository', () async {
+      _store([
+        {..._profile('old', 'http://old:11434'), 'backendType': 'ollama'},
+      ], 'old');
+
+      final deps = await AppDependencies.create(httpClient: _Recorder().client);
+
+      expect(deps.modelRepository, isNull);
     });
   });
 }

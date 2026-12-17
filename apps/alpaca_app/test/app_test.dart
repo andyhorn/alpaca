@@ -95,11 +95,59 @@ class _FakeServerRepository implements ServerRepository {
   Future<void> deleteServer(String id) async {}
 
   @override
-  Future<ServerProfile> getActiveServer() async {
+  Future<ServerProfile?> getActiveServer() async {
     for (final profile in profiles) {
       if (profile.id == activeId) return profile;
     }
     return profiles.first;
+  }
+
+  @override
+  Future<void> setActiveServer(String id) async {}
+
+  @override
+  Future<ConnectionTest> testConnection({required String url}) async {
+    return ConnectionTest.success(latency: const Duration(milliseconds: 9));
+  }
+}
+
+/// A server repository that starts with no profiles; an added server becomes
+/// the active one, as the real repository does.
+class _EmptyServerRepository implements ServerRepository {
+  final List<ServerProfile> _profiles = [];
+  String? _activeId;
+
+  @override
+  Future<List<ServerProfile>> listServers() async => List.of(_profiles);
+
+  @override
+  Future<ServerProfile> addServer({
+    required String name,
+    required String url,
+  }) async {
+    final profile = ServerProfile(
+      id: 'added',
+      name: name,
+      url: url,
+      addedAt: DateTime.utc(2026, 11, 5),
+    );
+    _profiles.add(profile);
+    _activeId ??= profile.id;
+    return profile;
+  }
+
+  @override
+  Future<void> updateServer(ServerProfile profile) async {}
+
+  @override
+  Future<void> deleteServer(String id) async {}
+
+  @override
+  Future<ServerProfile?> getActiveServer() async {
+    for (final profile in _profiles) {
+      if (profile.id == _activeId) return profile;
+    }
+    return null;
   }
 
   @override
@@ -119,6 +167,13 @@ AppDependencies _testDependencies({
     serverRepository:
         serverRepository ?? _FakeServerRepository(activeId: 'local'),
     modelRepository: modelRepository ?? _FakeModelRepository(),
+  );
+}
+
+AppDependencies _noServerDependencies([ServerRepository? serverRepository]) {
+  return AppDependencies(
+    serverRepository: serverRepository ?? _EmptyServerRepository(),
+    modelRepository: null,
   );
 }
 
@@ -162,6 +217,79 @@ void main() {
     // The model card shows the name as title and the model id as subtitle.
     expect(find.text('llama3'), findsNWidgets(2));
     expect(find.byKey(const Key('pull-name-field')), findsOneWidget);
+  });
+
+  testWidgets('with no servers, Models shows an empty state that leads to '
+      'Servers', (tester) async {
+    await tester.pumpWidget(AlpacaApp(deps: _noServerDependencies()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Models'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Add an LM Studio server to manage its models'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('pull-name-field')), findsNothing);
+    expect(_location(tester), '/models');
+
+    await tester.tap(find.text('Go to Servers'));
+    await tester.pumpAndSettle();
+
+    expect(_location(tester), '/servers');
+    expect(find.text('No servers yet'), findsOneWidget);
+  });
+
+  testWidgets('adding the first server reloads dependencies and lists its '
+      'models', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final serverRepository = _EmptyServerRepository();
+    await tester.pumpWidget(
+      AlpacaApp(
+        deps: _noServerDependencies(serverRepository),
+        depsFactory: () async => AppDependencies(
+          serverRepository: serverRepository,
+          modelRepository: _FakeModelRepository(models: [_testModel('qwen3')]),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Models'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Add an LM Studio server to manage its models'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Go to Servers'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add server'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('server-name-field')),
+      'Big Mac',
+    );
+    await tester.enterText(
+      find.byKey(const Key('server-url-field')),
+      'bigmac.local',
+    );
+    await tester.tap(find.byKey(const Key('server-save-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Big Mac'), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Models'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('qwen3'), findsNWidgets(2));
+    expect(
+      find.text('Add an LM Studio server to manage its models'),
+      findsNothing,
+    );
   });
 
   testWidgets('navigates to the servers screen', (tester) async {

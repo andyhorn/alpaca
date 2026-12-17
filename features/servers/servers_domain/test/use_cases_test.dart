@@ -19,7 +19,6 @@ class _FakeServerRepository implements ServerRepository {
   String? activatedId;
   String? testedUrl;
   ConnectionTest nextTestResult = ConnectionTest.success(
-    version: '0.40.11',
     latency: const Duration(milliseconds: 5),
   );
 
@@ -55,11 +54,9 @@ class _FakeServerRepository implements ServerRepository {
   }
 
   @override
-  Future<ServerProfile> getActiveServer() async {
-    return profiles.firstWhere(
-      (profile) => profile.id == activeId,
-      orElse: () => profiles.first,
-    );
+  Future<ServerProfile?> getActiveServer() async {
+    return profiles.where((profile) => profile.id == activeId).firstOrNull ??
+        profiles.firstOrNull;
   }
 
   @override
@@ -135,7 +132,16 @@ void main() {
 
       final result = await useCase();
 
-      expect(result.id, equals('seed'));
+      expect(result?.id, equals('seed'));
+    });
+
+    test('returns null when no profile is saved', () async {
+      repository.profiles.clear();
+      final useCase = GetActiveServer(repository);
+
+      final result = await useCase();
+
+      expect(result, isNull);
     });
   });
 
@@ -157,7 +163,7 @@ void main() {
 
       expect(repository.testedUrl, equals('http://localhost:1234'));
       expect(result.reachable, isTrue);
-      expect(result.version, equals('0.40.11'));
+      expect(result.latency, equals(const Duration(milliseconds: 5)));
     });
 
     test('returns failure results unchanged', () async {

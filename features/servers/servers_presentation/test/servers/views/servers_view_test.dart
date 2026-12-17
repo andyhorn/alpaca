@@ -136,9 +136,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text(
-        'Enter an absolute http(s) address, e.g. http://localhost:1234',
-      ),
+      find.text('Enter a host name or address, e.g. bigmac.local'),
       findsOneWidget,
     );
     // The dialog is still open and nothing was saved.
@@ -252,6 +250,121 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(fake.servers.last.url, 'http://host:1234');
+  });
+
+  testWidgets('saves a bare host as an http URL with the default port', (
+    tester,
+  ) async {
+    final fake = await pumpServers(tester);
+    await tester.tap(find.text('Add server'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('server-name-field')),
+      'Studio',
+    );
+    await tester.enterText(
+      find.byKey(const Key('server-url-field')),
+      'bigmac.local',
+    );
+
+    await tester.tap(find.byKey(const Key('server-save-button')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(fake.servers.last.url, 'http://bigmac.local:1234');
+  });
+
+  testWidgets('the Test button uses the normalized URL', (tester) async {
+    final fake = await pumpServers(tester);
+    await tester.tap(find.text('Add server'));
+    await tester.pumpAndSettle();
+    final urlField = find.byKey(const Key('server-url-field'));
+    await tester.enterText(urlField, '  192.168.1.20  ');
+
+    await tester.tap(find.byKey(const Key('server-test-button')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(fake.testedUrls.last, 'http://192.168.1.20:1234');
+    expect(
+      tester.widget<TextField>(urlField).controller!.text,
+      'http://192.168.1.20:1234',
+    );
+  });
+
+  testWidgets('shows the bare-host hint in the URL field', (tester) async {
+    await pumpServers(tester);
+    await tester.tap(find.text('Add server'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('bigmac.local or 192.168.1.20'), findsOneWidget);
+  });
+
+  testWidgets('the first added server is active and fires one change', (
+    tester,
+  ) async {
+    var changed = 0;
+    final fake = FakeServerRepository(servers: [])..activeId = null;
+    await pumpServers(
+      tester,
+      repository: fake,
+      onActiveChanged: () => changed++,
+    );
+    expect(changed, 0);
+    expect(find.text('Active'), findsNothing);
+
+    await tester.tap(find.text('Add server'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('server-name-field')),
+      'Studio',
+    );
+    await tester.enterText(
+      find.byKey(const Key('server-url-field')),
+      'bigmac.local',
+    );
+    await tester.tap(find.byKey(const Key('server-save-button')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(changed, 1);
+    expect(find.text('Active'), findsOneWidget);
+    expect(find.text('Studio'), findsOneWidget);
+  });
+
+  testWidgets('deleting the last server fires onActiveChanged', (tester) async {
+    var changed = 0;
+    final fake = FakeServerRepository(
+      servers: [
+        ServerProfile(
+          id: 'only',
+          name: 'Only',
+          url: 'http://only:1234',
+          addedAt: DateTime.utc(2026, 11, 5),
+        ),
+      ],
+    )..activeId = 'only';
+    await pumpServers(
+      tester,
+      repository: fake,
+      onActiveChanged: () => changed++,
+    );
+    expect(changed, 0);
+
+    await tester.tap(find.byTooltip('More actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete server'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(changed, 1);
+    expect(find.text('No servers yet'), findsOneWidget);
   });
 
   testWidgets('edits a server in place through the dialog', (tester) async {
@@ -457,10 +570,7 @@ void main() {
 
     testWidgets('colours the status line per the design', (tester) async {
       final reachable = ConnectionStatus.of(
-        ConnectionTest.success(
-          version: '0.5.1',
-          latency: const Duration(milliseconds: 42),
-        ),
+        ConnectionTest.success(latency: const Duration(milliseconds: 42)),
       );
       final failed = ConnectionStatus.of(ConnectionTest.failure('Boom'));
       for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {

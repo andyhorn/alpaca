@@ -15,12 +15,6 @@ const String serverListKey = 'ollama_servers';
 /// The [SharedPreferences] key for the active profile's id.
 const String activeServerIdKey = 'ollama_active_server_id';
 
-/// The [SharedPreferences] key holding the pre-profiles server URL.
-///
-/// Read-only after the profiles migration: seeding copies it once and never
-/// writes it back, so it stays as evidence of the legacy value.
-const String legacyServerUrlKey = 'ollama_server_url';
-
 /// A factory for the transient [LmStudioClient] used by
 /// [ServerRepositoryImpl.testConnection].
 typedef LmStudioClientFactory = LmStudioClient Function(Uri baseUrl);
@@ -28,10 +22,8 @@ typedef LmStudioClientFactory = LmStudioClient Function(Uri baseUrl);
 /// A [ServerRepository] persisted in [SharedPreferences].
 ///
 /// Profiles live under [serverListKey] as a JSON array and the active
-/// profile's id under [activeServerIdKey]. At least one profile always
-/// exists: an empty store is seeded once from the legacy
-/// [legacyServerUrlKey] (falling back to [lmStudioDefaultUrl]), and deleting
-/// the last profile re-seeds the default (S2, S6).
+/// profile's id under [activeServerIdKey]. The list may be empty: nothing is
+/// seeded, and deleting the last profile leaves no active id (S6).
 class ServerRepositoryImpl implements ServerRepository {
   ServerRepositoryImpl(
     this._prefs, {
@@ -56,7 +48,7 @@ class ServerRepositoryImpl implements ServerRepository {
 
   @override
   Future<List<ServerProfile>> listServers() async {
-    return _profiles();
+    return _load();
   }
 
   @override
@@ -64,7 +56,7 @@ class ServerRepositoryImpl implements ServerRepository {
     required String name,
     required String url,
   }) async {
-    final profiles = await _profiles();
+    final profiles = _load();
     final profile = ServerProfile(
       id: _idGenerator(),
       name: name,
@@ -72,12 +64,16 @@ class ServerRepositoryImpl implements ServerRepository {
       addedAt: DateTime.now(),
     );
     _persist([...profiles, profile]);
+    final activeId = _prefs.getString(activeServerIdKey);
+    if (!profiles.any((existing) => existing.id == activeId)) {
+      _prefs.setString(activeServerIdKey, profile.id);
+    }
     return profile;
   }
 
   @override
   Future<void> updateServer(ServerProfile profile) async {
-    final profiles = await _profiles();
+    final profiles = _load();
     final updated = [
       for (final existing in profiles)
         if (existing.id == profile.id) profile else existing,
@@ -87,21 +83,18 @@ class ServerRepositoryImpl implements ServerRepository {
 
   @override
   Future<void> deleteServer(String id) async {
-    final profiles = await _profiles();
+    final profiles = _load();
     final remaining = [
       for (final profile in profiles)
         if (profile.id != id) profile,
     ];
 
-    if (remaining.isEmpty) {
-      // Deleting the last profile re-seeds the localhost default only —
-      // never the legacy key, which belongs to first-run migration (S6).
-      _reseedDefault();
-      return;
-    }
-
     final wasActive = _prefs.getString(activeServerIdKey) == id;
     _persist(remaining);
+    if (remaining.isEmpty) {
+      _prefs.remove(activeServerIdKey);
+      return;
+    }
     if (wasActive) {
       // Deleting the active profile activates the first remaining one (S6).
       _prefs.setString(activeServerIdKey, remaining.first.id);
@@ -109,8 +102,12 @@ class ServerRepositoryImpl implements ServerRepository {
   }
 
   @override
-  Future<ServerProfile> getActiveServer() async {
-    final profiles = await _profiles();
+  Future<ServerProfile?> getActiveServer() async {
+    final profiles = _load();
+    if (profiles.isEmpty) {
+      _prefs.remove(activeServerIdKey);
+      return null;
+    }
     final activeId = _prefs.getString(activeServerIdKey);
     for (final profile in profiles) {
       if (profile.id == activeId) return profile;
@@ -124,7 +121,7 @@ class ServerRepositoryImpl implements ServerRepository {
 
   @override
   Future<void> setActiveServer(String id) async {
-    final profiles = await _profiles();
+    final profiles = _load();
     if (profiles.any((profile) => profile.id == id)) {
       _prefs.setString(activeServerIdKey, id);
     }
@@ -148,51 +145,6 @@ class ServerRepositoryImpl implements ServerRepository {
     }
   }
 
-  /// Returns the stored profiles, seeding the store when it is empty.
-  Future<List<ServerProfile>> _profiles() async {
-    final profiles = _load();
-    if (profiles.isEmpty) {
-      return [_seed()];
-    }
-    return profiles;
-  }
-
-  /// Seeds a single profile from the legacy URL pref (S2) and persists it
-  /// as the active one.
-  ServerProfile _seed() {
-    final url =
-        isValidServerUrl(_prefs.getString(legacyServerUrlKey)?.trim() ?? '')
-        ? _prefs.getString(legacyServerUrlKey)!.trim()
-        : lmStudioDefaultUrl;
-    return _persistAsActive(
-      ServerProfile(
-        id: _idGenerator(),
-        name: Uri.parse(url).host,
-        url: url,
-        addedAt: DateTime.now(),
-      ),
-    );
-  }
-
-  /// Re-seeds the store with the localhost default after the last profile
-  /// was deleted (S6).
-  void _reseedDefault() {
-    _persistAsActive(
-      ServerProfile(
-        id: _idGenerator(),
-        name: Uri.parse(lmStudioDefaultUrl).host,
-        url: lmStudioDefaultUrl,
-        addedAt: DateTime.now(),
-      ),
-    );
-  }
-
-  ServerProfile _persistAsActive(ServerProfile profile) {
-    _persist([profile]);
-    _prefs.setString(activeServerIdKey, profile.id);
-    return profile;
-  }
-
   List<ServerProfile> _load() {
     final raw = _prefs.getString(serverListKey);
     if (raw == null) return const [];
@@ -204,8 +156,8 @@ class ServerRepositoryImpl implements ServerRepository {
       ];
     } catch (_) {
       // Corrupt or wrong-shaped store (not JSON, not a list, malformed
-      // elements): treat it as empty so the seed path heals it instead of
-      // letting a cast/parse error escape to the app's startup.
+      // elements): treat it as empty, so the next write replaces it instead
+      // of a cast/parse error escaping to the app's startup.
       return const [];
     }
   }

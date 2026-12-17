@@ -8,6 +8,7 @@ import 'package:servers_presentation/servers_presentation.dart';
 import '../routes/route_names.dart';
 import 'app_dependencies.dart';
 import 'views/home_view.dart';
+import 'views/no_server_view.dart';
 
 /// Builds the app's [GoRouter] once, from [deps].
 ///
@@ -53,11 +54,19 @@ class _ModelsRoute extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<AppDependencies>(
       valueListenable: deps,
-      builder: (context, value, _) => ModelsScreen(
-        key: ValueKey(value),
-        repository: value.modelRepository,
-        catalogRepository: value.catalogRepository,
-      ),
+      builder: (context, value, _) {
+        final repository = value.modelRepository;
+        if (repository == null) {
+          return NoServerView(
+            onGoToServers: () => go(context, const ServersRoute()),
+          );
+        }
+        return ModelsScreen(
+          key: ValueKey(value),
+          repository: repository,
+          catalogRepository: value.catalogRepository,
+        );
+      },
     );
   }
 }

@@ -113,6 +113,42 @@ void main() {
   });
 
   group('ServerAddSubmitted and ServerEditSubmitted', () {
+    test('the first server added to an empty list becomes active', () async {
+      repository.servers.clear();
+      repository.activeId = null;
+      bloc.add(const ServersLoadRequested());
+      await bloc.stream.firstWhere((state) => !state.isLoading);
+      expect(bloc.state.activeId, isNull);
+
+      bloc.add(
+        const ServerAddSubmitted(name: 'First', url: 'http://first:1234'),
+      );
+      final firstWithServer = await bloc.stream.firstWhere(
+        (state) => state.servers.isNotEmpty,
+      );
+
+      expect(firstWithServer.activeId, 'new-1');
+      await bloc.stream.firstWhere(
+        (state) => !state.isSaving && state.statuses['new-1'] != null,
+      );
+      expect(bloc.state.activeId, 'new-1');
+    });
+
+    test('adding to a non-empty list keeps the active profile', () async {
+      await load();
+
+      bloc.add(
+        const ServerAddSubmitted(name: 'Extra', url: 'http://extra:1234'),
+      );
+      await bloc.stream.firstWhere(
+        (state) =>
+            !state.isSaving &&
+            state.servers.any((server) => server.id == 'new-3'),
+      );
+
+      expect(bloc.state.activeId, 'local');
+    });
+
     test('adds a new profile and tests its connection', () async {
       await load();
       repository.testedUrls.clear();
@@ -231,24 +267,19 @@ void main() {
       expect(bloc.state.servers, hasLength(2));
     });
 
-    test('deleting the last profile tests the re-seeded default', () async {
+    test('deleting the last profile leaves an empty list', () async {
       // Start from a single-profile store so the delete hits the last.
       repository.servers.removeWhere((server) => server.id == 'lan');
       await load();
 
       bloc.add(const ServerDeleteConfirmed('local'));
       await bloc.stream.firstWhere(
-        (state) =>
-            state.servers.length == 1 &&
-            state.servers.first.id == 'reseeded' &&
-            state.statuses['reseeded'] != null &&
-            !state.statuses['reseeded']!.isChecking,
+        (state) => state.deletingId == null && state.servers.isEmpty,
       );
 
-      // The fake re-seeds 'reseeded' (S6); it got a finished status.
-      expect(bloc.state.servers.single.id, 'reseeded');
-      expect(bloc.state.statuses['reseeded']?.test?.reachable, isTrue);
-      expect(bloc.state.activeId, 'reseeded');
+      expect(bloc.state.servers, isEmpty);
+      expect(bloc.state.statuses, isEmpty);
+      expect(bloc.state.activeId, isNull);
     });
   });
 

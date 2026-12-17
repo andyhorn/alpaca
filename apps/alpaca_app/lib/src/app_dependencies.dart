@@ -19,8 +19,9 @@ class AppDependencies {
   /// The servers feature's repository (profiles + active server).
   final ServerRepository serverRepository;
 
-  /// The models feature's repository, backed by the active profile.
-  final ModelRepository modelRepository;
+  /// The models feature's repository, backed by the active profile; null
+  /// when no server is saved.
+  final ModelRepository? modelRepository;
 
   /// Where the models screen searches for models to pull. It does not
   /// depend on the active server.
@@ -34,8 +35,9 @@ class AppDependencies {
     final prefs = await SharedPreferences.getInstance();
     final serverRepository = ServerRepositoryImpl(prefs);
     final active = await serverRepository.getActiveServer();
-    final baseUrl = Uri.parse(active.url);
-    final modelRepository = _lmStudioRepository(baseUrl, httpClient);
+    final modelRepository = active == null
+        ? null
+        : _lmStudioRepository(Uri.parse(active.url), httpClient);
     return AppDependencies(
       serverRepository: serverRepository,
       modelRepository: modelRepository,

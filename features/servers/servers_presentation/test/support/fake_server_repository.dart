@@ -14,8 +14,8 @@ ServerProfile _testServer(String id, {String? name, String? url}) {
 
 /// A configurable in-memory [ServerRepository] for bloc and widget tests.
 ///
-/// Mirrors the S6 invariant: when the last profile is deleted, a fresh
-/// localhost profile is re-seeded and becomes active.
+/// Mirrors the repository: the list may be empty, the first added profile
+/// becomes active, and deleting the last one leaves no active profile.
 class FakeServerRepository implements ServerRepository {
   FakeServerRepository({
     List<ServerProfile>? servers,
@@ -30,13 +30,14 @@ class FakeServerRepository implements ServerRepository {
                url: 'http://192.168.1.10:11434',
              ),
            ],
+       activeId = servers != null && servers.isEmpty ? null : 'local',
        defaultTestResult =
            fallbackResult ??
            ConnectionTest.success(latency: const Duration(milliseconds: 12));
 
   List<ServerProfile> servers;
 
-  String activeId = 'local';
+  String? activeId;
 
   /// The result [testConnection] returns for URLs absent from
   /// [testResultsByURL].
@@ -80,6 +81,9 @@ class FakeServerRepository implements ServerRepository {
       url: url,
       addedAt: DateTime.utc(2026, 11, 6),
     );
+    if (!servers.any((server) => server.id == activeId)) {
+      activeId = profile.id;
+    }
     servers.add(profile);
     return profile;
   }
@@ -96,15 +100,7 @@ class FakeServerRepository implements ServerRepository {
     deletedIds.add(id);
     servers.removeWhere((server) => server.id == id);
     if (servers.isEmpty) {
-      // S6: deleting the last profile re-seeds the localhost default.
-      servers.add(
-        _testServer(
-          'reseeded',
-          name: 'localhost',
-          url: 'http://localhost:11434',
-        ),
-      );
-      activeId = 'reseeded';
+      activeId = null;
       return;
     }
     if (activeId == id) {
@@ -113,11 +109,12 @@ class FakeServerRepository implements ServerRepository {
   }
 
   @override
-  Future<ServerProfile> getActiveServer() async {
+  Future<ServerProfile?> getActiveServer() async {
     for (final server in servers) {
       if (server.id == activeId) return server;
     }
-    return servers.first;
+    activeId = servers.firstOrNull?.id;
+    return servers.firstOrNull;
   }
 
   @override

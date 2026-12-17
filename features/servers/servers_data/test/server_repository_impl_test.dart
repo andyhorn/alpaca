@@ -49,87 +49,61 @@ ServerProfile _profile({
 }
 
 void main() {
-  group('seeding (legacy migration)', () {
-    test('seeds one profile from a valid legacy URL', () async {
-      const legacy = 'http://192.168.1.10:11434';
-      final repository = await _createRepository(
-        values: {legacyServerUrlKey: legacy},
-      );
-
-      final profiles = await repository.listServers();
-
-      expect(profiles, hasLength(1));
-      expect(profiles.single.name, '192.168.1.10');
-      expect(profiles.single.url, legacy);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString(activeServerIdKey), profiles.single.id);
-    });
-
-    test('seeds the default when the legacy pref is absent', () async {
+  group('empty store', () {
+    test('lists no servers and has no active server', () async {
       final repository = await _createRepository();
 
-      final profiles = await repository.listServers();
-
-      expect(profiles, hasLength(1));
-      expect(profiles.single.url, lmStudioDefaultUrl);
-      expect(profiles.single.name, 'localhost');
+      expect(await repository.listServers(), isEmpty);
+      expect(await repository.getActiveServer(), isNull);
     });
 
-    test('seeds the default when the legacy URL is invalid', () async {
-      for (final invalid in const ['not a url', 'ftp://example.com', '']) {
-        final repository = await _createRepository(
-          values: {legacyServerUrlKey: invalid},
-        );
+    test('reading an empty store creates no keys', () async {
+      final repository = await _createRepository();
+      await repository.listServers();
+      await repository.getActiveServer();
 
-        final profiles = await repository.listServers();
-
-        expect(
-          profiles.single.url,
-          lmStudioDefaultUrl,
-          reason: 'legacy value "$invalid"',
-        );
-      }
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.containsKey(serverListKey), isFalse);
+      expect(prefs.containsKey(activeServerIdKey), isFalse);
     });
 
-    test('treats a corrupt stored list as empty and re-seeds', () async {
+    test('a corrupt stored list reads as empty', () async {
       final repository = await _createRepository(
         values: {serverListKey: 'garbage'},
       );
 
-      final profiles = await repository.listServers();
-
-      expect(profiles, hasLength(1));
-      expect(profiles.single.url, lmStudioDefaultUrl);
+      expect(await repository.listServers(), isEmpty);
+      expect(await repository.getActiveServer(), isNull);
     });
 
-    test(
-      'treats well-formed wrong-shape values as empty and re-seeds',
-      () async {
-        // JSON that parses but is not a list of profiles must heal, not
-        // crash the app's startup path (getActiveServer → create).
-        for (final bad in const ['null', '{}', '[1, "x"]', '{"id": 1}']) {
-          final repository = await _createRepository(
-            values: {serverListKey: bad},
-          );
+    test('well-formed wrong-shape values read as empty', () async {
+      for (final bad in const ['null', '{}', '[1, "x"]', '{"id": 1}']) {
+        final repository = await _createRepository(
+          values: {serverListKey: bad},
+        );
 
-          final active = await repository.getActiveServer();
+        expect(
+          await repository.getActiveServer(),
+          isNull,
+          reason: 'stored value "$bad"',
+        );
+        expect(await repository.listServers(), isEmpty);
+      }
+    });
 
-          expect(active.url, lmStudioDefaultUrl, reason: 'stored value "$bad"');
-        }
-      },
-    );
-
-    test('never writes the legacy pref', () async {
-      const legacy = 'http://10.0.0.9:11434';
+    test('the next write replaces a corrupt stored list', () async {
       final repository = await _createRepository(
-        values: {legacyServerUrlKey: legacy},
-        httpClient: _modelsClient(),
+        values: {serverListKey: 'garbage'},
       );
-      await repository.getActiveServer();
-      await repository.addServer(name: 'Other', url: 'http://other:11434');
 
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString(legacyServerUrlKey), legacy);
+      final added = await repository.addServer(
+        name: 'Fresh',
+        url: 'http://fresh:1234',
+      );
+
+      final profiles = await repository.listServers();
+      expect(profiles.map((profile) => profile.id), [added.id]);
+      expect((await repository.getActiveServer())?.id, added.id);
     });
   });
 
@@ -210,14 +184,32 @@ void main() {
       );
     });
 
-    test('a store of only ollama profiles re-seeds the default', () async {
+    test('a store of only ollama profiles reads as empty', () async {
       final repository = await repositoryWith([
         stored('ollama-box', backendType: 'ollama'),
       ]);
 
-      final profiles = await repository.listServers();
+      expect(await repository.listServers(), isEmpty);
+      expect(await repository.getActiveServer(), isNull);
+    });
 
-      expect(profiles.single.url, lmStudioDefaultUrl);
+    test('a stale active id is cleared when the list reads as empty', () async {
+      SharedPreferences.setMockInitialValues({
+        serverListKey: jsonEncode([stored('old', backendType: 'ollama')]),
+        activeServerIdKey: 'old',
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final repository = ServerRepositoryImpl(
+        prefs,
+        idGenerator: () => 'fresh',
+      );
+
+      expect(await repository.getActiveServer(), isNull);
+      expect(prefs.containsKey(activeServerIdKey), isFalse);
+
+      await repository.addServer(name: 'New', url: 'http://new:1234');
+
+      expect((await repository.getActiveServer())?.id, 'fresh');
     });
   });
 
@@ -249,40 +241,47 @@ void main() {
   group('CRUD', () {
     test('addServer persists the profile and keeps ordering', () async {
       final repository = await _createRepository();
-      final seed = (await repository.listServers()).single;
+      final first = await repository.addServer(
+        name: 'First',
+        url: 'http://first:1234',
+      );
 
       final added = await repository.addServer(
         name: 'LAN box',
-        url: 'http://10.0.0.5:11434',
+        url: 'http://10.0.0.5:1234',
       );
 
       final profiles = await repository.listServers();
-      expect(profiles.map((profile) => profile.id), [seed.id, added.id]);
-      expect(added.id, isNot(seed.id));
+      expect(profiles.map((profile) => profile.id), [first.id, added.id]);
+      expect(added.id, isNot(first.id));
       expect(added.name, 'LAN box');
-      expect(added.url, 'http://10.0.0.5:11434');
+      expect(added.url, 'http://10.0.0.5:1234');
     });
 
     test(
       'updateServer replaces name and url, preserving id and addedAt',
       () async {
         final repository = await _createRepository();
-        final seed = (await repository.listServers()).single;
+        final first = await repository.addServer(
+          name: 'First',
+          url: 'http://first:1234',
+        );
 
         await repository.updateServer(
-          seed.copyWith(name: 'Renamed', url: 'http://192.168.0.2:11434'),
+          first.copyWith(name: 'Renamed', url: 'http://192.168.0.2:1234'),
         );
 
         final profiles = await repository.listServers();
         expect(profiles.single.name, 'Renamed');
-        expect(profiles.single.url, 'http://192.168.0.2:11434');
-        expect(profiles.single.id, seed.id);
-        expect(profiles.single.addedAt, seed.addedAt);
+        expect(profiles.single.url, 'http://192.168.0.2:1234');
+        expect(profiles.single.id, first.id);
+        expect(profiles.single.addedAt, first.addedAt);
       },
     );
 
     test('updateServer with an unknown id leaves the list unchanged', () async {
       final repository = await _createRepository();
+      await repository.addServer(name: 'First', url: 'http://first:1234');
       final before = await repository.listServers();
 
       await repository.updateServer(_profile(id: 'nope'));
@@ -300,120 +299,171 @@ void main() {
 
     test('deleteServer removes the profile', () async {
       final repository = await _createRepository();
-      final seed = (await repository.listServers()).single;
+      final first = await repository.addServer(
+        name: 'First',
+        url: 'http://first:1234',
+      );
       final other = await repository.addServer(
         name: 'Other',
-        url: 'http://other:11434',
+        url: 'http://other:1234',
       );
 
       await repository.deleteServer(other.id);
 
       final profiles = await repository.listServers();
-      expect(profiles.map((profile) => profile.id), [seed.id]);
+      expect(profiles.map((profile) => profile.id), [first.id]);
     });
 
     test('deleting a non-active profile keeps the active one', () async {
       final repository = await _createRepository();
-      final seed = (await repository.listServers()).single;
+      final first = await repository.addServer(
+        name: 'First',
+        url: 'http://first:1234',
+      );
       final other = await repository.addServer(
         name: 'Other',
-        url: 'http://other:11434',
+        url: 'http://other:1234',
       );
 
       await repository.deleteServer(other.id);
 
-      expect((await repository.getActiveServer()).id, seed.id);
+      expect((await repository.getActiveServer())?.id, first.id);
     });
   });
 
   group('active server', () {
-    test('getActiveServer returns the seeded profile', () async {
+    test('addServer activates the first profile', () async {
       final repository = await _createRepository();
-      final seed = (await repository.listServers()).single;
 
-      expect((await repository.getActiveServer()).id, seed.id);
+      final first = await repository.addServer(
+        name: 'First',
+        url: 'http://first:1234',
+      );
+
+      expect((await repository.getActiveServer())?.id, first.id);
+    });
+
+    test('addServer keeps the active profile when one exists', () async {
+      final repository = await _createRepository();
+      final first = await repository.addServer(
+        name: 'First',
+        url: 'http://first:1234',
+      );
+
+      await repository.addServer(name: 'Second', url: 'http://second:1234');
+
+      expect((await repository.getActiveServer())?.id, first.id);
+    });
+
+    test('addServer activates the new profile when the stored active id '
+        'points nowhere', () async {
+      final repository = await _createRepository();
+      await repository.addServer(name: 'First', url: 'http://first:1234');
+      final prefs = await SharedPreferences.getInstance();
+      prefs.setString(activeServerIdKey, 'vanished');
+
+      final added = await repository.addServer(
+        name: 'Second',
+        url: 'http://second:1234',
+      );
+
+      expect(prefs.getString(activeServerIdKey), added.id);
     });
 
     test('setActiveServer switches the active profile', () async {
       final repository = await _createRepository();
+      await repository.addServer(name: 'First', url: 'http://first:1234');
       final other = await repository.addServer(
         name: 'Other',
-        url: 'http://other:11434',
+        url: 'http://other:1234',
       );
 
       await repository.setActiveServer(other.id);
 
-      expect((await repository.getActiveServer()).id, other.id);
+      expect((await repository.getActiveServer())?.id, other.id);
     });
 
     test('setActiveServer ignores ids that do not exist', () async {
       final repository = await _createRepository();
-      final seed = (await repository.listServers()).single;
+      final first = await repository.addServer(
+        name: 'First',
+        url: 'http://first:1234',
+      );
 
       await repository.setActiveServer('nope');
 
-      expect((await repository.getActiveServer()).id, seed.id);
+      expect((await repository.getActiveServer())?.id, first.id);
     });
 
     test('getActiveServer falls back to the first profile when the active '
         'id points nowhere, and repairs the stored id', () async {
       final repository = await _createRepository();
-      await repository.addServer(name: 'Other', url: 'http://other:11434');
+      await repository.addServer(name: 'First', url: 'http://first:1234');
+      await repository.addServer(name: 'Other', url: 'http://other:1234');
       final prefs = await SharedPreferences.getInstance();
       prefs.setString(activeServerIdKey, 'vanished');
 
       final active = await repository.getActiveServer();
 
-      expect(active.id, (await repository.listServers()).first.id);
+      expect(active?.id, (await repository.listServers()).first.id);
       // Second read: the stored id now matches, so the fallback path is not
       // taken again.
-      expect((await repository.getActiveServer()).id, active.id);
-      expect(prefs.getString(activeServerIdKey), active.id);
+      expect((await repository.getActiveServer())?.id, active?.id);
+      expect(prefs.getString(activeServerIdKey), active?.id);
     });
 
     test(
       'deleting the active profile activates the first remaining one',
       () async {
         final repository = await _createRepository();
-        final seed = (await repository.listServers()).single;
-        await repository.addServer(name: 'Second', url: 'http://second:11434');
-        await repository.addServer(name: 'Third', url: 'http://third:11434');
+        final first = await repository.addServer(
+          name: 'First',
+          url: 'http://first:1234',
+        );
+        await repository.addServer(name: 'Second', url: 'http://second:1234');
+        await repository.addServer(name: 'Third', url: 'http://third:1234');
 
-        await repository.deleteServer(seed.id);
+        await repository.deleteServer(first.id);
 
-        expect((await repository.getActiveServer()).name, 'Second');
+        expect((await repository.getActiveServer())?.name, 'Second');
       },
     );
 
-    test('deleting the last profile re-seeds the localhost default', () async {
+    test('deleting the last profile leaves an empty list and no active '
+        'id', () async {
       final repository = await _createRepository();
-      final seed = (await repository.listServers()).single;
-      await repository.deleteServer(seed.id);
+      final first = await repository.addServer(
+        name: 'First',
+        url: 'http://first:1234',
+      );
 
-      final profiles = await repository.listServers();
-      expect(profiles, hasLength(1));
-      expect(profiles.single.url, lmStudioDefaultUrl);
-      expect(profiles.single.name, 'localhost');
-      expect((await repository.getActiveServer()).id, profiles.single.id);
+      await repository.deleteServer(first.id);
+
+      expect(await repository.listServers(), isEmpty);
+      expect(await repository.getActiveServer(), isNull);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.containsKey(activeServerIdKey), isFalse);
     });
 
-    test('delete-last re-seeds the default, not the legacy URL', () async {
-      final repository = await _createRepository(
-        values: {legacyServerUrlKey: 'http://192.168.1.10:11434'},
+    test('adding after deleting the last one activates the new one', () async {
+      final repository = await _createRepository();
+      final first = await repository.addServer(
+        name: 'First',
+        url: 'http://first:1234',
       );
-      final seed = (await repository.listServers()).single;
-      expect(seed.url, 'http://192.168.1.10:11434'); // first-run migration
+      await repository.deleteServer(first.id);
 
-      await repository.deleteServer(seed.id);
+      final added = await repository.addServer(
+        name: 'Again',
+        url: 'http://again:1234',
+      );
 
-      final profiles = await repository.listServers();
-      expect(profiles.single.url, lmStudioDefaultUrl);
-      expect(profiles.single.name, 'localhost');
+      expect((await repository.getActiveServer())?.id, added.id);
     });
   });
 
   group('testConnection', () {
-    test('reports latency and no version on success', () async {
+    test('reports latency on success', () async {
       final repository = await _createRepository(httpClient: _modelsClient());
 
       final result = await repository.testConnection(
@@ -421,7 +471,6 @@ void main() {
       );
 
       expect(result.reachable, isTrue);
-      expect(result.version, isNull);
       expect(result.latency, isNotNull);
       expect(result.latency!.isNegative, isFalse);
       expect(result.error, isNull);
@@ -440,7 +489,6 @@ void main() {
 
       expect(result.reachable, isFalse);
       expect(result.error, contains('Failed to reach LM Studio server'));
-      expect(result.version, isNull);
       expect(result.latency, isNull);
     });
 

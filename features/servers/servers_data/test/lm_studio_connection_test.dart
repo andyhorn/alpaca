@@ -66,25 +66,19 @@ MockClient _ok(_Calls calls) => MockClient((request) async {
 
 void main() {
   group('testConnection', () {
-    test(
-      'calls GET /api/v1/models and reports latency without a version',
-      () async {
-        final calls = _Calls();
-        final repository = await _create(lmStudioHttp: _ok(calls));
+    test('calls GET /api/v1/models and reports latency', () async {
+      final calls = _Calls();
+      final repository = await _create(lmStudioHttp: _ok(calls));
 
-        final result = await repository.testConnection(
-          url: 'http://studio:1234',
-        );
+      final result = await repository.testConnection(url: 'http://studio:1234');
 
-        expect(result.reachable, isTrue);
-        expect(result.version, isNull);
-        expect(result.latency, isNotNull);
-        expect(result.error, isNull);
-        expect(calls.requests, hasLength(1));
-        expect(calls.requests.single.method, 'GET');
-        expect(calls.requests.single.url.path, '/api/v1/models');
-      },
-    );
+      expect(result.reachable, isTrue);
+      expect(result.latency, isNotNull);
+      expect(result.error, isNull);
+      expect(calls.requests, hasLength(1));
+      expect(calls.requests.single.method, 'GET');
+      expect(calls.requests.single.url.path, '/api/v1/models');
+    });
 
     test(
       'sends no credentials, so a pass proves nothing about a token',

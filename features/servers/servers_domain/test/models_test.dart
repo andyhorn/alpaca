@@ -68,26 +68,14 @@ void main() {
   });
 
   group('ConnectionTest', () {
-    test('success factory sets version and latency', () {
+    test('success factory sets latency', () {
       final test = ConnectionTest.success(
-        version: '0.40.11',
         latency: const Duration(milliseconds: 12),
       );
 
       expect(test.reachable, isTrue);
-      expect(test.version, equals('0.40.11'));
       expect(test.latency, equals(const Duration(milliseconds: 12)));
       expect(test.error, isNull);
-    });
-
-    test('success factory allows no version', () {
-      final test = ConnectionTest.success(
-        latency: const Duration(milliseconds: 12),
-      );
-
-      expect(test.reachable, isTrue);
-      expect(test.version, isNull);
-      expect(test.latency, equals(const Duration(milliseconds: 12)));
     });
 
     test('failure factory sets a readable error', () {
@@ -97,7 +85,6 @@ void main() {
 
       expect(test.reachable, isFalse);
       expect(test.error, contains('Failed to reach'));
-      expect(test.version, isNull);
       expect(test.latency, isNull);
     });
   });
