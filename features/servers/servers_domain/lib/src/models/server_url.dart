@@ -55,7 +55,7 @@ String normalizeServerUrl(String input) {
 final _trailingPort = RegExp(r':\d+$');
 
 /// `http:/host` or `http//host`: a scheme typed wrong, not a host named http.
-final _mistypedScheme = RegExp(r'^https?:?/(?!/)', caseSensitive: false);
+final _mistypedScheme = RegExp(r'^https?(:/(?!/)|//)', caseSensitive: false);
 final _trailingSlashes = RegExp(r'/+$');
 final _trailingV1 = RegExp(r'/v1$', caseSensitive: false);
 
