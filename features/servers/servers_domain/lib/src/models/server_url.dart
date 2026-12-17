@@ -18,9 +18,10 @@ bool isValidServerUrl(String candidate) {
 /// Turns what a user typed into the address that is saved.
 ///
 /// The input is trimmed. Empty input, input containing whitespace, and a
-/// mistyped scheme such as `http:/host` are returned as is. A missing scheme becomes `http://` before any parsing,
-/// because [Uri.tryParse] misreads a bare `host:port`; text with no host is
-/// returned at that point, so [isValidServerUrl] rejects it.
+/// mistyped scheme such as `http:/host` or `http//host` are returned as is.
+/// A missing scheme becomes `http://` before any parsing, because
+/// [Uri.tryParse] misreads a bare `host:port`; text with no host is returned
+/// at that point, so [isValidServerUrl] rejects it.
 ///
 /// The rest is edited as text, in four parts: the scheme (lower-cased), the
 /// authority (any `userinfo@` as typed, the host lower-cased, and the port),

@@ -26,6 +26,10 @@ void main() {
       'bigmac.local/proxy/': 'http://bigmac.local:1234/proxy',
       'http://h/v1/v1/': 'http://h:1234',
       'http://h:': 'http://h:1234',
+      'http://h/V1': 'http://h:1234',
+      'v1': 'http://v1:1234',
+      'http://v1/v1': 'http://v1:1234',
+      'http://h/api/v10': 'http://h:1234/api/v10',
       'BigMac.Local:80': 'http://bigmac.local:80',
     };
 
@@ -70,7 +74,13 @@ void main() {
     });
 
     test('leaves a mistyped scheme invalid', () {
-      for (final input in ['http:/bigmac.local', 'http//bigmac.local']) {
+      for (final input in [
+        'http:/bigmac.local',
+        'http//bigmac.local',
+        'https:/h',
+        'HTTP:/h',
+        'https//h',
+      ]) {
         expect(normalizeServerUrl(input), input);
         expect(isValidServerUrl(normalizeServerUrl(input)), isFalse);
       }
