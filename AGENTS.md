@@ -15,7 +15,7 @@ The design file (OpenPencil) is built from `design/`; see `docs/design-system/OP
 The repo is a Dart pub workspace: one `flutter pub get` anywhere in it resolves every package against the root `pubspec.lock`. Each package under `features/` and `shared/` owns its tests:
 
 ```bash
-cd features/chat/chat_presentation && flutter analyze && flutter test
+cd features/models/models_presentation && flutter analyze && flutter test
 ```
 
 Run every package plus the workspace root with `./scripts/verify.sh`.
@@ -28,7 +28,6 @@ Run every package plus the workspace root with `./scripts/verify.sh`.
 alpaca/
 ├── apps/alpaca_app/      # Flutter app (routing, DI, entrypoint, iOS shell)
 ├── features/
-│   ├── chat/             # Chat feature (domain, data, presentation)
 │   ├── models/           # Model management feature
 │   └── servers/          # Server management feature
 ├── shared/
@@ -48,10 +47,9 @@ alpaca/
 
 | Phase | Feature | Status | Docs |
 |-------|---------|--------|------|
-| 1 | Chat | Done (chat screen + multi-chat sessions; device check deferred) | `docs/alignment/2026-11-04-feat-ollama-client-chat.md` |
 | 2 | Model Management | Done (models screen; device check deferred) | `docs/alignment/2026-11-04-feat-model-management.md` |
 | 3 | Server Management | Done (servers screen; device check deferred) | `docs/alignment/2026-11-05-feat-server-management.md` |
-| 4 | Advanced Features | In Progress (chat sessions, server discovery, custom system prompts implemented; LM Studio Stages 0-3 built, manual chat and load passes done except the idle check, Stage 4 token remains; auth remains. Superseded by the LM Studio-only iOS plan: `docs/plan/2026-12-17-feat-lm-studio-manager-foundation-plan.md`) | `docs/alignment/2026-11-05-feat-chat-sessions.md`, `docs/alignment/2026-11-06-feat-server-discovery.md`, `docs/alignment/2026-11-07-feat-custom-prompts.md`, `docs/alignment/2026-11-06-feat-lm-studio-support.md`, `docs/alignment/2026-11-06-feat-model-context.md` (draft) |
+| 4 | Advanced Features | In Progress (server discovery implemented; LM Studio Stages 0-3 built, Stage 4 token remains; auth remains. Superseded by the LM Studio-only iOS plan: `docs/plan/2026-12-17-feat-lm-studio-manager-foundation-plan.md`) | `docs/alignment/2026-11-06-feat-server-discovery.md`, `docs/alignment/2026-11-06-feat-lm-studio-support.md`, `docs/alignment/2026-11-06-feat-model-context.md` (draft) |
 | 5 | Analytics | Future | Context in design doc |
 | - | Design migration | Steps P to 4 merged; Step 5 (polish, docs, G1 visual sign-off) in review | `docs/alignment/2026-11-09-feat-design-migration.md` |
 
@@ -84,7 +82,6 @@ alpaca/
 - **All Ollama API calls go through `shared/ollama_client`** - features must not write raw HTTP to Ollama endpoints. `OllamaClient` exposes `listModels`, `getVersion`, `pullModel` (NDJSON stream), `deleteModel`, `chat` (NDJSON stream), `generate` (NDJSON stream).
 - Stream errors surface as `OllamaException` subtypes: `OllamaApiException` (server error, may carry `statusCode`) and `OllamaNetworkException` (transport failure). Both implement the neutral `BackendException` types in `shared/utils`; presentation code uses `describeBackendError` and never imports a client package.
 - Cancelling a pull/chat/generate stream closes the underlying HTTP response.
-- **System prompts:** `/api/chat` has no top-level `system` field (`/api/generate` does). A prompt is sent as a leading `ChatMessageDto(role: 'system', ...)` in `messages`, added in each `ChatBackend.sendMessage`. A blank prompt adds no message. Prompts live on `ServerProfile.prompts`; chat resolves the active server's prompt on every send through a callback wired in `apps/alpaca_app`, so `chat_domain` never depends on `servers_domain`.
 
 ## LM Studio HTTP
 
@@ -143,7 +140,7 @@ The `shared/utils` package contains reusable utility functions and extensions:
   ```
 
 ### Shared Package Dependencies
-- The `shared/utils` package is imported by `features/chat/chat_data`
+- The `shared/utils` package is imported by `features/servers/servers_data`
 - When adding extensions, ensure the path is correct in pubspec.yaml (use `../../../shared/utils`)
 - Extensions should be in `shared/utils/lib/src/extensions.dart` and exported via `utils.dart`
 
