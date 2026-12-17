@@ -1,6 +1,6 @@
 # Alpaca
 
-A cross-platform [Ollama](https://ollama.com) client built with Flutter, targeting iOS.
+An [Ollama](https://ollama.com) client built with Flutter, targeting iOS.
 
 ## Status
 
@@ -15,7 +15,7 @@ Feature-First Clean Architecture (FFCA):
 
 ```
 alpaca/
-├── apps/alpaca_app/      # Flutter app: entrypoint, routing, DI, platform shells
+├── apps/alpaca_app/      # Flutter app: entrypoint, routing, DI, iOS shell
 ├── features/
 │   ├── chat/             # chat_domain, chat_data, chat_presentation
 │   ├── models/           # models_domain, models_data
@@ -38,9 +38,7 @@ flutter run               # on a connected iPhone
 ```
 
 The app talks to `http://localhost:11434` by default (stored under the
-`ollama_server_url` preference). Start Ollama with `ollama serve` first. Web
-builds work against a local server because Ollama allows cross-origin requests
-by default; for other origins set `OLLAMA_ORIGINS`.
+`ollama_server_url` preference). Start Ollama with `ollama serve` first.
 
 Known limitation: there is no server settings screen yet, and on a physical
 device `localhost` points at the device itself. Running on mobile currently
