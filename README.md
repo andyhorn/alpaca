@@ -1,6 +1,6 @@
 # Alpaca
 
-An [Ollama](https://ollama.com) client built with Flutter, targeting iOS.
+A manager for [LM Studio](https://lmstudio.ai) servers, built with Flutter for iOS. It lists, loads and unloads models and downloads new ones from Hugging Face.
 
 ## Status
 
@@ -16,10 +16,11 @@ Feature-First Clean Architecture (FFCA):
 alpaca/
 ├── apps/alpaca_app/      # Flutter app: entrypoint, routing, DI, iOS shell
 ├── features/
-│   ├── models/           # models_domain, models_data
-│   └── servers/          # planned
+│   ├── models/           # models_domain, models_data, models_presentation
+│   └── servers/          # servers_domain, servers_data, servers_presentation
 ├── shared/
-│   ├── ollama_client/    # Ollama HTTP client (DTOs, streaming, errors)
+│   ├── lm_studio_client/ # LM Studio HTTP client (DTOs, errors)
+│   ├── hugging_face_client/ # Hugging Face Hub search client
 │   ├── ui_kit/           # Shared UI components
 │   └── utils/            # Utility functions
 └── scripts/verify.sh     # Analyze + test every package
@@ -35,12 +36,10 @@ flutter pub get
 flutter run               # on a connected iPhone
 ```
 
-The app talks to `http://localhost:11434` by default (stored under the
-`ollama_server_url` preference). Start Ollama with `ollama serve` first.
-
-Known limitation: there is no server settings screen yet, and on a physical
-device `localhost` points at the device itself. Running on mobile currently
-requires pre-populating `ollama_server_url` with the server's LAN address.
+Start the LM Studio server on a Mac or PC on the same network as the iPhone,
+then open **Servers** in the app and add its address. A `localhost` address
+points at the iPhone itself, so use the host's LAN name or IP, for example
+`bigmac.local:1234`.
 
 ## Verify
 
