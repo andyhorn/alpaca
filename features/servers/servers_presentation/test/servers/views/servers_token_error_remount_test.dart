@@ -7,12 +7,13 @@ import '../../support/fake_server_repository.dart';
 
 const _message = 'Could not update the token in the Keychain.';
 
-/// Remounts [ServersScreen] on every active change, as the router does when
-/// the app swaps its dependencies.
+/// Remounts [ServersScreen] synchronously on every active change, simulating
+/// the keyed remount the router performs when the app swaps its dependencies.
 class _RemountingHost extends StatefulWidget {
-  const _RemountingHost({required this.repository});
+  const _RemountingHost({required this.repository, required this.onRemount});
 
   final ServerRepository repository;
+  final VoidCallback onRemount;
 
   @override
   State<_RemountingHost> createState() => _RemountingHostState();
@@ -26,7 +27,10 @@ class _RemountingHostState extends State<_RemountingHost> {
     return ServersScreen(
       key: ValueKey(_generation),
       repository: widget.repository,
-      onActiveChanged: () => setState(() => _generation++),
+      onActiveChanged: () {
+        widget.onRemount();
+        setState(() => _generation++);
+      },
     );
   }
 }
@@ -35,9 +39,12 @@ void main() {
   Future<void> pumpHost(
     WidgetTester tester,
     FakeServerRepository repository,
+    VoidCallback onRemount,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(home: _RemountingHost(repository: repository)),
+      MaterialApp(
+        home: _RemountingHost(repository: repository, onRemount: onRemount),
+      ),
     );
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
@@ -55,7 +62,8 @@ void main() {
       'screen remounts', (tester) async {
     final repository = FakeServerRepository(servers: [])
       ..saveTokenError = const TokenStorageException();
-    await pumpHost(tester, repository);
+    var remounts = 0;
+    await pumpHost(tester, repository, () => remounts++);
 
     await tester.tap(find.text('Add server'));
     await tester.pumpAndSettle();
@@ -73,6 +81,7 @@ void main() {
     );
     await save(tester);
 
+    expect(remounts, 1);
     expect(find.text('Studio'), findsOneWidget);
     expect(find.text(_message), findsOneWidget);
   });
@@ -81,7 +90,8 @@ void main() {
       'the screen remounts', (tester) async {
     final repository = FakeServerRepository()
       ..saveTokenError = const TokenStorageException();
-    await pumpHost(tester, repository);
+    var remounts = 0;
+    await pumpHost(tester, repository, () => remounts++);
 
     await tester.tap(find.byIcon(Icons.edit_outlined).first);
     await tester.pumpAndSettle();
@@ -92,6 +102,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('server-token-field')), 'new');
     await save(tester);
 
+    expect(remounts, 1);
     expect(find.text('http://10.0.0.7:1234'), findsOneWidget);
     expect(find.text(_message), findsOneWidget);
   });
