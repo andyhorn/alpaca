@@ -199,6 +199,7 @@ void main() {
     expect(find.textContaining('verifying sha256 digest'), findsOneWidget);
 
     expect(find.text('Stop watching'), findsNothing);
+    expect(find.textContaining('Runs on the server'), findsOneWidget);
     expect(fake.pulledModels, ['phi3']);
   });
 

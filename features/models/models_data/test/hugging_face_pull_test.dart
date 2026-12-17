@@ -18,7 +18,11 @@ class _ScriptedLmStudioClient extends LmStudioClient {
     List<Object> listings = const [],
   }) : _responses = Queue.of(responses),
        _listings = Queue.of(listings),
-       super(Uri.parse('http://localhost:1234'));
+       super(
+         Uri.parse('http://localhost:1234'),
+         // Methods this fake does not override must never reach a server.
+         client: MockClient((_) async => throw StateError('no network')),
+       );
 
   final Queue<Object> _responses;
   final Queue<Object> _listings;
@@ -96,7 +100,13 @@ void main() {
         'status j',
         'status j',
       ]);
-      expect(events.map((e) => e.completed), [null, 60, null]);
+      expect(events.map((e) => e.status), [
+        'downloading',
+        'downloading',
+        PullProgress.statusFinishing,
+        'success',
+      ]);
+      expect(events.map((e) => e.completed), [null, 60, null, null]);
       expect(events[1].total, 100);
       expect(events[1].digest, 'j');
       expect(events.last.isComplete, isTrue);
@@ -121,8 +131,31 @@ void main() {
           return event;
         }).toList();
 
-        expect(events.single.isComplete, isTrue);
-        expect(listsAtSuccess.single, 3);
+        expect(events.map((e) => e.status), [
+          PullProgress.statusFinishing,
+          'success',
+        ]);
+        expect(listsAtSuccess.last, 3);
+      });
+
+      test('the finishing event shows the download as full', () async {
+        final client = _ScriptedLmStudioClient(
+          [
+            {'job_id': 'j', 'status': 'completed', 'total_size_bytes': 100},
+          ],
+          listings: [
+            <String>[],
+            ['new'],
+          ],
+        );
+
+        final events = await repo(client).pullModel('x').toList();
+
+        final finishing = events.first;
+        expect(finishing.isFinishing, isTrue);
+        expect(finishing.total, 100);
+        expect(finishing.completed, 100);
+        expect(finishing.digest, 'j');
       });
 
       test('emits success when the wait times out', () async {
@@ -143,7 +176,7 @@ void main() {
         ).pullModel('x').toList();
 
         expect(client.listCount, greaterThan(2));
-        expect(events.single.isComplete, isTrue);
+        expect(events.last.isComplete, isTrue);
       });
 
       test('already_downloaded does not list again', () async {
@@ -171,7 +204,7 @@ void main() {
         final events = await repo(client).pullModel('x').toList();
 
         expect(client.listCount, 2);
-        expect(events.single.isComplete, isTrue);
+        expect(events.last.isComplete, isTrue);
       });
 
       test('cancelling during the wait stops listing', () async {
@@ -192,6 +225,8 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 10));
         await subscription.cancel();
         final lists = client.listCount;
+        // More than the pre-download listing: the cancel landed mid-wait.
+        expect(lists, greaterThan(1));
         await Future<void>.delayed(const Duration(milliseconds: 30));
 
         expect(client.listCount, lists);
@@ -274,6 +309,7 @@ void main() {
         'downloading',
         'paused',
         'downloading',
+        PullProgress.statusFinishing,
         'success',
       ]);
     });
@@ -295,7 +331,11 @@ void main() {
         'status j',
       ]);
       // A failed check emits nothing, so speed is not skewed by repeats.
-      expect(events.map((e) => e.status), ['downloading', 'success']);
+      expect(events.map((e) => e.status), [
+        'downloading',
+        PullProgress.statusFinishing,
+        'success',
+      ]);
     });
 
     test('gives up after maxPollFailures checks in a row fail', () async {

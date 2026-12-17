@@ -15,11 +15,14 @@ class PullProgressView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final fraction = pull.fractionComplete;
-    final statusLine = [
-      pull.progress.status ?? 'starting',
-      if (pull.speedBytesPerSecond case final speed?) formatByteRate(speed),
-      if (pull.estimatedTimeRemaining case final eta?) _formatEta(eta),
-    ].join(' · ');
+    final statusLine = pull.progress.isFinishing
+        ? 'Finishing: waiting for LM Studio to list the model'
+        : [
+            pull.progress.status ?? 'starting',
+            if (pull.speedBytesPerSecond case final speed?)
+              formatByteRate(speed),
+            if (pull.estimatedTimeRemaining case final eta?) _formatEta(eta),
+          ].join(' · ');
 
     return Card(
       margin: const EdgeInsets.fromLTRB(

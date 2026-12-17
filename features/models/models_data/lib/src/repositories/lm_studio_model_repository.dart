@@ -36,12 +36,15 @@ class LmStudioModelRepository implements ModelRepository {
   final Duration listedPollInterval;
 
   /// The longest to wait for a finished download's model to be listed
-  /// before reporting success anyway.
+  /// before reporting success anyway. It is checked between listings, so
+  /// the wait can run over by one listing request. On 2026-12-17 the model
+  /// was listed somewhere between 0 and 24 s after `completed`; the exact
+  /// delay is unknown.
   final Duration listedMaxWait;
 
   static const defaultPollInterval = Duration(seconds: 1);
   static const defaultListedPollInterval = Duration(milliseconds: 500);
-  static const defaultListedMaxWait = Duration(seconds: 10);
+  static const defaultListedMaxWait = Duration(seconds: 30);
   static const defaultMaxPollFailures = 5;
 
   static const _mapper = LmStudioModelMapper();
@@ -97,8 +100,9 @@ class LmStudioModelRepository implements ModelRepository {
   /// Starts a download job and polls it until it completes or fails.
   ///
   /// Emits one progress event per poll, then a `success` event, then
-  /// closes. When the job completes, `success` waits until a model that was
-  /// not listed before the download shows up, or [listedMaxWait] passes.
+  /// closes. When the job completes, a `finishing` event is emitted and
+  /// `success` waits until a model that was not listed before the download
+  /// shows up, or [listedMaxWait] passes.
   /// A failed job is emitted as an error, and so is a status check the
   /// server answers with an error. Checks that cannot reach the server are
   /// retried up to [maxPollFailures] times in a row first.
@@ -112,6 +116,7 @@ class LmStudioModelRepository implements ModelRepository {
     Future<void> run() async {
       try {
         final listedBefore = await _listedKeys();
+        if (cancelled) return;
         var job = await _client.downloadModel(
           model,
           quantization: quantization,
@@ -127,6 +132,14 @@ class LmStudioModelRepository implements ModelRepository {
           }
           if (job.isCompleted) {
             if (job.status != DownloadJobDto.statusAlreadyDownloaded) {
+              controller.add(
+                PullProgress(
+                  status: PullProgress.statusFinishing,
+                  digest: job.jobId ?? startedId,
+                  total: job.totalBytes,
+                  completed: job.totalBytes,
+                ),
+              );
               await _waitUntilListed(listedBefore, () => cancelled);
             }
             if (cancelled) break;

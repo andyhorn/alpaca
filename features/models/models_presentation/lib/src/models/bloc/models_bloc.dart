@@ -10,7 +10,8 @@ import 'models_event.dart';
 import 'models_state.dart';
 
 /// Owns the models screen: loading the list, filtering it client-side,
-/// pulling a model with live progress, and stopping watching it.
+/// and pulling a model with live progress. Closing the bloc stops watching
+/// the pull; the server keeps downloading.
 class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
   ModelsBloc({
     required this.listModels,

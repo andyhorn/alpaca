@@ -4,12 +4,7 @@
 /// the current [digest]. Events without byte counters (e.g. manifest or
 /// verification steps) leave them null.
 class PullProgress {
-  const PullProgress({
-    this.status,
-    this.digest,
-    this.total,
-    this.completed,
-  });
+  const PullProgress({this.status, this.digest, this.total, this.completed});
 
   /// The current step, e.g. `pulling manifest`, `downloading`, `success`.
   /// Absent on error events.
@@ -24,8 +19,14 @@ class PullProgress {
   /// The completed bytes of the current digest.
   final int? completed;
 
+  /// The status while a finished download waits to be listed.
+  static const statusFinishing = 'finishing';
+
   /// True when the pull finished successfully.
   bool get isComplete => status == 'success';
+
+  /// True when the download finished but the model is not listed yet.
+  bool get isFinishing => status == statusFinishing;
 
   /// The fraction of the current digest downloaded, in the range 0..1.
   ///
