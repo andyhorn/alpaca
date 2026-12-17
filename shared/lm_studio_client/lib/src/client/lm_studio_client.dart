@@ -20,7 +20,6 @@ class LmStudioClient {
   LmStudioClient(
     this.baseUrl, {
     this.tokenProvider,
-    this.unreachableHint,
     http.Client? client,
     this.requestTimeout = defaultRequestTimeout,
     this.longTimeout = defaultLongTimeout,
@@ -39,10 +38,6 @@ class LmStudioClient {
   /// Supplies the API token. Called on every request, so a changed token
   /// applies to the next call. A null or empty result sends no credentials.
   final Future<String?> Function()? tokenProvider;
-
-  /// Advice appended to the message and guidance of every
-  /// [LmStudioNetworkException], such as turning on CORS on web.
-  final String? unreachableHint;
 
   /// Per-request deadline for [listModels], [unloadModel] and
   /// [downloadStatus].
@@ -270,7 +265,6 @@ class LmStudioClient {
     return LmStudioNetworkException(
       'Failed to reach LM Studio server at $baseUrl.',
       cause: cause,
-      hint: unreachableHint,
     );
   }
 
@@ -282,7 +276,6 @@ class LmStudioClient {
       'LM Studio server at $baseUrl did not respond within '
       '${timeout.inSeconds}s.',
       cause: cause,
-      hint: unreachableHint,
     );
   }
 

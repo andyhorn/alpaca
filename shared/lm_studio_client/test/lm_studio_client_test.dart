@@ -571,56 +571,12 @@ void main() {
     test('guidance is neutral LM Studio copy', () {
       final error = LmStudioNetworkException('x');
 
-      expect(error.guidance, contains('LM Studio'));
-      expect(error.guidance, isNot(contains('Ollama')));
+      expect(
+        error.guidance,
+        'Could not reach the LM Studio server. Check that it is running '
+        'and that the server URL in settings is correct.',
+      );
       expect(error, isA<BackendNetworkException>());
-    });
-
-    test('the hint is appended to message and guidance', () async {
-      const hint = 'Turn on Enable CORS.';
-      final client = LmStudioClient(
-        baseUrl,
-        unreachableHint: hint,
-        client: MockClient((_) async => throw http.ClientException('x')),
-      );
-
-      Object? caught;
-      try {
-        await client.listModels();
-      } catch (error) {
-        caught = error;
-      }
-
-      final error = caught! as LmStudioNetworkException;
-      expect(error.message, endsWith(hint));
-      expect(error.guidance, endsWith(hint));
-    });
-
-    test('the hint is also applied on timeout', () async {
-      final client = LmStudioClient(
-        baseUrl,
-        unreachableHint: 'hint',
-        requestTimeout: const Duration(milliseconds: 10),
-        client: MockClient((_) => Completer<http.Response>().future),
-      );
-
-      await expectLater(
-        client.listModels(),
-        throwsA(
-          isA<LmStudioNetworkException>().having(
-            (e) => e.guidance,
-            'guidance',
-            endsWith('hint'),
-          ),
-        ),
-      );
-    });
-
-    test('there is no hint text without unreachableHint', () {
-      final error = LmStudioNetworkException('Failed.');
-
-      expect(error.message, 'Failed.');
-      expect(error.guidance, endsWith('is correct.'));
     });
   });
 
@@ -986,24 +942,16 @@ void main() {
       );
     });
 
-    test('a send failure is a network exception with the hint', () async {
+    test('a send failure is a network exception', () async {
       final mock = StreamingClient(
         chunks: const [],
         sendError: http.ClientException('refused'),
       );
-      final client = LmStudioClient(
-        baseUrl,
-        unreachableHint: 'Enable CORS.',
-        client: mock,
-      );
+      final client = LmStudioClient(baseUrl, client: mock);
 
       final error = await failure(client.chat(model: 'm', messages: const []));
 
       expect(error, isA<LmStudioNetworkException>());
-      expect(
-        (error! as LmStudioNetworkException).guidance,
-        endsWith('Enable CORS.'),
-      );
     });
 
     test('handles chunks split across reads', () async {

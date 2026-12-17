@@ -30,13 +30,7 @@ typedef OllamaClientFactory = OllamaClient Function(Uri baseUrl);
 
 /// A factory for the transient [LmStudioClient] used by
 /// [ServerRepositoryImpl.testConnection] and [ServerRepositoryImpl.listModelNames].
-///
-/// [unreachableHint] is the repository's hint, for the client to append to
-/// its network errors.
-typedef LmStudioClientFactory = LmStudioClient Function(
-  Uri baseUrl, {
-  String? unreachableHint,
-});
+typedef LmStudioClientFactory = LmStudioClient Function(Uri baseUrl);
 
 /// A [ServerRepository] persisted in [SharedPreferences].
 ///
@@ -50,7 +44,6 @@ class ServerRepositoryImpl implements ServerRepository {
     this._prefs, {
     OllamaClientFactory? clientFactory,
     LmStudioClientFactory? lmStudioClientFactory,
-    this.unreachableHint,
     String Function()? idGenerator,
     NetworkDiscoveryService? discoveryService,
   }) : _clientFactory = clientFactory ?? _defaultClientFactory,
@@ -69,20 +62,9 @@ class ServerRepositoryImpl implements ServerRepository {
   }
 
   /// The default transient LM Studio client, with the same short timeout.
-  static LmStudioClient _defaultLmStudioClientFactory(
-    Uri baseUrl, {
-    String? unreachableHint,
-  }) {
-    return LmStudioClient(
-      baseUrl,
-      unreachableHint: unreachableHint,
-      requestTimeout: connectionTestTimeout,
-    );
+  static LmStudioClient _defaultLmStudioClientFactory(Uri baseUrl) {
+    return LmStudioClient(baseUrl, requestTimeout: connectionTestTimeout);
   }
-
-  /// Advice appended to LM Studio network errors, such as turning on CORS on
-  /// web. Null when there is none.
-  final String? unreachableHint;
 
   final SharedPreferences _prefs;
   final OllamaClientFactory _clientFactory;
@@ -169,7 +151,7 @@ class ServerRepositoryImpl implements ServerRepository {
   }
 
   LmStudioClient _lmStudioClient(Uri baseUrl) {
-    return _lmStudioClientFactory(baseUrl, unreachableHint: unreachableHint);
+    return _lmStudioClientFactory(baseUrl);
   }
 
   @override

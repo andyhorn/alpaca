@@ -26,25 +26,13 @@ final class LmStudioApiException extends LmStudioException
 /// The LM Studio server could not be reached at all.
 final class LmStudioNetworkException extends LmStudioException
     implements BackendNetworkException {
-  /// When [hint] is set it is appended to both [message] and [guidance].
-  LmStudioNetworkException(String message, {this.cause, this.hint})
-    : super(_withHint(message, hint));
+  const LmStudioNetworkException(super.message, {this.cause});
 
   /// The underlying exception, if any.
   final Object? cause;
 
-  /// Extra advice for this environment, such as enabling CORS on web.
-  final String? hint;
-
   @override
-  String get guidance => _withHint(
-    'Could not reach the LM Studio server. Check that it is running '
-    'and that the server URL in settings is correct.',
-    hint,
-  );
-
-  static String _withHint(String text, String? hint) {
-    if (hint == null || hint.isEmpty) return text;
-    return '$text $hint';
-  }
+  String get guidance =>
+      'Could not reach the LM Studio server. Check that it is running '
+      'and that the server URL in settings is correct.';
 }

@@ -31,14 +31,13 @@ the repo count toward a release. Release notes go to the root `CHANGELOG.md`.
 
 The release workflow loads the release-please GitHub App credentials from
 1Password (vault `alpaca`) using the `OP_SERVICE_ACCOUNT_TOKEN` repo secret.
-Once that and the `FIREBASE_SERVICE_ACCOUNT` secret exist, merging the release
-PR creates a `vX.Y.Z` tag. The tag starts the `Deploy web` workflow, which
-builds the web app with WebAssembly and deploys it to Firebase Hosting.
-release-please runs as a GitHub App, because a tag or PR created with the
-default `GITHUB_TOKEN` does not start other workflows. The app must be
+Once that exists, merging the release PR creates a `vX.Y.Z` tag. Nothing is
+deployed from CI: the iOS app is built and installed locally from Xcode.
+release-please runs as a GitHub App, because a PR created with the default
+`GITHUB_TOKEN` does not start other workflows, such as the PR title check. The app must be
 installed on this repo with read and write access to Contents, Pull requests
 and Issues. Its credentials live in the 1Password item `alpaca/release-please`:
 the `client_id` field and the `alpaca-release-please.private-key.pem` file.
 
-A release rewrites the pubspec version without a `+build` suffix; iOS build
-numbers will come from CI when iOS work starts.
+A release rewrites the pubspec version without a `+build` suffix. Set the build
+number locally in Xcode when installing.
