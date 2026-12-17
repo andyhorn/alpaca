@@ -7,7 +7,9 @@ class TestServerConnection {
   const TestServerConnection(this.repository);
 
   /// Pings the LM Studio server at [url] and reports latency or the failure.
-  Future<ConnectionTest> call({required String url}) {
-    return repository.testConnection(url: url);
+  ///
+  /// [token] is sent as the API token when it is not null or empty.
+  Future<ConnectionTest> call({required String url, String? token}) {
+    return repository.testConnection(url: url, token: token);
   }
 }

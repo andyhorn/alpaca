@@ -18,6 +18,8 @@ class _FakeServerRepository implements ServerRepository {
   String? deletedId;
   String? activatedId;
   String? testedUrl;
+  String? testedToken;
+  final Map<String, String> tokens = {};
   ConnectionTest nextTestResult = ConnectionTest.success(
     latency: const Duration(milliseconds: 5),
   );
@@ -66,9 +68,21 @@ class _FakeServerRepository implements ServerRepository {
   }
 
   @override
-  Future<ConnectionTest> testConnection({required String url}) async {
+  Future<ConnectionTest> testConnection({
+    required String url,
+    String? token,
+  }) async {
     testedUrl = url;
+    testedToken = token;
     return nextTestResult;
+  }
+
+  @override
+  Future<String?> readToken(String id) async => tokens[id];
+
+  @override
+  Future<void> saveToken(String id, String token) async {
+    tokens[id] = token;
   }
 }
 
@@ -166,6 +180,14 @@ void main() {
       expect(result.latency, equals(const Duration(milliseconds: 5)));
     });
 
+    test('forwards the token', () async {
+      final useCase = TestServerConnection(repository);
+
+      await useCase(url: 'http://localhost:1234', token: 'secret');
+
+      expect(repository.testedToken, equals('secret'));
+    });
+
     test('returns failure results unchanged', () async {
       repository.nextTestResult = ConnectionTest.failure(
         'Failed to reach LM Studio server',
@@ -176,6 +198,18 @@ void main() {
 
       expect(result.reachable, isFalse);
       expect(result.error, contains('Failed to reach'));
+    });
+  });
+
+  group('ReadServerToken and SaveServerToken', () {
+    test('save stores a token that read returns', () async {
+      await SaveServerToken(repository)('seed', 'secret');
+
+      expect(await ReadServerToken(repository)('seed'), equals('secret'));
+    });
+
+    test('read returns null when nothing is saved', () async {
+      expect(await ReadServerToken(repository)('seed'), isNull);
     });
   });
 }

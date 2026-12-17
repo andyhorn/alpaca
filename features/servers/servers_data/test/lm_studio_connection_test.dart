@@ -8,6 +8,8 @@ import 'package:lm_studio_client/lm_studio_client.dart';
 import 'package:servers_data/servers_data.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/memory_token_store.dart';
+
 const _modelsBody = {
   'models': [
     {
@@ -50,8 +52,10 @@ Future<ServerRepositoryImpl> _create({
   var counter = 0;
   return ServerRepositoryImpl(
     prefs,
-    lmStudioClientFactory: (uri) => LmStudioClient(
+    MemoryTokenStore(),
+    lmStudioClientFactory: (uri, {tokenProvider}) => LmStudioClient(
       uri,
+      tokenProvider: tokenProvider,
       client: lmStudioHttp,
       requestTimeout: const Duration(milliseconds: 100),
     ),

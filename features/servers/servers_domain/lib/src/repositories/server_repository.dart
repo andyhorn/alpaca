@@ -19,8 +19,8 @@ abstract interface class ServerRepository {
   /// Replaces the stored profile that has the same [domain.ServerProfile.id].
   Future<void> updateServer(domain.ServerProfile profile);
 
-  /// Deletes the profile with [id]. See the class docs for the
-  /// delete-active/delete-last rules.
+  /// Deletes the profile with [id] and its saved token. See the class docs
+  /// for the delete-active/delete-last rules.
   Future<void> deleteServer(String id);
 
   /// The currently active profile, or null when no profile is saved.
@@ -32,6 +32,19 @@ abstract interface class ServerRepository {
   /// Pings the LM Studio server at [url] and reports the outcome.
   ///
   /// LM Studio has no version endpoint, so its model list is requested and
-  /// only latency is reported. A pass never claims an API token is valid.
-  Future<domain.ConnectionTest> testConnection({required String url});
+  /// only latency is reported. [token] is sent as the API token when it is
+  /// not null or empty; a profile that is not saved yet has no stored token
+  /// to look up.
+  Future<domain.ConnectionTest> testConnection({
+    required String url,
+    String? token,
+  });
+
+  /// The API token saved for the profile [id], or null when there is none or
+  /// it cannot be read.
+  Future<String?> readToken(String id);
+
+  /// Saves [token] for the profile [id]. An empty [token] removes it. The
+  /// token is kept apart from the profile, in secure storage.
+  Future<void> saveToken(String id, String token);
 }
