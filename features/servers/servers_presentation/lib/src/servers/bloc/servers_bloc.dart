@@ -18,6 +18,8 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
     required this.getActiveServer,
     required this.setActiveServer,
     required this.testServerConnection,
+    required this.readServerToken,
+    required this.saveServerToken,
   }) : super(const ServersState()) {
     on<ServersLoadRequested>(_onLoadRequested);
     on<ServerTestRequested>(_onTestRequested);
@@ -34,6 +36,8 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
   final GetActiveServer getActiveServer;
   final SetActiveServer setActiveServer;
   final TestServerConnection testServerConnection;
+  final ReadServerToken readServerToken;
+  final SaveServerToken saveServerToken;
 
   Future<void> _onLoadRequested(
     ServersLoadRequested event,
@@ -79,7 +83,8 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
   ) async {
     final id = server.id;
     try {
-      final result = await testServerConnection(url: server.url);
+      final token = await readServerToken(id);
+      final result = await testServerConnection(url: server.url, token: token);
       emit(
         state.copyWith(statuses: _withStatus(id, ConnectionStatus.of(result))),
       );
@@ -138,6 +143,9 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
           statuses: _withStatus(created.id, .checking),
         ),
       );
+      if (event.token.isNotEmpty) {
+        await saveServerToken(created.id, event.token);
+      }
       await _runTest(created, emit);
     });
   }
@@ -154,6 +162,9 @@ class ServersBloc extends Bloc<ServersEvent, ServersState> {
         url: event.url,
       );
       await updateServer(updated);
+      if (event.token case final token?) {
+        await saveServerToken(updated.id, token);
+      }
       emit(
         state.copyWith(
           servers: [

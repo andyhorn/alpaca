@@ -414,6 +414,131 @@ void main() {
     expect(fake.servers.first.name, 'Local M4');
   });
 
+  group('API token field', () {
+    const tokenField = Key('server-token-field');
+
+    Future<void> openEdit(WidgetTester tester) async {
+      await tester.tap(find.byIcon(Icons.edit_outlined).first);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> saveDialog(WidgetTester tester) async {
+      await tester.tap(find.byKey(const Key('server-save-button')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is obscured and the toggle reveals it', (tester) async {
+      await pumpServers(tester);
+      await tester.tap(find.text('Add server'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('API token (optional)'), findsOneWidget);
+      EditableText field() => tester.widget<EditableText>(
+        find.descendant(
+          of: find.byKey(tokenField),
+          matching: find.byType(EditableText),
+        ),
+      );
+      expect(field().obscureText, isTrue);
+
+      await tester.tap(find.byKey(const Key('server-token-toggle')));
+      await tester.pump();
+
+      expect(field().obscureText, isFalse);
+    });
+
+    testWidgets('add: the typed token is tested and then stored', (
+      tester,
+    ) async {
+      final fake = await pumpServers(tester);
+      await tester.tap(find.text('Add server'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('server-name-field')), 'B');
+      await tester.enterText(
+        find.byKey(const Key('server-url-field')),
+        'http://10.0.0.9:1234',
+      );
+      await tester.enterText(find.byKey(tokenField), 'secret');
+
+      await tester.tap(find.byKey(const Key('server-test-button')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(fake.testedTokens.last, 'secret');
+
+      await saveDialog(tester);
+
+      expect(fake.tokens['new-3'], 'secret');
+    });
+
+    testWidgets('edit: pre-fills the saved token and keeps it untouched', (
+      tester,
+    ) async {
+      final fake = FakeServerRepository()..tokens['local'] = 'saved';
+      await pumpServers(tester, repository: fake);
+      await openEdit(tester);
+
+      expect(
+        tester.widget<TextField>(find.byKey(tokenField)).controller!.text,
+        'saved',
+      );
+
+      await tester.enterText(
+        find.byKey(const Key('server-name-field')),
+        'Renamed',
+      );
+      await saveDialog(tester);
+
+      expect(fake.tokens['local'], 'saved');
+    });
+
+    testWidgets('edit: a failed pre-fill never wipes the saved token', (
+      tester,
+    ) async {
+      final fake = FakeServerRepository()
+        ..tokens['local'] = 'saved'
+        ..tokenReadsFail = true;
+      await pumpServers(tester, repository: fake);
+      await openEdit(tester);
+      expect(
+        tester.widget<TextField>(find.byKey(tokenField)).controller!.text,
+        isEmpty,
+      );
+      await tester.enterText(
+        find.byKey(const Key('server-name-field')),
+        'Renamed',
+      );
+
+      await saveDialog(tester);
+
+      expect(fake.tokens['local'], 'saved');
+    });
+
+    testWidgets('edit: clearing the field removes the token', (tester) async {
+      final fake = FakeServerRepository()..tokens['local'] = 'saved';
+      await pumpServers(tester, repository: fake);
+      await openEdit(tester);
+
+      await tester.enterText(find.byKey(tokenField), '');
+      await saveDialog(tester);
+
+      expect(fake.tokens.containsKey('local'), isFalse);
+    });
+
+    testWidgets('edit: typing a new token replaces it', (tester) async {
+      final fake = FakeServerRepository()..tokens['local'] = 'saved';
+      await pumpServers(tester, repository: fake);
+      await openEdit(tester);
+
+      await tester.enterText(find.byKey(tokenField), 'fresh');
+      await saveDialog(tester);
+
+      expect(fake.tokens['local'], 'fresh');
+    });
+  });
+
   testWidgets('rejects an empty name without saving', (tester) async {
     final fake = await pumpServers(tester);
 

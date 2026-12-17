@@ -28,6 +28,7 @@ class ServersScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final testServerConnection = TestServerConnection(repository);
+    final readServerToken = ReadServerToken(repository);
     return BlocProvider(
       create: (context) => ServersBloc(
         listServers: ListServers(repository),
@@ -37,13 +38,18 @@ class ServersScreen extends StatelessWidget {
         getActiveServer: GetActiveServer(repository),
         setActiveServer: SetActiveServer(repository),
         testServerConnection: testServerConnection,
+        readServerToken: readServerToken,
+        saveServerToken: SaveServerToken(repository),
       )..add(const ServersLoadRequested()),
       child: BlocListener<ServersBloc, ServersState>(
         listenWhen: (previous, next) =>
             (previous.activeId != null || !previous.isLoading) &&
             _activeProfile(previous) != _activeProfile(next),
         listener: (context, state) => onActiveChanged(),
-        child: ServersView(testConnection: testServerConnection.call),
+        child: ServersView(
+          testConnection: testServerConnection.call,
+          readToken: readServerToken.call,
+        ),
       ),
     );
   }

@@ -18,23 +18,35 @@ class ServerTestRequested extends ServersEvent {
 
 /// Adds a profile. Values arrive pre-validated by the edit dialog (S7).
 class ServerAddSubmitted extends ServersEvent {
-  const ServerAddSubmitted({required this.name, required this.url});
+  const ServerAddSubmitted({
+    required this.name,
+    required this.url,
+    this.token = '',
+  });
 
   final String name;
   final String url;
+
+  /// The API token typed in the dialog; empty saves none.
+  final String token;
 }
 
-/// Updates the name and URL of the existing profile [id].
+/// Updates the name, URL and token of the existing profile [id].
 class ServerEditSubmitted extends ServersEvent {
   const ServerEditSubmitted({
     required this.id,
     required this.name,
     required this.url,
+    this.token,
   });
 
   final String id;
   final String name;
   final String url;
+
+  /// The API token typed in the dialog: null keeps the saved token and an
+  /// empty string removes it.
+  final String? token;
 }
 
 /// Deletes the profile [id] after the user confirmed the dialog.

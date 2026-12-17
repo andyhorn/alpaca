@@ -29,8 +29,9 @@ void main() {
             onPressed: () => ServerEditDialog.show(
               context,
               profile: null,
-              onTest: (url) async => ConnectionTest.failure('unused'),
-              onSubmitted: (name, url) {},
+              onTest: (url, token) async => ConnectionTest.failure('unused'),
+              readToken: (id) async => null,
+              onSubmitted: (name, url, token) {},
             ),
             child: const Text('open'),
           ),
