@@ -38,9 +38,10 @@ flutter run               # on a connected iPhone
 ```
 
 Start the LM Studio server on a Mac or PC on the same network as the iPhone,
-then open **Servers** in the app and add its address. A `localhost` address
-points at the iPhone itself, so use the host's LAN name or IP, for example
-`http://bigmac.local:1234`.
+then open **Servers** in the app and add its address. A bare host such as
+`bigmac.local` or `192.168.1.20` works: the app assumes `http://` and port
+1234, so it saves `http://bigmac.local:1234`. Use the host's LAN name or IP,
+because a `localhost` address points at the iPhone itself.
 
 ## Verify
 

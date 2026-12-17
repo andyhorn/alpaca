@@ -95,7 +95,7 @@ class _FakeServerRepository implements ServerRepository {
   Future<void> deleteServer(String id) async {}
 
   @override
-  Future<ServerProfile> getActiveServer() async {
+  Future<ServerProfile?> getActiveServer() async {
     for (final profile in profiles) {
       if (profile.id == activeId) return profile;
     }
@@ -119,6 +119,13 @@ AppDependencies _testDependencies({
     serverRepository:
         serverRepository ?? _FakeServerRepository(activeId: 'local'),
     modelRepository: modelRepository ?? _FakeModelRepository(),
+  );
+}
+
+AppDependencies _noServerDependencies() {
+  return AppDependencies(
+    serverRepository: _FakeServerRepository(activeId: 'local'),
+    modelRepository: null,
   );
 }
 
@@ -162,6 +169,28 @@ void main() {
     // The model card shows the name as title and the model id as subtitle.
     expect(find.text('llama3'), findsNWidgets(2));
     expect(find.byKey(const Key('pull-name-field')), findsOneWidget);
+  });
+
+  testWidgets('with no servers, Models shows an empty state that leads to '
+      'Servers', (tester) async {
+    await tester.pumpWidget(AlpacaApp(deps: _noServerDependencies()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Models'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Add an LM Studio server to manage its models'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('pull-name-field')), findsNothing);
+    expect(_location(tester), '/models');
+
+    await tester.tap(find.text('Go to Servers'));
+    await tester.pumpAndSettle();
+
+    expect(_location(tester), '/servers');
+    expect(find.text('Local'), findsOneWidget);
   });
 
   testWidgets('navigates to the servers screen', (tester) async {
