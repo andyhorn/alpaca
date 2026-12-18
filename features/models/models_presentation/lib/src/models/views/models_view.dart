@@ -11,8 +11,8 @@ import 'model_load_dialog.dart';
 import 'model_pull_bar.dart';
 import 'pull_progress.dart';
 
-/// The models screen: pull bar, search field, active pull progress, and the
-/// filtered model list.
+/// The models screen, top to bottom: pull bar, search field, active pull
+/// progress, and the filtered model list.
 class ModelsView extends StatelessWidget {
   const ModelsView({super.key, this.catalogRepository});
 
@@ -57,8 +57,6 @@ class ModelsView extends StatelessWidget {
                 enabled: !state.isPulling,
                 onPull: (name) => bloc.add(PullRequested(name)),
               ),
-              if (state.activePull case final pull?)
-                PullProgressView(pull: pull),
               if (state.models.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -73,6 +71,8 @@ class ModelsView extends StatelessWidget {
                     ),
                   ),
                 ),
+              if (state.activePull case final pull?)
+                PullProgressView(pull: pull),
               Expanded(child: _body(context, state, bloc)),
             ],
           ),

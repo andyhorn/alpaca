@@ -199,8 +199,32 @@ void main() {
     expect(find.textContaining('verifying sha256 digest'), findsOneWidget);
 
     expect(find.text('Stop watching'), findsNothing);
-    expect(find.textContaining('Runs on the server'), findsOneWidget);
+    expect(find.textContaining('Runs on the server'), findsNothing);
     expect(fake.pulledModels, ['phi3']);
+  });
+
+  testWidgets('the pull progress card sits below the search field', (
+    tester,
+  ) async {
+    final controller = StreamController<PullProgress>();
+    addTearDown(controller.close);
+    final fake = FakeModelRepository(
+      models: [testModel('llama3')],
+      pullStream: (_) => controller.stream,
+    );
+    await pumpModels(tester, repository: fake);
+
+    await tester.enterText(find.byKey(const Key('pull-name-field')), 'phi3');
+    await tester.tap(find.text('Pull'));
+    await tester.pump();
+
+    final searchBottom = tester
+        .getBottomLeft(find.byKey(const Key('model-search-field')))
+        .dy;
+    final cardTop = tester.getTopLeft(find.byType(PullProgressView)).dy;
+    final firstModelTop = tester.getTopLeft(find.byType(ModelCard)).dy;
+    expect(cardTop, greaterThanOrEqualTo(searchBottom));
+    expect(firstModelTop, greaterThan(cardTop));
   });
 
   testWidgets('leaving the screen stops watching the pull', (tester) async {

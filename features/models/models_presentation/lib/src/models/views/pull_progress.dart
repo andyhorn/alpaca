@@ -70,14 +70,6 @@ class PullProgressView extends StatelessWidget {
                 color: AppColors.getTextSecondaryColor(theme.brightness),
               ),
             ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Runs on the server. Leaving this screen does not stop the '
-              'download.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: AppColors.getTextTertiaryColor(theme.brightness),
-              ),
-            ),
           ],
         ),
       ),

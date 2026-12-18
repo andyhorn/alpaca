@@ -190,7 +190,7 @@ void main() {
 
     expect(find.text('Pulling ibm/granite-4-micro'), findsOneWidget);
     expect(find.text('Cancel'), findsNothing);
-    expect(find.textContaining('Runs on the server'), findsOneWidget);
+    expect(find.textContaining('Runs on the server'), findsNothing);
     expect(find.text('Stop watching'), findsNothing);
   });
 }
