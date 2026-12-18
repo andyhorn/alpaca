@@ -11,8 +11,8 @@ import 'model_load_dialog.dart';
 import 'model_pull_bar.dart';
 import 'pull_progress.dart';
 
-/// The models screen, top to bottom: pull bar, search field, active pull
-/// progress, and the filtered model list.
+/// The models screen, top to bottom: error banner, pull bar, search field,
+/// active pull progress, and the filtered model list.
 class ModelsView extends StatelessWidget {
   const ModelsView({super.key, this.catalogRepository});
 

@@ -168,8 +168,9 @@ void main() {
     expect(find.text('No matches'), findsOneWidget);
   });
 
-  testWidgets('the pull card has no stop control and says it runs on the '
-      'server', (tester) async {
+  testWidgets('the pull card has no stop control and no server caption', (
+    tester,
+  ) async {
     final controller = StreamController<PullProgress>();
     addTearDown(controller.close);
     await pump(
