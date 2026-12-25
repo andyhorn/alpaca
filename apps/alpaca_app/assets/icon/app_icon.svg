@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Background: color.primary (light). No transforms or gradients: the
+       rasteriser used to generate the PNGs (ImageMagick's built-in SVG
+       renderer) mishandles rotate() centres and banded gradients. -->
+  <rect width="1024" height="1024" fill="#6B4F36"/>
+
+  <!-- Ears (behind the face fluff) -->
+  <g fill="#EAD6BC">
+    <ellipse cx="285" cy="240" rx="70" ry="145"/>
+    <ellipse cx="739" cy="240" rx="70" ry="145"/>
+  </g>
+  <g fill="#B98F63">
+    <ellipse cx="285" cy="240" rx="32" ry="95"/>
+    <ellipse cx="739" cy="240" rx="32" ry="95"/>
+  </g>
+
+  <!-- Fluffy face: overlapping circles read as one fluffy head -->
+  <g fill="#F5EAD9">
+    <ellipse cx="512" cy="560" rx="285" ry="300"/>
+    <circle cx="265" cy="425" r="92"/>
+    <circle cx="365" cy="342" r="102"/>
+    <circle cx="512" cy="322" r="106"/>
+    <circle cx="659" cy="342" r="102"/>
+    <circle cx="759" cy="425" r="92"/>
+    <circle cx="220" cy="565" r="96"/>
+    <circle cx="804" cy="565" r="96"/>
+    <circle cx="255" cy="705" r="90"/>
+    <circle cx="769" cy="705" r="90"/>
+    <ellipse cx="512" cy="782" rx="232" ry="118"/>
+  </g>
+
+  <!-- Muzzle -->
+  <ellipse cx="512" cy="682" rx="192" ry="132" fill="#E8D5C4"/>
+
+  <!-- Blush -->
+  <g fill="#EFA98F" opacity="0.45">
+    <ellipse cx="345" cy="640" rx="48" ry="28"/>
+    <ellipse cx="679" cy="640" rx="48" ry="28"/>
+  </g>
+
+  <!-- Brows -->
+  <g fill="none" stroke="#6B4F36" stroke-width="14" stroke-linecap="round">
+    <path d="M 352 452 Q 395 432 438 452"/>
+    <path d="M 586 452 Q 629 432 672 452"/>
+  </g>
+
+  <!-- Eyes -->
+  <g fill="#2B180C">
+    <circle cx="395" cy="522" r="34"/>
+    <circle cx="629" cy="522" r="34"/>
+  </g>
+  <g fill="#FFFFFF">
+    <circle cx="383" cy="510" r="11"/>
+    <circle cx="617" cy="510" r="11"/>
+  </g>
+
+  <!-- Nose and mouth -->
+  <path d="M 458 632 Q 512 604 566 632 Q 574 678 512 698 Q 450 678 458 632 Z" fill="#9E4738"/>
+  <g fill="none" stroke="#6B4F36" stroke-width="12" stroke-linecap="round">
+    <path d="M 512 696 L 512 722"/>
+    <path d="M 512 722 Q 472 748 440 724"/>
+    <path d="M 512 722 Q 552 748 584 724"/>
+  </g>
+</svg>
