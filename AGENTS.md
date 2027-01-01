@@ -20,6 +20,54 @@ cd features/models/models_presentation && flutter analyze && flutter test
 
 Run every package plus the workspace root with `./scripts/verify.sh`.
 
+## Commit messages and PR titles
+
+Commit messages and PR titles must be
+[Conventional Commits](https://www.conventionalcommits.org):
+
+```
+<type>(<optional scope>)!?: <description>
+```
+
+The single source of truth is
+[`config/conventional-commits/types.txt`](config/conventional-commits/types.txt),
+enforced by [`scripts/check-conventional-commit.sh`](scripts/check-conventional-commit.sh);
+see [`CONTRIBUTING.md`](CONTRIBUTING.md) for the full rules. Do not
+re-enumerate the type list here or elsewhere. Example:
+`feat(chat): stop a generation in progress`.
+
+Breaking changes use `!` before the colon (`feat!: ...` or
+`feat(scope)!: ...`), which is accepted by both commit and PR-title
+validation, or a `BREAKING CHANGE:` footer, which is a commit-message-only
+form (PR titles are single-line and cannot carry a footer) accepted by the
+commit check and rejected by the PR-title check. Either form in a commit
+message produces a major version bump.
+
+Agents — including the Foundry builder — are not exempt. Author conforming
+commit messages and PR titles, and never rely on squash merging to fix
+non-conforming commits: every commit in a PR is checked by the
+`Commit messages` CI check. The `PR title` and `Commit messages` checks run
+on every PR but are deliberately **not required status checks on `main`**
+(human decision, 2027-01-01: branch protection is unavailable on this
+private repo's free plan — see
+[`docs/verification/branch-protection.md`](docs/verification/branch-protection.md));
+this is a settled decision, not a pending action. The
+required-status-check portion of issue #62 AC-3 is **waived** by that
+decision: the PR-title failure behaviour is implemented and tested, but
+no evidence of required status checks on `main` is expected or required
+while the waiver stands. Never merge with either check failing. Reversing the decision is a human-only step (GitHub Pro
+upgrade or making the repo public, then applying
+`docs/verification/branch-protection.json` and confirming with
+`scripts/verify-branch-protection.sh`); until that is done and recorded,
+do not describe the checks as required. Install the local hook with
+`scripts/setup-hooks.sh`; `--no-verify` does not bypass CI or
+`./scripts/verify.sh`.
+
+If a commit is rejected by the hook or CI, fix it before pushing or opening
+a PR: amend the last commit with
+`git commit --amend -m '<conforming message>'`, or reword earlier commits
+with `git rebase -i <base-commit>`, then push again.
+
 ## Architecture
 
 **FFCA (Feature-First Clean Architecture)** - Monorepo structure:

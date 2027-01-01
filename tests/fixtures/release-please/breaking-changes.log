@@ -1,0 +1,7 @@
+feat(api)!: drop v1 endpoints
+---
+fix: handle null
+
+BREAKING CHANGE: the v1 API is removed; clients must use v2.
+---
+fix: correct a typo in the README

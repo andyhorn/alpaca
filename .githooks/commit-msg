@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Local commit-msg hook: validate the commit message before it is created.
+# This is fast feedback only. CI re-checks every pushed commit with
+# scripts/check-commit-range.sh, so --no-verify does not bypass enforcement.
+set -euo pipefail
+
+if [[ $# -lt 1 || -z "${1:-}" ]]; then
+  echo "error: commit-msg hook requires a message file argument" >&2
+  exit 2
+fi
+
+# Resolve relative to this hook's own location, not the committing repo:
+# core.hooksPath may point at another checkout's .githooks directory.
+hook_dir="$(cd "$(dirname "$0")" && pwd)"
+repo_root="$(cd "$hook_dir/.." && pwd)"
+exec "$repo_root/scripts/check-conventional-commit.sh" "$1"
