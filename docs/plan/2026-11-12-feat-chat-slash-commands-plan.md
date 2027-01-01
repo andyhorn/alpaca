@@ -281,7 +281,7 @@ Usage is lost in three places today. Each one must be fixed:
 ## Technical Considerations
 
 - **Architecture:** commands stay in presentation (D1). PR B crosses all three chat layers and both clients, and never imports the models feature, so the FFCA cross-feature rules hold. Run the `ffca-layer-auditor` agent before opening PR B.
-- **Persistence:** `Message.usage` changes the stored JSON. The new field is optional, so sessions saved before PR B load unchanged. `/clear` must never call `SharedPreferences.clear()` (`lore/gotchas/chat-persistence.md`).
+- **Persistence:** `Message.usage` changes the stored JSON. The new field is optional, so sessions saved before PR B load unchanged. `/clear` must never call `SharedPreferences.clear()`.
 - **Concurrency:** the serialized event path also serializes model selection. A model change during a stream then waits for the send to finish before it persists. The selector is already disabled while sending (`chat_view.dart:30`), so users never see the difference.
 - **Key handling:** whether `FocusNode.onKeyEvent` returning `handled` stops the multiline field's Enter on web is **unconfirmed**. The app ships as web only; there are no desktop app targets. Widget tests use `sendKeyEvent` and do not exercise the platform text-input path, so manual criterion M1 covers that path. If it fails, fall back to a `Shortcuts`/`Actions` override of `ActivateIntent` and `DoNothingAndStopPropagationTextIntent` scoped to the open picker. Report the fallback before using it.
 - **Security:** none. No new network endpoints beyond the user's own model server.
@@ -348,6 +348,5 @@ The PRs are stacked: PR B (`/status`) depends on PR A's registry and picker. Man
 - History sort: `features/chat/chat_data/lib/src/repositories/chat_repository_impl.dart:58-60`
 - Usage loss points: `shared/lm_studio_client/lib/src/client/lm_studio_client.dart:451`, `features/chat/chat_data/lib/src/data_sources/lm_studio_chat_backend.dart:64-66`, `features/chat/chat_domain/lib/src/use_cases/send_message.dart:75-78, 97`
 - Model selector menu (design reference): `design/build/31-controls.js:374-440`
-- Gotcha: `lore/gotchas/chat-persistence.md`
 - Ollama API: https://raw.githubusercontent.com/ollama/ollama/main/docs/api.md, https://raw.githubusercontent.com/ollama/ollama/main/api/types.go, https://docs.ollama.com/api/ps
 - LM Studio API: https://lmstudio.ai/docs/developer/api-changelog (0.3.18 `stream_options.include_usage`), https://lmstudio.ai/docs/developer/rest/list

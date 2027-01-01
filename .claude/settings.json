@@ -1,5 +1,3 @@
 {
-  "permissions": {
-    "deny": ["Read(./lore/inbox/**)"]
-  }
+  "permissions": {}
 }

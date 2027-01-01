@@ -45,7 +45,7 @@ Proposed here; the user can veto any of these at plan review:
 
   The URL field shows the hint `bigmac.local or 192.168.1.20`, instead of pre-filling a localhost URL.
 - **P3: Keep the stored preference key strings.** Server profiles are stored under `ollama_servers` and `ollama_active_server_id` (`server_repository_impl.dart:13,16`). Renaming those strings would orphan saved servers. The Dart constants get neutral names; the strings stay.
-- **P4: No cleanup code for orphaned keys.** The user confirmed on 2026-12-17 that this is the first time the app targets iOS, so no earlier iOS build saved data and there is nothing to clean up. The rest of this entry is kept as the reasoning. The iPhone build has its own storage; web storage does not carry over to iOS. The chat keys (`chat_sessions`, `selected_model`, `selected_model:<url>`, `web_fetch_proxy`, `web_search_provider`, `web_search_exa_key`, `web_search_brave_key`) and `ollama_server_url` only exist if an earlier iOS build saved them. The user is asked about this before PR 3. If such a build did save data, PR 3 adds a one-time removal of those keys by name. It never calls `clear()`; see `lore/gotchas/chat-persistence.md`. This departs on purpose from the brainstorm's "delete them by name" decision: that was written before the move to iOS, when the web build's storage held these keys.
+- **P4: No cleanup code for orphaned keys.** The user confirmed on 2026-12-17 that this is the first time the app targets iOS, so no earlier iOS build saved data and there is nothing to clean up. The rest of this entry is kept as the reasoning. The iPhone build has its own storage; web storage does not carry over to iOS. The chat keys (`chat_sessions`, `selected_model`, `selected_model:<url>`, `web_fetch_proxy`, `web_search_provider`, `web_search_exa_key`, `web_search_brave_key`) and `ollama_server_url` only exist if an earlier iOS build saved them. The user is asked about this before PR 3. If such a build did save data, PR 3 adds a one-time removal of those keys by name. It never calls `clear()`. This departs on purpose from the brainstorm's "delete them by name" decision: that was written before the move to iOS, when the web build's storage held these keys.
 - **P5: Remove `ModelCapabilities`.** With one backend, the flags are constant: no delete, no cancel on pull, and pull and load are supported. The UI stops branching on them. Delete returns with the companion (step 6) as a new, explicit feature.
 - **P6: Remove the `unreachableHint` plumbing.** Its only value was the web CORS hint (`apps/alpaca_app/lib/src/app_dependencies.dart:50,121`).
 - **P7: Delete the Settings screen and route.** After chat is gone, the screen holds only the web search and web proxy editors (`apps/alpaca_app/lib/src/views/settings_screen.dart`). The token is set per server, in the server edit dialog.
@@ -292,15 +292,6 @@ Checks:
 3. Enter the token. The Servers screen shows the server as reachable, and list, load, unload and download all work.
 4. Force-quit and relaunch. The token is still used.
 5. Enter a wrong token. The auth message shows.
-
-### Closing step (main session)
-
-Use `/lore:propose` for three lore changes:
-- Retire `lore/gotchas/ollama-api.md`.
-- Reword `lore/gotchas/chat-persistence.md` into a general rule: never call `clear()` on the shared SharedPreferences store. The rule still protects the server profiles.
-- Retire `lore/gotchas/flutter-focus-and-teardown.md`, if it is chat-only.
-
-Batch these into one step instead of spreading them across the PRs.
 
 ## Delegation
 
