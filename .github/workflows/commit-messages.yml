@@ -1,0 +1,19 @@
+name: Commit messages
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  commit-messages:
+    name: Commit messages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Validate every commit in the PR
+        run: scripts/check-commit-range.sh "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"

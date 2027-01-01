@@ -1,6 +1,9 @@
 # Miscellaneous
 *.class
 *.log
+# The release-please breaking-change fixture is a log-format file, not a
+# generated log; it must be tracked (issue #62, AC-4).
+!tests/fixtures/release-please/breaking-changes.log
 *.pyc
 *.swp
 .DS_Store
@@ -22,6 +25,9 @@ migrate_working_dir/
 # VS Code which you may wish to be included in version control, so this line
 # is commented out by default.
 #.vscode/
+
+# Node dependencies for the pinned release-please dry-run (tools/release-please)
+tools/release-please/node_modules/
 
 # Flutter/Dart/Pub related
 **/doc/api/
