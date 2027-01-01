@@ -15,6 +15,7 @@ class ModelCard extends StatelessWidget {
     this.onLoad,
     this.onUnload,
     this.onChangeContext,
+    this.onDelete,
     this.busyKeys = const {},
   });
 
@@ -29,6 +30,12 @@ class ModelCard extends StatelessWidget {
   /// Called to change an instance's context length; null hides the action.
   final ValueChanged<ModelInstance>? onChangeContext;
 
+  /// Called to delete the model; null hides the action. The action is
+  /// shown only for downloaded models that are not loaded: a loaded model
+  /// must be unloaded first, and a model still downloading is not listed
+  /// yet, so neither exposes an enabled delete.
+  final VoidCallback? onDelete;
+
   /// Model names and instance ids with an action in flight.
   final Set<String> busyKeys;
 
@@ -36,6 +43,7 @@ class ModelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final canLoad = onLoad != null && model.instances.isEmpty;
     final showInstances = onUnload != null && model.instances.isNotEmpty;
+    final canDelete = onDelete != null && model.instances.isEmpty;
     return Card(
       margin: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: Padding(
@@ -56,9 +64,10 @@ class ModelCard extends StatelessWidget {
                     meta: _metaLine,
                   ),
                 ),
-                if (onLoad case final load? when canLoad)
+                if (canDelete || canLoad)
                   _ModelCardTrailing(
-                    onLoad: load,
+                    onLoad: canLoad ? onLoad : null,
+                    onDelete: canDelete ? onDelete : null,
                     isLoading: busyKeys.contains(model.name),
                   ),
               ],
@@ -223,11 +232,18 @@ class _ModelCardInfo extends StatelessWidget {
   }
 }
 
-/// The load button, with a spinner in place of it while the load is in flight.
+/// The load and delete actions, with a spinner in place of them while an
+/// action for the model is in flight. The delete action is shown only for
+/// downloaded models that are not loaded.
 class _ModelCardTrailing extends StatelessWidget {
-  const _ModelCardTrailing({required this.onLoad, required this.isLoading});
+  const _ModelCardTrailing({
+    this.onLoad,
+    this.onDelete,
+    required this.isLoading,
+  });
 
-  final VoidCallback onLoad;
+  final VoidCallback? onLoad;
+  final VoidCallback? onDelete;
   final bool isLoading;
 
   @override
@@ -237,8 +253,17 @@ class _ModelCardTrailing extends StatelessWidget {
       children: [
         if (isLoading)
           const _ActionSpinner()
-        else
-          TextButton(onPressed: onLoad, child: const Text('Load')),
+        else ...[
+          if (onLoad case final load?)
+            TextButton(onPressed: load, child: const Text('Load')),
+          if (onDelete case final delete?)
+            IconButton(
+              tooltip: 'Delete',
+              iconSize: 20,
+              icon: const Icon(Icons.delete_outline),
+              onPressed: delete,
+            ),
+        ],
       ],
     );
   }

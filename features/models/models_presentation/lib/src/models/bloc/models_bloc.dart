@@ -20,6 +20,7 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
     required this.loadModel,
     required this.unloadModel,
     required this.changeModelContext,
+    required this.deleteModel,
   }) : super(const ModelsState()) {
     on<ModelsLoadRequested>(_onLoadRequested);
     on<ModelsSearchChanged>(_onSearchChanged);
@@ -28,6 +29,7 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
     on<ModelLoadRequested>(_onModelLoadRequested);
     on<ModelUnloadRequested>(_onModelUnloadRequested);
     on<ModelContextChangeRequested>(_onContextChangeRequested);
+    on<ModelDeleteRequested>(_onModelDeleteRequested);
   }
 
   final ListModels listModels;
@@ -36,6 +38,7 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
   final LoadModel loadModel;
   final UnloadModel unloadModel;
   final ChangeModelContext changeModelContext;
+  final DeleteModel deleteModel;
 
   /// Subscription for the in-flight pull. Cancelling it stops watching; the
   /// server keeps downloading.
@@ -186,6 +189,48 @@ class ModelsBloc extends Bloc<ModelsEvent, ModelsState> {
       emit: emit,
       skipReason: (models) => _missingInstance(models, event.instanceId),
       action: () => unloadModel(event.instanceId),
+    );
+  }
+
+  Future<void> _onModelDeleteRequested(
+    ModelDeleteRequested event,
+    Emitter<ModelsState> emit,
+  ) async {
+    final name = event.modelName;
+    if (state.isBusy(name)) return;
+
+    emit(
+      state.copyWith(
+        busy: {...state.busy, name},
+        error: const Value(null),
+      ),
+    );
+    String? error;
+    try {
+      await _refresh(emit);
+      final model = state.models
+          .where((candidate) => candidate.name == name)
+          .firstOrNull;
+      if (model == null) {
+        // Already gone from the server; the refresh above removed it.
+      } else if (model.instances.isNotEmpty) {
+        error = '$name is loaded. Unload it before deleting it.';
+      } else {
+        await deleteModel(name);
+      }
+    } catch (caught) {
+      error = describeBackendError(caught);
+    }
+    // Refresh again so the list shows what the server really holds: the
+    // deleted model is gone after a success, and still there after a
+    // failure. The model is never removed optimistically.
+    try {
+      await _refresh(emit);
+    } catch (caught) {
+      error ??= describeBackendError(caught);
+    }
+    emit(
+      state.copyWith(busy: {...state.busy}..remove(name), error: Value(error)),
     );
   }
 

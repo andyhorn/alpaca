@@ -7,6 +7,7 @@ import '../../catalog/views/catalog_screen.dart';
 import '../bloc/models.dart';
 import 'empty_state.dart';
 import 'model_card.dart';
+import 'model_delete_dialog.dart';
 import 'model_load_dialog.dart';
 import 'model_pull_bar.dart';
 import 'pull_progress.dart';
@@ -117,6 +118,7 @@ class ModelsView extends StatelessWidget {
           onUnload: (instance) => bloc.add(ModelUnloadRequested(instance.id)),
           onChangeContext: (instance) =>
               _promptChange(context, bloc, model, instance),
+          onDelete: () => _promptDelete(context, bloc, model),
         );
       },
     );
@@ -135,6 +137,15 @@ class ModelsView extends StatelessWidget {
       maxContextLength: model.maxContextLength,
     );
     if (length != null) bloc.add(ModelLoadRequested(model.name, length));
+  }
+
+  Future<void> _promptDelete(
+    BuildContext context,
+    ModelsBloc bloc,
+    Model model,
+  ) async {
+    final confirmed = await ModelDeleteDialog.show(context, model.name);
+    if (confirmed) bloc.add(ModelDeleteRequested(model.name));
   }
 
   Future<void> _promptChange(

@@ -29,4 +29,12 @@ abstract interface class ModelRepository {
 
   /// Unloads one loaded instance.
   Future<void> unloadModel(String instanceId);
+
+  /// Deletes the downloaded model [name], removing its files and metadata
+  /// from the server.
+  ///
+  /// Throws [domain.ModelInUseException] when the model is loaded, leaving
+  /// the model and its files intact. Deleting a model that is not listed
+  /// is a no-op.
+  Future<void> deleteModel(String name);
 }

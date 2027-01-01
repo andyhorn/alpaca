@@ -31,6 +31,9 @@ class _FakeModelRepository implements md.ModelRepository {
 
   @override
   Future<void> unloadModel(String instanceId) async {}
+
+  @override
+  Future<void> deleteModel(String name) async {}
 }
 
 md.Model _testModel(String name) {

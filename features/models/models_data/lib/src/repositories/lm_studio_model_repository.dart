@@ -7,7 +7,7 @@ import '../mappers/lm_studio_model_mapper.dart';
 
 /// The LM Studio implementation of [ModelRepository].
 ///
-/// It lists, loads, unloads and downloads models.
+/// It lists, loads, unloads, downloads and deletes models.
 ///
 /// Downloads run on the server as jobs that this repository polls. LM
 /// Studio has no cancel endpoint, so cancelling the progress stream only
@@ -76,6 +76,23 @@ class LmStudioModelRepository implements ModelRepository {
   @override
   Future<void> unloadModel(String instanceId) async {
     await _client.unloadModel(instanceId);
+  }
+
+  /// Refuses to delete a loaded model, so a delete racing a load cannot
+  /// remove files out from under a running instance. The check re-lists
+  /// first, because the caller's view of the list may be stale; a model
+  /// that is not listed at all is already gone, so the delete is a no-op.
+  @override
+  Future<void> deleteModel(String name) async {
+    final models = await listModels();
+    final model = models.where((candidate) => candidate.name == name).firstOrNull;
+    if (model == null) return;
+    if (model.instances.isNotEmpty) {
+      throw ModelInUseException(
+        '$name is loaded. Unload it before deleting it.',
+      );
+    }
+    await _client.deleteModel(name);
   }
 
   /// [name] is an LM Studio catalog id, such as `ibm/granite-4-micro`.

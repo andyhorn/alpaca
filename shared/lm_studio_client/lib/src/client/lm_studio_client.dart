@@ -8,8 +8,8 @@ import '../errors/errors.dart';
 
 /// A minimal HTTP client for LM Studio.
 ///
-/// Model listing, loading, unloading and downloading use the native `/api/v1`
-/// API.
+/// Model listing, loading, unloading, downloading and deletion use the
+/// native `/api/v1` API.
 ///
 /// [baseUrl] is the origin of the server, e.g. `http://bigmac.local:1234`.
 ///
@@ -38,8 +38,8 @@ class LmStudioClient {
   /// applies to the next call. A null or empty result sends no credentials.
   final Future<String?> Function()? tokenProvider;
 
-  /// Per-request deadline for [listModels], [unloadModel] and
-  /// [downloadStatus].
+  /// Per-request deadline for [listModels], [unloadModel], [deleteModel]
+  /// and [downloadStatus].
   final Duration requestTimeout;
 
   /// Deadline for [loadModel] and [downloadModel].
@@ -113,6 +113,22 @@ class LmStudioClient {
       return _parseResponse(() => UnloadModelResponseDto.fromJson(map));
     }
     throw _unexpectedShape();
+  }
+
+  /// Deletes a downloaded model (`DELETE /api/v1/models/{model}`).
+  ///
+  /// Removes the model's files and metadata from the server. A 404 means
+  /// the model is already gone, so it is treated as success. Deleting a
+  /// loaded model is refused by the server; the error surfaces as an
+  /// [LmStudioApiException] with the server's message.
+  Future<void> deleteModel(String model) async {
+    final response = await _send(
+      'DELETE',
+      '/api/v1/models/${Uri.encodeComponent(model)}',
+      timeout: requestTimeout,
+    );
+    if (response.statusCode == 404) return;
+    _decodeSuccess(response);
   }
 
   /// Starts downloading a model (`POST /api/v1/models/download`).

@@ -5,6 +5,8 @@ class _FakeModelRepository implements ModelRepository {
   final List<Model> modelsToReturn = [];
   final List<PullProgress> progressToYield = [];
 
+  final List<String> deletedModels = [];
+
   String? pulledModelName;
 
   @override
@@ -39,6 +41,11 @@ class _FakeModelRepository implements ModelRepository {
   @override
   Future<void> unloadModel(String instanceId) {
     throw UnimplementedError();
+  }
+
+  @override
+  Future<void> deleteModel(String name) async {
+    deletedModels.add(name);
   }
 }
 
@@ -90,6 +97,14 @@ void main() {
         quantization: 'Q4_K_M',
       ));
       expect(events.single.isComplete, isTrue);
+    });
+  });
+
+  group('DeleteModel', () {
+    test('forwards the model name to the repository', () async {
+      await DeleteModel(repository)('llama3');
+
+      expect(repository.deletedModels, ['llama3']);
     });
   });
 
