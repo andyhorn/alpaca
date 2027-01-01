@@ -22,6 +22,9 @@ class _RecordingRepository implements ModelRepository {
   }
 
   @override
+  Future<void> deleteModel(String name) => throw UnimplementedError();
+
+  @override
   Future<List<Model>> listModels() => throw UnimplementedError();
 
   @override

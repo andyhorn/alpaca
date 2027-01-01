@@ -21,6 +21,7 @@ void main() {
         loadModel: LoadModel(lmRepository),
         unloadModel: UnloadModel(lmRepository),
         changeModelContext: ChangeModelContext(lmRepository),
+        deleteModel: DeleteModel(lmRepository),
       );
       addTearDown(lmBloc.close);
     });

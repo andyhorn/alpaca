@@ -31,9 +31,9 @@ class ModelsState {
   /// The pull in flight, when one is active (D-3: at most one).
   final ActivePull? activePull;
 
-  /// Model names and instance ids with a load, unload or context change in
-  /// flight. A load is keyed by model name; an unload or change by instance
-  /// id.
+  /// Model names and instance ids with a load, unload, context change or
+  /// delete in flight. A load or delete is keyed by model name; an unload
+  /// or change by instance id.
   final Set<String> busy;
 
   /// The context length last asked for per model name, kept so a dialog

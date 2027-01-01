@@ -49,6 +49,13 @@ class ModelUnloadRequested extends ModelsEvent {
   final String instanceId;
 }
 
+/// Deletes the downloaded model [modelName] from the server.
+class ModelDeleteRequested extends ModelsEvent {
+  const ModelDeleteRequested(this.modelName);
+
+  final String modelName;
+}
+
 /// Replaces [instanceId] of [modelName] with a new instance loaded at
 /// [contextLength].
 class ModelContextChangeRequested extends ModelsEvent {

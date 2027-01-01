@@ -30,17 +30,24 @@ class FakeModelRepository implements ModelRepository {
     this.pullStream,
     this.loadError,
     this.unloadError,
+    this.deleteError,
     this.loadGate,
+    this.deleteGate,
   });
 
   List<Model> models;
   Object? listError;
   Object? loadError;
   Object? unloadError;
+  Object? deleteError;
 
   /// When set, [loadModel] waits for it before finishing, so tests can
   /// observe the busy state mid-action.
   Future<void>? loadGate;
+
+  /// When set, [deleteModel] waits for it before finishing, so tests can
+  /// observe the busy state mid-action.
+  Future<void>? deleteGate;
 
   /// The stream [pullModel] returns; when null, pulls complete immediately
   /// with a success event.
@@ -49,6 +56,7 @@ class FakeModelRepository implements ModelRepository {
   final List<String> pulledModels = [];
   final List<({String name, int contextLength})> loadedModels = [];
   final List<String> unloadedInstances = [];
+  final List<String> deletedModels = [];
   final List<String> calls = [];
   int listCallCount = 0;
 
@@ -94,5 +102,14 @@ class FakeModelRepository implements ModelRepository {
     calls.add('unload');
     if (unloadError case final error?) throw error;
     unloadedInstances.add(instanceId);
+  }
+
+  @override
+  Future<void> deleteModel(String name) async {
+    calls.add('delete');
+    if (deleteGate case final gate?) await gate;
+    if (deleteError case final error?) throw error;
+    deletedModels.add(name);
+    models = [for (final model in models) if (model.name != name) model];
   }
 }

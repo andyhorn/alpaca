@@ -30,6 +30,7 @@ void main() {
       loadModel: LoadModel(repository),
       unloadModel: UnloadModel(repository),
       changeModelContext: ChangeModelContext(repository),
+      deleteModel: DeleteModel(repository),
     );
     addTearDown(bloc.close);
   });
